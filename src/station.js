@@ -156,6 +156,27 @@ function pluginStation() {
     }
   }
 
+  // 地上の出口の照明。シャッターが開くと、ゆっくり点く。
+  class ExitLight extends EntityObject {
+    static state = {};
+  }
+
+  class ExitLightView extends ObjectView {
+    constructor(lamp, shutter) {
+      super(lamp);
+      this.shutter = shutter;
+      this.panel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.4), new THREE.MeshBasicMaterial({ color: 0x4a4a46 }));
+      this.light = new THREE.PointLight(0xffe2b0, 0, 14);
+      this.add(this.panel, this.light);
+    }
+    animating() { return true; }
+    update(dt = 0.016) {
+      const target = this.shutter.state.open ? 6 : 0;
+      this.light.intensity += (target - this.light.intensity) * Math.min(1, dt * 1.5);
+      this.panel.material.color.set(this.shutter.state.open ? 0xfff2d6 : 0x4a4a46);
+    }
+  }
+
   // 階段の出口のシャッター。バールを手に取ると開けられる。
   class Shutter extends EntityObject {
     static state = { open: false };
@@ -179,10 +200,16 @@ function pluginStation() {
       this.add(this.slats);
       this.button(this.slats, 'toggle', undefined, { label: '開ける・閉める' });
     }
-    update() {
+    // 開閉は少しずつ巻き上げる（毎フレーム動かす間は animating が true）
+    target() { return this.object.state.open ? 2.7 : 0; }
+    animating() { return Math.abs(this.target() - (this.cur ?? 0)) > 0.005; }
+    update(dt = 0.016) {
       const { open } = this.object.state;
-      this.slats.position.y = open ? 2.7 : 0;
-      if (this.wasOpen === false && open) this.playSound('audio/door');
+      const target = this.target();
+      const cur = this.cur ?? 0;
+      this.cur = cur + Math.sign(target - cur) * Math.min(Math.abs(target - cur), dt * 0.9);
+      this.slats.position.y = this.cur;
+      if (this.wasOpen === false && open) this.playSound('audio/chime');
       this.wasOpen = open;
     }
   }
@@ -402,13 +429,41 @@ function pluginStation() {
       // ========== 地上（出口の外） ==========
       scene.add(context.plugin('daylight').createSky({ radius: 110 }));
       objects.addBox({ size: [60, 0.4, 40], position: [0, 3.4, -59.0], surface: 'asphalt' });
+      // 歩道・縁石・車線
+      [-5.5, 5.5].forEach((x) => {
+        objects.addBox({ size: [2.2, 0.1, 40], position: [x, 3.65, -58.9], surface: 'tile', color: 0xc9c6bb });
+        objects.addBox({ size: [0.2, 0.2, 40], position: [x > 0 ? x - 1.2 : x + 1.2, 3.7, -58.9], surface: 'concrete', color: 0xb9b6ab });
+      });
+      for (let z = -41; z > -78; z -= 3) objects.addBox({ size: [0.12, 0.01, 1.4], position: [0, 3.61, z], surface: 'asphalt', color: 0xf1f1ee, collider: false });
+      // 植え込みと木
+      [[-7, -47], [7, -47], [-7, -62], [7, -62]].forEach(([x, z]) => {
+        addDecor(box(1.6, 0.4, 1.6, 0x5a4a3c, 'concrete'), x, 3.8, z);
+        const trunk = box(0.25, 1.6, 0.25, 0x4a3426, 'wood');
+        addDecor(trunk, x, 4.8, z);
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 10), new THREE.MeshStandardMaterial({ color: 0x3f6b3a, roughness: 0.9 }));
+        addDecor(crown, x, 6.4, z);
+      });
+      // 街灯の光（頭の位置から地面を照らす）
+      [[-4, -42], [4, -42], [-4, -52], [4, -52]].forEach(([x, z]) => light([x, 7.6, z], 7, 14, 0xffd9a0));
+      // 周りの建物（地面の端と空の境を隠す）
+      [-30, -15, 0, 15, 30].forEach((x) => {
+        objects.addBox({ size: [14, 12, 10], position: [x, 9.4, -84], surface: 'concrete', color: 0x7d8288 });
+      });
+      [-30, 30].forEach((x) => {
+        objects.addBox({ size: [10, 10, 40], position: [x, 8.4, -60], surface: 'concrete', color: 0x7d8288 });
+      });
+      // 地上の明るさ（夜明け前の弱い光。遠くまで届く）
+      [[0, -44], [-14, -56], [14, -56], [0, -68]].forEach(([x, z]) => light([x, 7, z], 9, 40, 0xdfe6ff));
       // 街灯
       [[-4, -42], [4, -42], [-4, -52], [4, -52]].forEach(([x, z]) => {
         addDecor(box(0.12, 4.2, 0.12, 0x4d555b, 'metal'), x, 3.6 + 2.1, z);
         addDecor(box(0.5, 0.1, 0.25, 0xf4f1dc, 'metal'), x, 3.6 + 4.2, z);
       });
       objects.addModel('models/bench', { height: 0.9, position: [-6, 3.6, -46], rotationY: Math.PI / 2, seat: true });
-      sign('米田駅  東口', { wall: true, position: [0, 4.6, -38.9], width: 2.0, height: 0.5, background: '#1f3b4d' });
+      objects.addBox({ size: [0.3, 0.9, 0.3], position: [7, 4.05, -40], surface: 'metal', color: 0x4d555b });
+      const exitLight = new ExitLight();
+      entities.place("exit-light", exitLight, { position: [7, 4.5, -40], view: new ExitLightView(exitLight, shutter), label: '照明', prompts: false });
+      sign('米田駅  東口', { wall: true, position: [0, 6.25, -38.93], width: 2.0, height: 0.45, background: '#1f3b4d' });
       // 遠くの建物（窓の明かりを付ける）
       const building = (cx, cz, w, h, d, face) => {
         objects.addBox({ size: [w, h, d], position: [cx, 3.4 + h / 2, cz], surface: 'concrete', color: 0x8a8f94 });
