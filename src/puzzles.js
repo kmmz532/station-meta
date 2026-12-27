@@ -247,7 +247,9 @@ function createStationPuzzles(M, hooks) {
   class TicketMachineView extends ObjectView {
     constructor(machine) {
       super(machine);
-      this.add(surfaceMesh(new THREE.BoxGeometry(0.7, 1.7, 0.5), 'steel', { color: 0x6d7378 }));
+      const body = surfaceMesh(new THREE.BoxGeometry(0.7, 1.7, 0.5), 'steel', { color: 0x6d7378 });
+      body.position.y = 0.85; // 原点は床の高さ
+      this.add(body);
       this.slot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0x111111 }));
       this.slot.position.set(0, 0.5, 0.26);
       this.led = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: 0x2a0c08 }));

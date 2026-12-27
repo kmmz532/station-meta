@@ -190,7 +190,7 @@ function pluginStation() {
       objects.addText('改札', { position: [0, 2.35, -23.17], width: 1.4, height: 0.4, background: '#1d3a5e', color: '#ffffff' });
       objects.addText('乗換案内', { position: [-2.9, 1.7, -23.17], width: 1.1, height: 0.42, background: '#f0efe8', color: '#1d3a5e' });
       objects.addText('改札内のお客様は 乗車券が必要です', { position: [2.4, 1.7, -23.17], width: 1.9, height: 0.42, background: '#f0efe8', color: '#1d3a5e' });
-      objects.addCylinder({ radius: 0.22, height: 2.6, position: [2.9, 0, -14.8], surface: 'concrete' });
+      objects.addCylinder({ radius: 0.22, height: 2.6, position: [2.9, 1.3, -14.8], surface: 'concrete' });
       vendingAt(-13.8, 0x9c2a2a);
       guide(-2.6, 1.9, -16.5);
 
@@ -213,7 +213,7 @@ function pluginStation() {
       objects.addText('関係者以外立入禁止', { position: [-3.97, 1.9, -26.4], width: 1.4, height: 0.3, rotationY: Math.PI / 2, background: '#7a1c1c', color: '#ffffff' });
       objects.addText('米田駅 周辺案内\n\n北見ケ丘・中央公園\n桜川・南浜方面', { position: [-3.97, 1.5, -29.5], width: 1.1, height: 1.0, rotationY: Math.PI / 2, background: '#e9ecef', color: '#2b3035' });
       objects.addText('乗車券は 券売機で', { position: [3.97, 1.6, -28.0], width: 1.4, height: 0.42, rotationY: -Math.PI / 2, background: '#f5f0c8', color: '#2b3035' });
-      objects.addCylinder({ radius: 0.25, height: 2.6, position: [2.5, 0, -23.8], surface: 'concrete' });
+      objects.addCylinder({ radius: 0.25, height: 2.6, position: [2.5, 1.3, -23.8], surface: 'concrete' });
       vendingAt(-31.0, 0x2e5e8c);
       objects.addModel(MODELS.bench, { height: 0.8, position: [-1.2, 0, -25.4], rotationY: Math.PI, seat: { count: 3 } });
 
@@ -263,6 +263,11 @@ function pluginStation() {
       }
       objects.addBox({ size: [60, 1.2, 6], position: [0, 0.6, -43.8], surface: 'concrete', color: 0xa3a29c }).userData.floating = true;
       objects.addBox({ size: [60, 1.2, 40], position: [0, 0.6, -66.8], surface: 'asphalt' }).userData.floating = true;
+      // 階段の両脇と、駅の建物の両脇の地面
+      for (const side of [-1, 1]) {
+        objects.addBox({ size: [28.5, 1.2, 2.95], position: [side * 15.75, 0.6, -39.325], surface: 'concrete', color: 0xa3a29c });
+        objects.addBox({ size: [26.6, 1.2, 10.5], position: [side * 16.7, 0.6, -32.6], surface: 'concrete', color: 0xa3a29c });
+      }
       // 建物（窓の列つき。窓は明るい色で見せる）
       [[-17, -50, 10, 16, 0xc9b79c], [19, -52, 12, 22, 0xb8c4cc], [-6, -68, 8, 12, 0xd8c8a8]].forEach(([x, z, w, h, c]) => {
         objects.addBox({ size: [w, h, 9], position: [x, 1.2 + h / 2, z], surface: 'brick', color: c }).userData.floating = true;
@@ -280,7 +285,9 @@ function pluginStation() {
         });
       });
       [[-3, -45], [3, -55]].forEach(([x, z]) => {
-        objects.addCylinder({ radius: 0.06, height: 4.2, position: [x, 1.2, z], surface: 'metal', color: 0x4a4f55 }).userData.floating = true;
+        objects.addCylinder({ radius: 0.06, height: 4.2, position: [x, 3.3, z], surface: 'metal', color: 0x4a4f55 }).userData.floating = true;
+        objects.addBox({ size: [0.5, 0.1, 0.22], position: [x, 5.43, z], surface: 'metal', color: 0x4a4f55, collider: false }).userData.floating = true;
+        objects.addBox({ size: [0.42, 0.03, 0.16], position: [x, 5.37, z], color: 0xfff2d6, collider: false }).userData.floating = true;
         objects.addLight({ position: [x, 5.2, z], color: 0xffe8c0, intensity: 5, distance: 14 });
       });
       objects.addText('米田駅 出口', { position: [0, 2.35, -37.95], width: 1.6, height: 0.4, rotationY: Math.PI, background: '#1d5e2f', color: '#ffffff' });
