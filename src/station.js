@@ -70,7 +70,7 @@ function pluginStation() {
         toast,
         onEnd: () => {
           sky.visible = true;
-          context.ui.dialog.openDialog('ending', '地上', Object.assign(document.createElement('p'), { textContent: '米田駅を出ました。外は夜明けです。' }));
+          toast('米田駅の外に出ました');
         }
       });
 
@@ -79,12 +79,16 @@ function pluginStation() {
 
       // ホーム（A）：中心 z=-6、奥行き 14。東側は窓から線路が見える
       objects.addRoom({
-        size: [8, 14], position: [0, 0, -6], floor: 'floorTile', wall: 'tile', ceiling: 'ceiling',
-        openings: { north: [{ at: 0, width: 1.6 }], east: [{ at: 0, width: 12, bottom: 0.9, height: 1.3 }] }
+        size: [8, 14], position: [0, 0, -6], floor: 'floorTile', wall: 'tile', ceiling: 'ceiling', open: ['east'],
+        openings: { north: [{ at: 0, width: 1.6 }] }
       });
-      objects.addBox({ size: [9.6, 0.2, 14], position: [9.1, -1.2, -6], surface: 'gravel' }).userData.floating = true;
+      // ホームの縁（線路より1.1 m高い）と線路。縁の先には落ちないよう見えない柵を置く
+      objects.addBox({ size: [1.2, 1.3, 14], position: [4.6, -0.65, -6], surface: 'concrete', color: 0x8a8d90 });
+      objects.addBox({ size: [0.05, 0.02, 14], position: [3.5, 0.01, -6], surface: 'metal', color: 0xf2c200 });
+      objects.addBox({ size: [0.2, 1.6, 14], position: [5.9, 0.8, -6], opacity: 0 });
+      objects.addBox({ size: [9.0, 0.2, 40], position: [10.1, -1.2, -6], surface: 'gravel' }).userData.floating = true;
       objects.addBox({ size: [0.4, 8.8, 40], position: [16.2, 3.1, -6], surface: 'concrete', color: 0x4a4d52 }).userData.floating = true;
-      objects.addBox({ size: [0.5, 0.45, 2.2], position: [-0.8, 0.225, -6], surface: 'wood', color: 0x6b4423 });
+      objects.addModel(MODELS.bench, { height: 0.8, position: [-1.4, 0, -6], rotationY: Math.PI / 2 });
       objects.addText(ROUTE_TEXT, { position: [-3.97, 1.65, -11.1], width: 1.8, height: 1.3, rotationY: Math.PI / 2, background: '#14212b', color: '#f2f2f2' });
       objects.addText(TIMETABLE_TEXT, { title: '時刻表', paper: true, wall: true, position: [-2.6, 1.3, 0.9], interact: { verb: '読む', name: '時刻表', examine: true } });
       objects.addText(HINT_TEXT, { title: '手引き', paper: true, wall: true, position: [2.6, 1.3, 0.9], interact: { verb: '読む', name: '手引き', examine: true } });
@@ -110,8 +114,16 @@ function pluginStation() {
       entities.place('speaker', speaker, { position: [3.86, 2.45, -6], yaw: -Math.PI / 2, view: new P.SpeakerView(speaker), label: '放送塔' });
 
       // 列車（線路側。電源が入ると通過する）
+      const trainModel = objects.addModel(MODELS.train, { height: 3.6, position: [8.5, -1.1, -6], collider: false });
+      (trainModel.object ?? trainModel).userData.floating = true;
+      const trainAt = (z) => {
+        const o = trainModel.object ?? trainModel;
+        if (z === null) { o.visible = false; return; }
+        o.visible = true;
+        o.position.z = z;
+      };
       const train = new P.Train();
-      entities.place('train', train, { position: [0, -1.1, -6], view: new P.TrainView(train) });
+      entities.place('train', train, { position: [0, 0, 0], view: new P.TrainView(train, trainAt) });
 
       // 改札への shutter
       const shutter = new P.Door({ width: 1.6, locked: P.lockedByPower });
@@ -131,6 +143,8 @@ function pluginStation() {
       entities.place('ticket', ticket, { position: [-3.2, 0, -16.5], yaw: Math.PI / 2, view: new P.TicketMachineView(ticket), label: '券売機' });
 
       objects.addBox({ size: [1.6, 0.7, 0.2], position: [0, 2.35, -23.3], surface: 'metal', color: 0x5d636a }).userData.floating = true;
+      objects.addModel(MODELS.turnstile, { height: 1.1, position: [-0.9, 0, -21.6] });
+      objects.addModel(MODELS.turnstile, { height: 1.1, position: [0.9, 0, -21.6] });
       const gate = new P.Door({ width: 1.6, locked: P.lockedByTicket });
       entities.place('gate', gate, { position: [0, 0, -23.3], view: new P.DoorView(gate, { style: 'swing', surface: 'metal', window: true }), label: '改札機' });
 

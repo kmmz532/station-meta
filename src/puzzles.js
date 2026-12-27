@@ -157,29 +157,9 @@ function createStationPuzzles(M, hooks) {
     awake() { return !this.state.done && this.world.object('power').state.ok; }
   }
   class TrainView extends ObjectView {
-    constructor(train) {
+    constructor(train, moveTrain) {
       super(train);
-      this.cars = new THREE.Group();
-      this.cars.visible = false;
-      this.add(this.cars);
-      const paint = { color: 0xd9dde3 };
-      for (let i = 0; i < 3; i++) {
-        const car = new THREE.Group();
-        car.position.x = (i - 1) * 6.3;
-        const body = surfaceMesh(new THREE.BoxGeometry(6, 2.8, 2.6), 'steel', paint);
-        body.position.y = 1.4;
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(6.02, 0.25, 2.62), new THREE.MeshBasicMaterial({ color: 0x2f6fb0 }));
-        stripe.position.y = 0.9;
-        const window = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.9, 2.64), new THREE.MeshBasicMaterial({ color: 0x0b1420 }));
-        window.position.y = 2.0;
-        car.add(body, stripe, window);
-        this.cars.add(car);
-      }
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff8e0 }));
-      head.position.set(-9.4, 1.6, 0.8);
-      const head2 = head.clone();
-      head2.position.z = -0.8;
-      this.cars.add(head, head2);
+      this.moveTrain = moveTrain;
       this.seen = null;
       this.t0 = null;
     }
@@ -189,16 +169,15 @@ function createStationPuzzles(M, hooks) {
       if (run !== this.seen) {
         this.seen = run;
         this.t0 = performance.now();
-        this.cars.visible = true;
         sfx('audio/door', { rate: 0.45, volume: 0.9 });
       }
       if (this.t0 !== null) {
         const t = (performance.now() - this.t0) / 1000;
-        if (t > 7) {
+        if (t > 8) {
           this.t0 = null;
-          this.cars.visible = false;
+          this.moveTrain(null);
         } else {
-          this.cars.position.x = 34 - t * 9.5;
+          this.moveTrain(34 - t * 8.5);
         }
       }
     }
@@ -333,6 +312,10 @@ function createStationPuzzles(M, hooks) {
       this.led.userData.floating = true;
       this.slot.userData.floating = true;
       this.add(this.slot, this.led);
+      const header = labelMesh('きっぷ', 0.5, 0.14);
+      header.position.set(0, 1.6, 0.265);
+      header.userData.floating = true;
+      this.add(header);
       TICKET_ORDER.forEach((name, i) => {
         const key = surfaceMesh(new THREE.BoxGeometry(0.16, 0.1, 0.04), 'metal', { color: 0xd8d8d0 });
         key.position.set(-0.12, 1.25 - i * 0.14, 0.26);
