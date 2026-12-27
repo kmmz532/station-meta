@@ -81,6 +81,7 @@ function createStationPuzzles(M, hooks) {
     update() {
       const ok = this.object.state.ok;
       if (this.seen === null) this.seen = ok;
+      if (ok !== this.seen) hooks.onPower(ok);
       if (ok && !this.seen) {
         toast('ホームの照明が点きました');
         sfx('audio/chime', { volume: 0.7 });
@@ -110,7 +111,7 @@ function createStationPuzzles(M, hooks) {
     update() {
       const on = this.object.state.on;
       this.glow.material.color.set(on ? 0xfff6e6 : 0x1a1a1a);
-      this.light.intensity = on ? 4 : 0;
+      this.light.intensity = on ? 7 : 0;
     }
   }
 
@@ -127,10 +128,12 @@ function createStationPuzzles(M, hooks) {
     constructor(speaker) {
       super(speaker);
       const box = surfaceMesh(new THREE.BoxGeometry(0.7, 0.3, 0.12), 'steel', { color: 0x3c4248 });
+      box.userData.floating = true;
       this.add(box);
       this.lamps = [1, 2, 3].map((n) => {
         const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0x2a0c08 }));
         m.position.set((n - 2) * 0.2, 0, 0.07);
+        m.userData.floating = true;
         this.add(m);
         return m;
       });
@@ -221,65 +224,9 @@ function createStationPuzzles(M, hooks) {
         this.count = count;
         if (last) sfx('audio/chime', { rate: CHIME_RATE[last], volume: 0.6 });
       }
-      if (solved) sfx('audio/unlock', { volume: 0.5 });
-    }
-  }
-
-  // 番号盤（2けた）
-  class Keypad extends EntityObject {
-    static state = { input: '', accepted: false, mistakes: 0 };
-    static actions = {
-      press: { label: '押す', accepts: (n) => Number.isInteger(n) && n >= 0 && n <= 9 },
-      clear: { label: '消す' }
-    };
-    press(_player, n) {
-      if (this.state.accepted) return;
-      if (this.state.input.length >= 2) this.state.input = '';
-      this.state.input += String(n);
-      if (this.state.input.length === 2) {
-        if (this.state.input === KEYPAD_CODE) {
-          this.state.accepted = true;
-        } else {
-          this.state.mistakes += 1;
-          this.state.input = '';
-        }
-      }
-    }
-    clear() { this.state.input = ''; }
-  }
-  class KeypadView extends ObjectView {
-    constructor(keypad) {
-      super(keypad);
-      this.add(surfaceMesh(new THREE.BoxGeometry(0.42, 0.56, 0.04), 'steel', { color: 0x3c4248 }));
-      this.dots = [-0.05, 0.05].map((x) => {
-        const d = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.02), new THREE.MeshBasicMaterial({ color: 0x1c2a1c }));
-        d.position.set(x, 0.2, 0.03);
-        this.add(d);
-        return d;
-      });
-      this.led = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), new THREE.MeshBasicMaterial({ color: 0x2a0c08 }));
-      this.led.position.set(0, 0.25, 0.03);
-      this.add(this.led);
-      const layout = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-      layout.forEach((n, i) => {
-        const col = i % 3;
-        const row = i < 9 ? Math.floor(i / 3) : 3;
-        const key = surfaceMesh(new THREE.BoxGeometry(0.085, 0.07, 0.03), 'metal', { color: 0xd8d8d0 });
-        key.position.set((col - 1) * 0.12, 0.08 - row * 0.1, 0.03);
-        this.add(key);
-        this.button(key, 'press', n, { label: String(n) });
-      });
-      this.count = null;
-    }
-    update() {
-      const { input, accepted, mistakes } = this.object.state;
-      if (this.count === null) this.count = mistakes;
-      this.dots.forEach((d, i) => d.material.color.set(input.length > i ? 0x9dff5a : 0x1c2a1c));
-      this.led.material.color.set(accepted ? 0x9dff5a : 0x2a0c08);
-      if (mistakes !== this.count) {
-        this.count = mistakes;
-        sfx('audio/error', { volume: 0.6 });
-      }
+      if (this.solvedSeen === undefined) this.solvedSeen = solved;
+      if (solved && !this.solvedSeen) sfx('audio/unlock', { volume: 0.5 });
+      this.solvedSeen = solved;
     }
   }
 
@@ -361,7 +308,7 @@ function createStationPuzzles(M, hooks) {
 
   return {
     Breaker, BreakerView, Power, PowerView, CeilingLamp, CeilingLampView,
-    Speaker, SpeakerView, Train, TrainView, Simon, SimonView, Keypad, KeypadView,
+    Speaker, SpeakerView, Train, TrainView, Simon, SimonView,
     TicketMachine, TicketMachineView, Ending, EndingView,
     Door, DoorView, lockedByPower, lockedByTicket, lockedByKeypad, lockedByNormal
   };
