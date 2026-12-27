@@ -166,8 +166,6 @@ function pluginStation() {
       this.light = new THREE.PointLight(0xffe6c2, 0, 9);
       this.add(this.panel, this.light);
     }
-    // 分電盤の状態を毎フレーム読む（自分の状態は変わらないため）
-    animating() { return true; }
     update() {
       const on = this.breaker.state.powered;
       this.panel.material.color.set(on ? 0xfff6dd : 0x3a3a38);
@@ -188,7 +186,8 @@ function pluginStation() {
       this.light = new THREE.PointLight(0xffe2b0, 0, 14);
       this.add(this.panel, this.light);
     }
-    animating() { return true; }
+    // 明るさが変わっている間だけ毎フレーム動かす
+    animating() { return Math.abs((this.shutter.state.open ? 6 : 0) - this.light.intensity) > 0.01; }
     update(dt = 0.016) {
       const target = this.shutter.state.open ? 6 : 0;
       this.light.intensity += (target - this.light.intensity) * Math.min(1, dt * 1.5);
