@@ -143,13 +143,15 @@ function pluginStation() {
     constructor(lamp, breaker) {
       super(lamp);
       this.breaker = breaker;
-      this.panel = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.4), new THREE.MeshBasicMaterial({ color: 0x555555 }));
+      this.panel = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.4), new THREE.MeshBasicMaterial({ color: 0x3a3a38 }));
       this.light = new THREE.PointLight(0xffe6c2, 0, 9);
       this.add(this.panel, this.light);
     }
+    // 分電盤の状態を毎フレーム読む（自分の状態は変わらないため）
+    animating() { return true; }
     update() {
       const on = this.breaker.state.powered;
-      this.panel.material.color.set(on ? 0xfff6dd : 0x555555);
+      this.panel.material.color.set(on ? 0xfff6dd : 0x3a3a38);
       this.light.intensity = on ? 4 : 0;
     }
   }
@@ -353,8 +355,9 @@ function pluginStation() {
       objects.addBox({ size: [0.5, 0.02, 12], position: [-4.75, 0.01, -20.4], surface: 'tactileBars', color: 0xf2c94c });
       // 縁から落ちないための見えない壁
       objects.addBox({ size: [0.2, 1.2, 12], position: [-4.9, 0.6, -20.4], opacity: 0, color: 0x000000 });
+      // 非常灯（送電前の弱い明かり）
+      [[-4, -17], [4, -17], [-4, -23.5], [4, -23.5]].forEach(([x, z]) => light([x, 2.9, z], 0.35, 7, 0xffb070));
       [[-4, -17], [4, -17], [-4, -23.5], [4, -23.5]].forEach(([x, z], i) => {
-        ceilingLamp(scene, x, 3.12, z);
         const lamp = new PowerLamp();
         entities.place('platform-lamp-' + i, lamp, { position: [x, 3.18, z], view: new PowerLampView(lamp, breaker), label: '照明', prompts: false });
       });
