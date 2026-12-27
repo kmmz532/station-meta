@@ -301,6 +301,7 @@ function pluginStation() {
         open: ['east']
       });
       light([-9.2, 2.9, -4], 0.8, 6, 0xff7a5a);
+      light([-8.4, 2.9, -4.5], 2.2, 8, 0xffe0c0);
       // 棚（西の壁）: 通しの板3段と、両端と途中の支柱
       [0.45, 0.95, 1.45].forEach((y) => objects.addBox({ size: [0.4, 0.04, 7.4], position: [-12.0, y, -4.0], surface: 'metal', color: 0x6c767c }));
       [-0.5, -4.0, -7.5].forEach((z) => objects.addBox({ size: [0.4, 1.5, 0.04], position: [-12.0, 0.8, z], surface: 'metal', color: 0x6c767c }));
