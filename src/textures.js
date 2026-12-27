@@ -196,5 +196,29 @@ window.Station.textures = (() => {
     });
   }
 
-  return { routeMap, timetable, notice, sign, clockFace, keypadDisplay, breakerLabels, floorTiles, wallTiles };
+  // 日誌（事務室の机の上。近づいて読む）
+  function diary() {
+    return canvas(512, 683, (g, w, h) => {
+      g.fillStyle = '#f3ecd6';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#2a2a2a';
+      g.textAlign = 'left';
+      g.font = `bold 40px ${FONT}`;
+      g.fillText('日誌（事務室）', 40, 80);
+      g.font = `30px ${FONT}`;
+      const lines = [
+        '・非常シャッターの電源は、路線図で',
+        '　米田に近い駅から順に入れる。',
+        '・同じ距離の駅は、駅番号の小さい方から。',
+        '・入れ間違えると、全部落ちる。',
+        '　落ちたら最初からやり直す。',
+      ];
+      lines.forEach((t, i) => g.fillText(t, 40, 160 + i * 64));
+      g.font = `26px ${FONT}`;
+      g.fillStyle = '#6a6a6a';
+      g.fillText('（ここまで）', 40, h - 50);
+    });
+  }
+
+  return { diary, routeMap, timetable, notice, sign, clockFace, keypadDisplay, breakerLabels, floorTiles, wallTiles };
 })();

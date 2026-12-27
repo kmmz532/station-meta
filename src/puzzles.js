@@ -1,31 +1,22 @@
-// 謎の状態と規則。状態は参加者全員で共有する（EntityObject）。
-// 規則は状態を変えるメソッドの中だけに書く。見た目は ObjectView に分ける。
-// 使う関数: window.Station.createPuzzles(Metaroom) → 物の種類の一覧
+// 謎の状態と規則（EntityObject）と、その見た目（ObjectView）。
+// 状態は参加者全員で共有する。規則は状態を変えるメソッドの中だけに書く。
+// 操作の値は、メソッドの第2引数で届く（第1引数は操作の文脈）。
 window.Station = window.Station || {};
 window.Station.createPuzzles = function (M) {
-  const { EntityObject, ObjectView, THREE } = M;
-  const tex = window.Station.textures;
+  const { EntityObject, ObjectView, THREE, Holdable } = M;
 
-  // 答えは規則の中だけに持つ。画面やヒントに直接書かない
-  const KEYPAD_CODE = '352';   // 駅番号（米田 = 3）と最終電車の分（52）
+  const KEYPAD_CODE = '352';                  // 駅番号（米田 = 3）と最終電車の分（52）
   const CLOCK_TIME = { hour: 23, minute: 52 };
-  const BREAKER_ORDER = [1, 2, 0]; // 青柳台 → 桜ヶ丘 → 月見野（添字は月見野0・青柳台1・桜ヶ丘2）
+  const BREAKER_ORDER = [1, 2, 0];            // 青柳台 → 桜ヶ丘 → 月見野（添字は月見野0・青柳台1・桜ヶ丘2）
 
-  // 状態の値を画面用の板として持つ、小さな共通の作り
-  function panel(w, h, d, color) {
-    return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
-  }
-  function canvasMaterial(canvas) {
-    const t = new THREE.CanvasTexture(canvas);
-    return { material: new THREE.MeshBasicMaterial({ map: t }), texture: t };
-  }
+  const panel = (w, h, d, color) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.2 }));
 
-  // ---- 暗証番号（ホームの改札への扉） ----
+  // ---- 暗証番号（ホーム側の扉の横の機械。画面のボタンで操作する） ----
   class Keypad extends EntityObject {
     static state = { input: '', solved: false };
     static actions = {
-      press: { label: '数字を入力', accepts: (v) => Number.isInteger(v) && v >= 0 && v <= 9 },
-      clear: { label: '消去' },
+      press: { label: '数字を押す', accepts: (v) => Number.isInteger(v) && v >= 0 && v <= 9 },
+      clear: { label: '消す' },
       submit: { label: '決定' },
     };
     press(_ctx, value) {
@@ -47,26 +38,12 @@ window.Station.createPuzzles = function (M) {
   class KeypadView extends ObjectView {
     constructor(obj) {
       super(obj);
-      this.add(panel(0.36, 0.5, 0.06, 0x2c3138));
-      const { material, texture } = canvasMaterial(tex.keypadDisplay('', false));
-      this.screen = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), material);
-      this.screen.position.set(0, 0.1, 0.04);
-      this.add(this.screen);
-      this.texture = texture;
-      this.shown = '';
+      this.add(panel(0.42, 0.55, 0.06, 0x2c3138));
     }
-    update() {
-      const { input, solved } = this.object.state;
-      const key = `${input}|${solved}`;
-      if (key === this.shown) return;
-      this.shown = key;
-      this.texture.image = tex.keypadDisplay(input, solved);
-      this.texture.needsUpdate = true;
-      this.screen.material.color.set(solved ? 0x88ff99 : 0xffffff);
-    }
+    update() {}
   }
 
-  // ---- 時計（改札の時計） ----
+  // ---- 時計（針が回る。合わせは隣の画面で行う） ----
   class Clock extends EntityObject {
     static state = { hour: 0, minute: 0, solved: false };
     static actions = {
@@ -86,21 +63,25 @@ window.Station.createPuzzles = function (M) {
   class ClockView extends ObjectView {
     constructor(obj) {
       super(obj);
-      this.add(panel(0.7, 0.7, 0.08, 0x1d1d1d));
-      const { material, texture } = canvasMaterial(tex.clockFace(0, 0, false));
-      this.face = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), material);
-      this.face.position.set(0, 0, 0.045);
-      this.add(this.face);
-      this.texture = texture;
-      this.shown = '';
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 32), new THREE.MeshStandardMaterial({ color: 0xf1efe6, roughness: 0.4 }));
+      face.rotation.x = Math.PI / 2;
+      this.add(face);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 8, 32), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+      this.add(ring);
+      this.hour = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.02), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+      this.hour.position.y = 0.1;
+      this.minute = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.3, 0.02), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+      this.minute.position.y = 0.14;
+      const pivotH = new THREE.Group(); pivotH.position.z = 0.04; pivotH.add(this.hour); this.add(pivotH);
+      const pivotM = new THREE.Group(); pivotM.position.z = 0.05; pivotM.add(this.minute); this.add(pivotM);
+      this.pivotH = pivotH;
+      this.pivotM = pivotM;
     }
     update() {
       const { hour, minute, solved } = this.object.state;
-      const key = `${hour}:${minute}:${solved}`;
-      if (key === this.shown) return;
-      this.shown = key;
-      this.texture.image = tex.clockFace(hour, minute, solved);
-      this.texture.needsUpdate = true;
+      this.pivotH.rotation.z = -((hour % 12) + minute / 60) * (Math.PI / 6);
+      this.pivotM.rotation.z = -minute * (Math.PI / 30);
+      this.hour.material.color.set(solved ? 0x1f7a3a : 0x111111);
     }
   }
 
@@ -137,31 +118,27 @@ window.Station.createPuzzles = function (M) {
     }
   }
 
-  // ---- 鍵（忘れ物箱の中。取ったら全員で同じ状態になる） ----
+  // ---- 鍵（持てる物。持ったまま棚まで運ぶ） ----
   class KeyItem extends EntityObject {
-    static state = { taken: false };
-    static actions = { take: { label: '拾う' } };
-    take() {
-      if (this.state.taken) return this.refuse('もう取られています');
-      this.state.taken = true;
-    }
+    components = { holdable: new Holdable() };
   }
   class KeyItemView extends ObjectView {
     constructor(obj) {
       super(obj);
-      this.add(panel(0.12, 0.04, 0.05, 0xd7b24a));
+      this.add(panel(0.14, 0.03, 0.06, 0xd7b24a));
     }
-    update() { this.visible = !this.object.state.taken; }
+    update() {}
   }
 
-  // ---- 事務室の棚（鍵が取られていれば開く） ----
+  // ---- 事務室の棚（鍵を持っていると開く） ----
   class Cabinet extends EntityObject {
     static state = { open: false };
     static actions = { open: { label: '開ける' } };
     open() {
       if (this.state.open) return;
       const key = this.world.object('keyItem');
-      if (!key || !key.state.taken) return this.refuse('鍵がかかっています');
+      const held = key && key.component ? key.component(Holdable) : null;
+      if (!held || !held.state || !held.state.heldBy) return this.refuse('鍵が要ります');
       this.state.open = true;
     }
   }
@@ -179,18 +156,18 @@ window.Station.createPuzzles = function (M) {
     }
   }
 
-  // ---- 分電盤（日誌の順番どおりに入れる） ----
+  // ---- 分電盤（日誌の順番どおりに入れる。レバーが倒れる） ----
   class Breakers extends EntityObject {
     static state = { step: 0, solved: false, lit: [false, false, false] };
     static actions = {
-      flip: { label: '入れる', accepts: (v) => Number.isInteger(v) && v >= 0 && v <= 2 },
+      flip: { label: 'レバーを入れる', accepts: (v) => Number.isInteger(v) && v >= 0 && v <= 2 },
     };
     flip(_ctx, index) {
       if (this.state.solved) return this.refuse('電源は入っています');
       const cabinet = this.world.object('cabinet');
       if (!cabinet || !cabinet.state.open) return this.refuse('どの順番か分かりません');
       if (index !== BREAKER_ORDER[this.state.step]) {
-        // 順番が違うと全部落ちる。失敗の印として、step を 0 に戻す
+        // 順番が違うと全部落ちる。step を 0 に戻す（失敗の印）
         this.state.step = 0;
         this.state.lit = [false, false, false];
         return;
@@ -204,26 +181,25 @@ window.Station.createPuzzles = function (M) {
     constructor(obj) {
       super(obj);
       this.add(panel(1.2, 0.9, 0.08, 0x3b3b3b));
-      const { material, texture } = canvasMaterial(tex.breakerLabels([false, false, false]));
-      this.label = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.32), material);
-      this.label.position.set(0, 0.2, 0.045);
-      this.add(this.label);
-      this.texture = texture;
+      this.levers = [0, 1, 2].map((i) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(-0.32 + i * 0.32, -0.05, 0.06);
+        const lever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), new THREE.MeshStandardMaterial({ color: 0xbfbfbf, metalness: 0.7, roughness: 0.3 }));
+        lever.position.y = 0.15;
+        pivot.add(lever);
+        this.add(pivot);
+        return pivot;
+      });
       this.lamps = [0, 1, 2].map((i) => {
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.05), new THREE.MeshBasicMaterial({ color: 0x551111 }));
-        lamp.position.set(-0.32 + i * 0.32, -0.22, 0.05);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.04), new THREE.MeshBasicMaterial({ color: 0x551111 }));
+        lamp.position.set(-0.32 + i * 0.32, 0.28, 0.06);
         this.add(lamp);
         return lamp;
       });
-      this.shown = '';
     }
     update() {
-      const { lit, solved } = this.object.state;
-      const key = `${lit.join()}|${solved}`;
-      if (key === this.shown) return;
-      this.shown = key;
-      this.texture.image = tex.breakerLabels(lit);
-      this.texture.needsUpdate = true;
+      const { lit } = this.object.state;
+      this.levers.forEach((p, i) => { p.rotation.x = lit[i] ? 0 : 0.7; });
       this.lamps.forEach((lamp, i) => lamp.material.color.set(lit[i] ? 0xffcc33 : 0x551111));
     }
   }
