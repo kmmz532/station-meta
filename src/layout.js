@@ -5,7 +5,7 @@ function stationLayout(context, api) {
   const H = 3; // 天井の高さ（壁の高さ）
   const THREE = Metaroom.THREE;
 
-  const box = (size, position, surface = 'wall', extra = {}) => o.addBox({ size, position, surface, ...extra });
+  const box = (size, position, surface = 'wall', extra = {}) => o.addBox({ size, position, surface, color: 0xc4cbc2, ...extra });
   // x 方向の壁（z の範囲）
   const wallZ = (x, z1, z2) => box([0.3, H, z2 - z1], [x, H / 2, (z1 + z2) / 2]);
   // z 方向の壁（x の範囲）
@@ -18,12 +18,15 @@ function stationLayout(context, api) {
   // 照明（emergency は赤みのある暗い光。電源が入ると点く）
   api.lights = [];
   const lamp = (position, emergency = true) => {
-    const light = o.addLight({ position, color: emergency ? 0xff6b4a : 0xfff1d6, intensity: emergency ? 0.9 : 0, distance: 14 });
+    const light = o.addLight({ position, color: emergency ? 0xff6b4a : 0xfff1d6, intensity: emergency ? 1.2 : 0, distance: 16 });
     light.emergency = emergency;
     api.lights.push(light);
+    // 天井の照明器具（白い板と枠）
+    box([1.3, 0.06, 0.45], [position[0], 2.94, position[2]], 'panel', { collider: false, color: 0xd9dcd6 });
+    box([1.1, 0.02, 0.28], [position[0], 2.9, position[2]], 'panel', { collider: false, color: emergency ? 0xff8a6a : 0xfff4dc });
     return light;
   };
-  o.addLight({ type: 'ambient', intensity: 0.45, color: 0x8899bb });
+  o.addLight({ type: 'ambient', intensity: 0.6, color: 0x9aa6c0 });
 
   // ---- ホーム（x -8..8, z 0..12）----
   o.addBox({ size: [16, 1.3, 12], position: [0, -0.65, 6], surface: 'tile' });
@@ -46,8 +49,7 @@ function stationLayout(context, api) {
   o.addBox({ size: [0.9, 1.8, 0.7], position: [6.6, 0.9, 2.4], surface: 'steel', color: 0x9aa4ad });
   sign('飲料\n停止中', [6.6, 1.5, 2.0], { width: 0.6, height: 0.4, background: 'rgba(0,0,0,0.7)' });
   // 発車案内（終電の時刻がここにある）
-  o.addBox({ size: [0.1, 1.5, 3.2], position: [-7.9, 1.9, 6], surface: 'panel', color: 0x1b2430 });
-  sign('発車案内\n22:52  ゆりヶ丘行き  済\n23:20  若葉行き  済\n最終 23:48  ゆりヶ丘行き', [-7.82, 1.9, 6], {
+  sign('発車案内\n22:52  ゆりヶ丘行き  済\n23:20  若葉行き  済\n最終 23:48  ゆりヶ丘行き', [-7.8, 1.9, 6], {
     width: 2.9, height: 1.3, color: '#ffe9a6', background: 'rgba(12,16,22,0.95)'
   });
   // 駅係員のメモ（ベンチの上）
@@ -74,15 +76,16 @@ function stationLayout(context, api) {
     interact: { verb: '操作する', name: '券売機', run: () => api.toast('券売機は停止しています。払い戻しボタンは反応しません。') } });
   sign('券売機\n故障中', [-6.5, 2.1, -3], { width: 0.7, height: 0.4, background: 'rgba(0,0,0,0.7)' });
   // 路線図（終点から数えると米田は4番目）
-  o.addBox({ size: [0.1, 1.3, 2.6], position: [7.9, 1.8, -5], surface: 'panel', color: 0x1f2a36 });
-  sign('米田線 路線図\n\nゆりヶ丘（終点）― 若葉 ― 青柳 ― 米田 ― 中野橋 ― 東大橋 ― 駅前（始発）', [7.82, 1.8, -5], {
-    width: 2.4, height: 1.2, color: '#eaf6ff', background: 'rgba(12,20,34,0.95)'
+  sign('米田線 路線図\n\nゆりヶ丘（終点）\n― 若葉 ― 青柳 ― 米田\n― 中野橋 ― 東大橋 ― 駅前（始発）', [7.8, 1.8, -5], {
+    width: 2.2, height: 1.6, color: '#eaf6ff', background: 'rgba(12,20,34,0.95)'
   });
   o.addBox({ size: [1.6, 0.45, 0.5], position: [-2, 0.225, -6], surface: 'wood', seat: true });
   o.addBox({ size: [1.6, 0.45, 0.5], position: [2, 0.225, -6], surface: 'wood', seat: true });
   o.addBox({ size: [0.3, 0.9, 0.3], position: [6, 0.45, -8], surface: 'concrete', color: 0xb8b2a6 });
   lamp([-4, 2.8, -5]);
   lamp([4, 2.8, -5]);
+  o.addCylinder({ radius: 0.13, height: 0.6, position: [7.7, 0.7, -8.5], surface: 'steel', color: 0xc0242c,
+    interact: { verb: '調べる', name: '消火器', run: () => api.toast('消火器。使い方は側面に書いてある。') } });
 
   // ---- 駅務室（x -8..0, z -22..-10）----
   floor(-8, 0, -22, -10, 'concrete');

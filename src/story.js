@@ -49,7 +49,7 @@ function stationStory(context, api) {
   function setLights(on) {
     for (const light of api.lights) {
       if (light.emergency) {
-        light.intensity = on ? 1.6 : 0.9;
+        light.intensity = on ? 1.6 : 1.2;
         light.color.setHex(on ? 0xfff1d6 : 0xff6b4a);
       } else {
         light.intensity = on ? 1.8 : 1.4;
@@ -106,7 +106,7 @@ function stationStory(context, api) {
     const now = performance.now();
     if (now < flickerUntil) {
       for (const light of api.lights) {
-        if (light.emergency) light.intensity = Math.random() < 0.4 ? 0.05 : 0.9;
+        if (light.emergency) light.intensity = Math.random() < 0.4 ? 0.05 : 1.2;
       }
     }
     if (train) {
