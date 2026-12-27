@@ -106,7 +106,7 @@ function pluginStation() {
       this.body.visible = !taken;
       this.lens.visible = !taken;
       this.lens.material.color.set(on ? 0xc38bff : 0x000000);
-      this.sign.visible = on && !taken;
+      this.sign.visible = on && taken;
     }
   }
 
@@ -151,6 +151,8 @@ function pluginStation() {
       const { seq, powered } = this.object.state;
       for (const k of ['g', 'l', 's']) this.levers[k].position.y = seq.includes(k) ? -0.02 : -0.18;
       this.lamp.material.color.set(powered ? 0x39ff7a : 0xff4040);
+      if (this.wasPowered === false && powered) this.playSound('audio/success');
+      this.wasPowered = powered;
     }
   }
 
@@ -179,6 +181,26 @@ function pluginStation() {
     }
   }
 
+  // ホームの照明。分電盤が送電すると点く。
+  class PowerLamp extends EntityObject {
+    static state = {};
+  }
+
+  class PowerLampView extends ObjectView {
+    constructor(lamp, breaker) {
+      super(lamp);
+      this.breaker = breaker;
+      this.panel = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.4), new THREE.MeshBasicMaterial({ color: 0x555555 }));
+      this.light = new THREE.PointLight(0xffe6c2, 0, 9);
+      this.add(this.panel, this.light);
+    }
+    update() {
+      const on = this.breaker.state.powered;
+      this.panel.material.color.set(on ? 0xfff6dd : 0x555555);
+      this.light.intensity = on ? 4 : 0;
+    }
+  }
+
   // 階段の出口のシャッター。バールを手に取ると開けられる。
   class Shutter extends EntityObject {
     static state = { open: false };
@@ -202,7 +224,12 @@ function pluginStation() {
       this.add(this.slats);
       this.button(this.slats, 'toggle', undefined, { label: '開ける・閉める' });
     }
-    update() { this.slats.position.y = this.object.state.open ? 2.7 : 0; }
+    update() {
+      const { open } = this.object.state;
+      this.slats.position.y = open ? 2.7 : 0;
+      if (this.wasOpen === false && open) this.playSound('audio/door');
+      this.wasOpen = open;
+    }
   }
 
   // ---------- 部屋の飾り ----------
@@ -285,7 +312,7 @@ function pluginStation() {
       // 紫外線ライトと、その使い方のメモ（棚の上）
       objects.addText('保管庫\n関係者以外立入禁止', { wall: true, position: [-7.5, 2.3, -7.95], width: 1.0, height: 0.4, background: '#6a1d1d' });
       const uvSign = objects.addText('3815', {
-        wall: true, position: [-7.5, 1.1, -7.95], width: 0.5, height: 0.25, background: '#160c28', color: '#b8ff8a'
+        wall: true, position: [-10.2, 1.5, -7.95], width: 0.5, height: 0.25, background: '#160c28', color: '#b8ff8a'
       });
       uvSign.visible = false;
       const uv = new UvLight();
@@ -359,7 +386,11 @@ function pluginStation() {
       });
       // 黄色い点字ブロック（線路側の縁）
       objects.addBox({ size: [0.5, 0.02, 12], position: [-5.6, 0.01, -20.4], surface: 'tactileBars', color: 0xf2c94c });
-      [[-4, -17], [4, -17], [-4, -23.5], [4, -23.5]].forEach(([x, z]) => { ceilingLamp(scene, x, 3.12, z); light([x, 2.9, z]); });
+      [[-4, -17], [4, -17], [-4, -23.5], [4, -23.5]].forEach(([x, z], i) => {
+        ceilingLamp(scene, x, 3.12, z);
+        const lamp = new PowerLamp();
+        entities.place('platform-lamp-' + i, lamp, { position: [x, 2.9, z], view: new PowerLampView(lamp, breaker), label: '照明', prompts: false });
+      });
       // 電車（線路側に止めた車両）
       objects.addModel('models/train', { height: 2.9, position: [-8.3, 0, -20.4], rotationY: 0, collider: false });
       objects.addBox({ size: [2.4, 1.2, 12], position: [-8.3, 0.6, -20.4], opacity: 0, color: 0x000000 });
