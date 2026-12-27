@@ -179,6 +179,32 @@ function pluginStation() {
     }
   }
 
+  // 階段の出口のシャッター。バールを手に取ると開けられる。
+  class Shutter extends EntityObject {
+    static state = { open: false };
+    static actions = { toggle: { label: '開ける・閉める' } };
+    static collider = (shutter) => (shutter.state.open ? 'none' : { mode: 'hard', size: [2.4, 0.3], height: 2.6, top: false });
+    toggle() {
+      if (!this.state.open && !this.world.object('crowbar').state.taken) return this.refuse('バールがないと開かない');
+      this.state.open = !this.state.open;
+    }
+  }
+
+  class ShutterView extends ObjectView {
+    constructor(shutter) {
+      super(shutter);
+      this.slats = new THREE.Group();
+      for (let i = 0; i < 26; i++) {
+        const slat = surfaceMesh(new THREE.BoxGeometry(2.4, 0.09, 0.05), 'steel', { color: 0x8a9096 });
+        slat.position.set(0, 0.05 + i * 0.1, 0);
+        this.slats.add(slat);
+      }
+      this.add(this.slats);
+      this.button(this.slats, 'toggle', undefined, { label: '開ける・閉める' });
+    }
+    update() { this.slats.position.y = this.object.state.open ? 2.7 : 0; }
+  }
+
   // ---------- 部屋の飾り ----------
 
   // 天井の照明（見た目）
@@ -348,7 +374,7 @@ function pluginStation() {
       // ========== 階段（吹き抜け） ==========
       objects.addRoom({
         size: [8, 12], position: [0, 0, -32.6], height: 6.5, floor: false, wall: 'concrete', ceiling: false,
-        open: ['south'], openings: { north: [{ width: 2.4, height: 2.6, bottom: 3.6 }] }
+        open: ['south'], openings: { north: [{ width: 2.4, height: 6.0, bottom: 0 }] }
       });
       objects.addFloor({ size: [8, 12], position: [0, 0, -32.6], surface: 'tile' });
       const steps = 30, rise = 0.12, tread = 0.28;
@@ -357,7 +383,7 @@ function pluginStation() {
         const z = -26.6 - (i + 0.5) * tread;
         objects.addBox({ size: [2.4, top, tread], position: [0, top / 2, z], surface: 'concrete' });
       }
-      objects.addBox({ size: [2.4, 3.6, 2.8], position: [0, 1.8, -36.2], surface: 'concrete' });
+      objects.addBox({ size: [2.4, 3.6, 4.0], position: [0, 1.8, -37.0], surface: 'concrete' });
       // 階段の手すり（斜めの棒）
       const slope = Math.atan2(3.6, steps * tread);
       const railLen = Math.hypot(3.6, steps * tread);
@@ -368,12 +394,12 @@ function pluginStation() {
         scene.add(rail);
       });
       light([0, 5.6, -30], 3, 10);
-      const shutter = new Door({ width: 2.4, height: 2.6, locked: (world) => (world.object('crowbar').state.taken ? null : 'バールがないと開かない') });
-      entities.place('shutter', shutter, { position: [0, 3.6, -38.6], view: new DoorView(shutter, { style: 'slide', surface: 'steel', color: 0x8a9096 }), label: 'シャッター' });
+      const shutter = new Shutter();
+      entities.place('shutter', shutter, { position: [0, 3.6, -38.6], view: new ShutterView(shutter), label: 'シャッター' });
 
       // ========== 地上（出口の外） ==========
       scene.add(context.plugin('daylight').createSky({ radius: 110 }));
-      objects.addBox({ size: [60, 0.4, 40], position: [0, 3.4, -58.6], surface: 'asphalt' });
+      objects.addBox({ size: [60, 0.4, 40], position: [0, 3.4, -58.9], surface: "asphalt" });
       // 街灯
       [[-4, -42], [4, -42], [-4, -52], [4, -52]].forEach(([x, z]) => {
         addDecor(box(0.12, 4.2, 0.12, 0x4d555b, 'metal'), x, 3.6 + 2.1, z);
@@ -381,6 +407,18 @@ function pluginStation() {
       });
       objects.addModel('models/bench', { height: 0.9, position: [-6, 3.6, -46], rotationY: Math.PI / 2, seat: true });
       sign('米田駅  東口', { wall: true, position: [0, 4.6, -38.9], width: 2.0, height: 0.5, background: '#1f3b4d' });
+      // 遠くの建物（窓の明かりを付ける）
+      const building = (cx, cz, w, h, d, face) => {
+        objects.addBox({ size: [w, h, d], position: [cx, 3.4 + h / 2, cz], surface: 'concrete', color: 0x8a8f94 });
+        const fz = cz + d / 2 + 0.02;
+        for (let row = 0; row < Math.floor(h / 1.2); row++) for (let col = 0; col < Math.floor(w / 1.4); col++) {
+          const lit = (row * 7 + col * 3) % 5 === 0;
+          addDecor(box(0.6, 0.6, 0.02, lit ? 0xf6d58e : 0x2b3d4f, 'metal'), cx - w / 2 + 0.7 + col * 1.4, 3.4 + 0.9 + row * 1.2, fz, face);
+        }
+      };
+      building(-18, -52, 12, 10, 10, 0);
+      building(20, -56, 14, 14, 12, 0);
+      building(-1, -72, 16, 18, 12, 0);
     }
   };
 }
