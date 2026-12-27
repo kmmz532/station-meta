@@ -4,7 +4,7 @@
 // 謎3 保管庫: 紫外線ライトで光る4桁を、ロッカーへ入れる → バール
 // 謎4 階段: バールでシャッターを開けて地上へ出る
 function pluginStation() {
-  const { THREE, EntityObject, ObjectView, Door, DoorView, Keypad, KeypadView, surfaceMesh } = Metaroom;
+  const { THREE, EntityObject, ObjectView, Door, DoorView, Keypad, KeypadView, Holdable, surfaceMesh } = Metaroom;
 
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'clear'];
   const WOOD = 0x6b4a2e, DARK_WOOD = 0x4a3324, STEEL = 0x8f989e, CREAM = 0xe9e4d6;
@@ -34,15 +34,15 @@ function pluginStation() {
     update() { this.body.visible = !this.object.state.taken && this.shown(); }
   }
 
-  // 紫外線ライト。入れると、紫外線で光る文字が見える。
+  // 紫外線ライト。手に持って入れると、紫外線で光る文字が見える。
   class UvLight extends EntityObject {
-    static state = { taken: false, on: false };
-    static actions = {
-      take: { label: '手に取る' },
-      toggle: { label: '入れる・切る' }
-    };
-    take() { if (this.state.taken) return this.refuse('もう手に取っています'); this.state.taken = true; }
-    toggle() { if (!this.state.taken) return this.refuse('先に手に取ってください'); this.state.on = !this.state.on; }
+    components = { holdable: new Holdable({ offset: { forward: 0.1 } }) };
+    static state = { on: false };
+    static actions = { toggle: { label: '入れる・切る' } };
+    toggle() {
+      if (!this.component(Holdable).state.heldBy) return this.refuse('先に手に持ってください');
+      this.state.on = !this.state.on;
+    }
   }
 
   class UvLightView extends ObjectView {
@@ -57,11 +57,9 @@ function pluginStation() {
       this.button(this.body, 'toggle', undefined, { label: '入れる・切る' });
     }
     update() {
-      const { taken, on } = this.object.state;
-      this.body.visible = !taken;
-      this.lens.visible = !taken;
+      const { on } = this.object.state;
       this.lens.material.color.set(on ? 0xc38bff : 0x000000);
-      this.sign.visible = on && taken;
+      this.sign.visible = on;
     }
   }
 
