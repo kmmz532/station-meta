@@ -38,9 +38,9 @@ function stationPlugin() {
       function drawKeypad(screen, state) {
         const shown = state.solved ? '解錠' : (state.input + '___').slice(0, 3);
         const press = (n) => {
-          if (n === '消') return act('keypad', 'clear');
+          if (n === '消') return act('keypad', 'clear', undefined, null, 'clack');
           if (n === '決') return act('keypad', 'submit', undefined, '解錠した。改札への扉が動く音がする。', 'open');
-          return act('keypad', 'press', n);
+          return act('keypad', 'press', n, null, 'clack');
         };
         const row = (keys) => ({ type: 'row', children: keys.map((k) => ({ type: 'button', label: String(k), onClick: () => press(k), style: { fill: '#d8d8d0', color: '#222', stroke: '#777', radius: 6 } })) });
         screen.setContent({
