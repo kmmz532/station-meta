@@ -322,7 +322,7 @@ function pluginStation() {
       // ロッカー（北の壁）。番号が合うと開き、中からバールが出る
       const lockerPad = new Keypad({ code: '3815' });
       const locker = new Locker();
-      entities.place('locker', locker, { position: [-7.7, 0, -7.5], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
+      entities.place('locker', locker, { position: [-7.7, 0, -7.49], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
       entities.place('locker-pad', lockerPad, { position: [-6.7, 1.3, -7.97], view: new KeypadView(lockerPad), label: '番号盤' });
       const crowbar = new Crowbar();
       entities.place('crowbar', crowbar, { position: [-7.7, 0, -7.8], view: new CrowbarView(crowbar, lockerPad), label: 'バール' });
@@ -477,18 +477,37 @@ function pluginStation() {
       const exitLight = new ExitLight();
       entities.place("exit-light", exitLight, { position: [7, 4.5, -40], view: new ExitLightView(exitLight, shutter), label: '照明', prompts: false });
       sign('米田駅  東口', { wall: true, position: [0, 6.25, -38.93], width: 2.0, height: 0.45, background: '#1f3b4d' });
-      // 遠くの建物（窓の明かりを付ける）
-      const building = (cx, cz, w, h, d, face) => {
+      // 遠くの建物。4面すべてに窓を付け、まとめて1つの描画にする（明かりは光を受けずに見える材質）
+      const winLit = [], winDark = [];
+      const building = (cx, cz, w, h, d) => {
         objects.addBox({ size: [w, h, d], position: [cx, 3.4 + h / 2, cz], surface: 'concrete', color: 0x8a8f94 });
-        const fz = cz + d / 2 + 0.02;
-        for (let row = 0; row < Math.floor(h / 1.2); row++) for (let col = 0; col < Math.floor(w / 1.4); col++) {
-          const lit = (row * 7 + col * 3) % 5 === 0;
-          addDecor(box(0.6, 0.6, 0.02, lit ? 0xf6d58e : 0x2b3d4f, 'metal'), cx - w / 2 + 0.7 + col * 1.4, 3.4 + 0.9 + row * 1.2, fz, face);
-        }
+        const rows = Math.floor(h / 1.2);
+        const faces = [
+          { len: w, cols: Math.floor(w / 1.4), at: (u) => [cx - w / 2 + 0.7 + u * 1.4, cz + d / 2 + 0.02], ry: 0 },
+          { len: w, cols: Math.floor(w / 1.4), at: (u) => [cx - w / 2 + 0.7 + u * 1.4, cz - d / 2 - 0.02], ry: Math.PI },
+          { len: d, cols: Math.floor(d / 1.4), at: (u) => [cx + w / 2 + 0.02, cz - d / 2 + 0.7 + u * 1.4], ry: Math.PI / 2 },
+          { len: d, cols: Math.floor(d / 1.4), at: (u) => [cx - w / 2 - 0.02, cz - d / 2 + 0.7 + u * 1.4], ry: -Math.PI / 2 }
+        ];
+        faces.forEach((f, fi) => {
+          for (let row = 0; row < rows; row++) for (let col = 0; col < f.cols; col++) {
+            const [x, z] = f.at(col);
+            const lit = (row * 7 + col * 3 + fi) % 5 === 0;
+            (lit ? winLit : winDark).push({ p: [x, 3.4 + 0.9 + row * 1.2, z], ry: f.ry });
+          }
+        });
       };
-      building(-18, -52, 12, 10, 10, 0);
-      building(20, -56, 14, 14, 12, 0);
-      building(-1, -72, 16, 18, 12, 0);
+      building(-18, -52, 12, 10, 10);
+      building(20, -56, 14, 14, 12);
+      building(-1, -72, 16, 18, 12);
+      const addWindows = (list, color) => {
+        if (!list.length) return;
+        const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ color }), list.length);
+        const o = new THREE.Object3D();
+        list.forEach((t, i) => { o.position.set(...t.p); o.rotation.set(0, t.ry, 0); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+        scene.add(mesh);
+      };
+      addWindows(winLit, 0xf6d58e);
+      addWindows(winDark, 0x2b3d4f);
     }
   };
 }
