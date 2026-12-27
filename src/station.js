@@ -249,38 +249,38 @@ function pluginStation() {
 
       // ========== 保管庫（暗い。西の部屋） ==========
       objects.addRoom({
-        size: [7, 8], position: [-8.5, 0, -4], height: 3.2, floor: 'concrete', wall: 'brick', ceiling: 'ceiling',
+        size: [7, 8], position: [-8.7, 0, -4], height: 3.2, floor: 'concrete', wall: 'brick', ceiling: 'ceiling',
         open: ['east']
       });
-      light([-9, 2.9, -4], 0.8, 6, 0xff7a5a);
+      light([-9.2, 2.9, -4], 0.8, 6, 0xff7a5a);
       // 棚（西の壁と南の壁）
       [-2.2, -4.2, -6.2].forEach((z) => {
-        [0.45, 0.95, 1.45].forEach((y) => objects.addBox({ size: [0.45, 0.04, 1.6], position: [-11.75, y, z], surface: 'metal', color: 0x6c767c }));
+        [0.45, 0.95, 1.45].forEach((y) => objects.addBox({ size: [0.45, 0.04, 1.6], position: [-11.95, y, z], surface: 'metal', color: 0x6c767c }));
       });
-      objects.addBox({ size: [0.04, 1.6, 0.06], position: [-11.75, 0.8, -1.2], surface: 'metal', color: 0x6c767c });
-      objects.addBox({ size: [0.32, 0.28, 0.32], position: [-11.65, 0.61, -2.0], surface: 'wood', color: 0xb99a6b });
-      objects.addBox({ size: [0.36, 0.3, 0.3], position: [-11.6, 0.62, -4.0], surface: 'wood', color: 0xb99a6b });
-      objects.addBox({ size: [0.3, 0.26, 0.3], position: [-11.65, 1.1, -4.2], surface: 'wood', color: 0xa68a5c });
-      objects.addBox({ size: [0.34, 0.3, 0.34], position: [-11.6, 1.62, -6.0], surface: 'wood', color: 0xb99a6b });
+      objects.addBox({ size: [0.04, 1.6, 0.06], position: [-11.95, 0.8, -1.2], surface: 'metal', color: 0x6c767c });
+      objects.addBox({ size: [0.32, 0.28, 0.32], position: [-11.85, 0.61, -2.0], surface: 'wood', color: 0xb99a6b });
+      objects.addBox({ size: [0.36, 0.3, 0.3], position: [-11.8, 0.62, -4.0], surface: 'wood', color: 0xb99a6b });
+      objects.addBox({ size: [0.3, 0.26, 0.3], position: [-11.85, 1.1, -4.2], surface: 'wood', color: 0xa68a5c });
+      objects.addBox({ size: [0.34, 0.3, 0.34], position: [-11.8, 1.62, -6.0], surface: 'wood', color: 0xb99a6b });
       // 紫外線ライトと、その使い方のメモ（棚の上）
-      objects.addText('保管庫\n関係者以外立入禁止', { wall: true, position: [-7.5, 2.3, -7.95], width: 1.0, height: 0.4, background: '#6a1d1d' });
+      objects.addText('保管庫\n関係者以外立入禁止', { wall: true, position: [-7.7, 2.3, -7.95], width: 1.0, height: 0.4, background: '#6a1d1d' });
       const uvSign = objects.addText('3815', {
-        wall: true, position: [-10.2, 1.5, -7.95], width: 0.5, height: 0.25, background: '#160c28', color: '#b8ff8a'
+        wall: true, position: [-10.4, 1.5, -7.95], width: 0.5, height: 0.25, background: '#160c28', color: '#b8ff8a'
       });
       uvSign.visible = false;
       const uv = new UvLight();
-      entities.place('uv-light', uv, { position: [-11.6, 1.5, -2.6], view: new UvLightView(uv, uvSign), label: '紫外線ライト' });
+      entities.place('uv-light', uv, { position: [-11.8, 1.5, -2.6], view: new UvLightView(uv, uvSign), label: '紫外線ライト' });
       objects.addText('紫外線ライトで照らすと、文字が光る', {
-        title: '作業メモ', paper: true, wall: true, position: [-11.7, 1.75, -5.4], width: 0.5, height: 0.35, interact: { verb: '読む', name: '作業メモ', examine: true }
+        title: '作業メモ', paper: true, wall: true, position: [-11.9, 1.75, -5.4], width: 0.5, height: 0.35, interact: { verb: '読む', name: '作業メモ', examine: true }
       });
       // ロッカー（北の壁）。番号が合うと開き、中からバールが出る
       const lockerPad = new Keypad({ code: '3815' });
       const locker = new Locker();
-      entities.place('locker', locker, { position: [-7.5, 0, -7.5], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
-      entities.place('locker-pad', lockerPad, { position: [-7.1, 1.3, -7.53], view: new KeypadView(lockerPad), label: '番号盤' });
+      entities.place('locker', locker, { position: [-7.7, 0, -7.5], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
+      entities.place('locker-pad', lockerPad, { position: [-7.3, 1.3, -7.53], view: new KeypadView(lockerPad), label: '番号盤' });
       const crowbar = new Item((world) => (world.object('locker-pad').state.accepted ? null : '扉が開いていません'));
       entities.place('crowbar', crowbar, {
-        position: [-7.5, 0.03, -6.4],
+        position: [-7.7, 0.03, -6.4],
         view: new ItemView(crowbar, () => surfaceMesh(new THREE.BoxGeometry(0.06, 0.04, 0.6), 'steel', { color: 0x9b3b2e }), () => lockerPad.state.accepted),
         label: 'バール'
       });
@@ -301,36 +301,35 @@ function pluginStation() {
 
       // ========== 駅員室（東の部屋） ==========
       objects.addRoom({
-        size: [7, 6], position: [8.5, 0, -11.2], height: 3.2, floor: 'floorTile', wall: 'wall', ceiling: 'ceiling',
+        size: [7, 6], position: [8.7, 0, -11.2], height: 3.2, floor: 'floorTile', wall: 'wall', ceiling: 'ceiling',
         open: ['west']
       });
-      light([8.5, 2.9, -11]);
+      light([8.7, 2.9, -11]);
       // 机・椅子・書類
-      objects.addBox({ size: [1.6, 0.75, 0.8], position: [9.4, 0.375, -9.4], surface: 'wood', color: WOOD });
-      objects.addBox({ size: [0.5, 0.45, 0.5], position: [9.4, 0.225, -8.2], surface: 'panel', color: 0x3a3f46, seat: true });
-      objects.addBox({ size: [0.5, 0.5, 0.05], position: [9.4, 0.7, -8.5], surface: 'panel', color: 0x3a3f46 });
-      objects.addBox({ size: [0.5, 0.35, 0.03], position: [9.4, 1.15, -9.85], surface: 'metal', color: 0x2b3137 });
-      objects.addBox({ size: [0.46, 0.3, 0.01], position: [9.4, 1.15, -9.83], surface: 'panel', color: 0x2f5d7a });
-      objects.addBox({ size: [0.04, 0.25, 0.04], position: [9.4, 0.875, -9.85], surface: 'metal', color: 0x2b3137 });
+      objects.addBox({ size: [1.6, 0.75, 0.8], position: [9.6, 0.375, -9.4], surface: 'wood', color: WOOD });
+      objects.addBox({ size: [0.5, 0.45, 0.5], position: [9.6, 0.225, -8.2], surface: 'panel', color: 0x3a3f46, seat: true });
+      objects.addBox({ size: [0.5, 0.5, 0.05], position: [9.6, 0.7, -8.5], surface: 'panel', color: 0x3a3f46 });
+      objects.addBox({ size: [0.5, 0.35, 0.03], position: [9.6, 1.15, -9.85], surface: 'metal', color: 0x2b3137 });
+      objects.addBox({ size: [0.46, 0.3, 0.01], position: [9.6, 1.15, -9.83], surface: 'panel', color: 0x2f5d7a });
+      objects.addBox({ size: [0.04, 0.25, 0.04], position: [9.6, 0.875, -9.85], surface: 'metal', color: 0x2b3137 });
       // 白板（南の壁）と当番表
-      objects.addBox({ size: [2.2, 1.2, 0.04], position: [9.0, 1.6, -8.22], surface: 'metal', color: 0xf1f2ee });
-      objects.addText('当番表\n夜間 ○○ ／ 静かな日', { position: [9.0, 1.6, -8.245], rotationY: Math.PI, width: 1.8, height: 0.9, background: '#f4f4ef', color: '#2a3238' });
-      objects.addText('鍵の管理 ・ 忘れ物', { position: [6.0, 1.9, -8.245], rotationY: Math.PI, width: 1.0, height: 0.35, background: '#2a6f4a' });
+      objects.addBox({ size: [2.2, 1.2, 0.04], position: [9.2, 1.6, -8.22], surface: 'metal', color: 0xf1f2ee });
+      objects.addText('当番表\n夜間 ○○ ／ 静かな日', { position: [9.2, 1.6, -8.245], rotationY: Math.PI, width: 1.8, height: 0.9, background: '#f4f4ef', color: '#2a3238' });
+      objects.addText('鍵の管理 ・ 忘れ物', { position: [6.2, 1.9, -8.245], rotationY: Math.PI, width: 1.0, height: 0.35, background: '#2a6f4a' });
       objects.addText('係員のメモ\n改札は照明より先。放送は最後。', {
-        title: '係員のメモ', paper: true, flat: true, position: [9.9, 0.76, -9.1],
+        title: '係員のメモ', paper: true, flat: true, position: [10.1, 0.76, -9.4],
         interact: { verb: '読む', name: '係員のメモ', examine: true }
       });
-      objects.addBox({ size: [0.6, 0.02, 0.4], position: [9.9, 0.77, -9.2], surface: 'paper', color: 0xcfd6d9 });
       // 棚（東の壁）
-      [-9.9, -10.7, -11.5].forEach((z) => objects.addBox({ size: [0.4, 0.03, 0.7], position: [11.8, 1.6, z], surface: 'wood', color: DARK_WOOD }));
-      objects.addBox({ size: [0.3, 0.3, 0.3], position: [11.7, 1.765, -9.9], surface: 'cloth', color: 0xa7b8c4 });
-      objects.addBox({ size: [0.3, 0.3, 0.3], position: [11.7, 1.765, -10.7], surface: 'cloth', color: 0xc4a77b });
+      [-9.9, -10.7, -11.5].forEach((z) => objects.addBox({ size: [0.4, 0.03, 0.7], position: [12.0, 1.6, z], surface: 'wood', color: DARK_WOOD }));
+      objects.addBox({ size: [0.3, 0.3, 0.3], position: [11.9, 1.765, -9.9], surface: 'cloth', color: 0xa7b8c4 });
+      objects.addBox({ size: [0.3, 0.3, 0.3], position: [11.9, 1.765, -10.7], surface: 'cloth', color: 0xc4a77b });
       // 分電盤（北の壁）
       const breaker = new Breaker();
-      entities.place('breaker', breaker, { position: [9.5, 1.45, -14.1], view: new BreakerView(breaker), label: '分電盤' });
-      objects.addText('改札', { position: [9.1, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
-      objects.addText('照明', { position: [9.4, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
-      objects.addText('放送', { position: [9.7, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
+      entities.place('breaker', breaker, { position: [9.7, 1.45, -14.1], view: new BreakerView(breaker), label: '分電盤' });
+      objects.addText('改札', { position: [9.3, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
+      objects.addText('照明', { position: [9.6, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
+      objects.addText('放送', { position: [9.9, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
 
       // ========== ホーム（南北に長い部屋） ==========
       objects.addRoom({
@@ -345,8 +344,8 @@ function pluginStation() {
       objects.addBox({ size: [5, 1.1, 0.2], position: [-7.5, -0.55, -14.5], surface: 'tile' });
       objects.addBox({ size: [5, 1.1, 0.2], position: [-7.5, -0.55, -26.5], surface: 'tile' });
       // ホームの南の壁（G の幅より外側の部分）
-      objects.addWall({ from: [-10, -14.4], to: [-5, -14.4], height: 3.2 });
-      objects.addWall({ from: [5, -14.4], to: [10, -14.4], height: 3.2 });
+      objects.addWall({ from: [-10, -14.4], to: [-5, -14.4], height: 3.2, surface: "tile" });
+      objects.addWall({ from: [5, -14.4], to: [10, -14.4], height: 3.2, surface: "tile" });
       // レールと枕木
       [-8.2, -6.8].forEach((x) => objects.addBox({ size: [0.07, 0.12, 12], position: [x, -1.04, -20.4], surface: 'steel', color: 0x9aa3a8, collider: false }));
       for (let i = 0; i < 16; i++) objects.addBox({ size: [1.8, 0.06, 0.22], position: [-7.5, -1.07, -14.9 - i * 0.7], surface: 'wood', color: 0x5a4330, collider: false });
