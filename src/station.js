@@ -190,7 +190,7 @@ function pluginStation() {
   // 天井の照明（見た目）
   function ceilingLamp(scene, x, y, z, w = 1.2) {
     const panel = surfaceMesh(new THREE.BoxGeometry(w, 0.04, 0.5), 'panel', { color: 0xf7f5ea });
-    panel.position.set(x, y, z);
+    panel.position.set(x, 3.18, z);
     scene.add(panel);
   }
 
@@ -258,10 +258,10 @@ function pluginStation() {
         [0.45, 0.95, 1.45].forEach((y) => objects.addBox({ size: [0.45, 0.04, 1.6], position: [-11.75, y, z], surface: 'metal', color: 0x6c767c }));
       });
       objects.addBox({ size: [0.04, 1.6, 0.06], position: [-11.75, 0.8, -1.2], surface: 'metal', color: 0x6c767c });
-      objects.addBox({ size: [0.32, 0.28, 0.32], position: [-11.65, 0.6, -1.9], surface: 'wood', color: 0xb99a6b });
-      objects.addBox({ size: [0.36, 0.3, 0.3], position: [-11.6, 0.6, -3.2], surface: 'wood', color: 0xb99a6b });
-      objects.addBox({ size: [0.3, 0.26, 0.3], position: [-11.65, 1.1, -5.2], surface: 'wood', color: 0xa68a5c });
-      objects.addBox({ size: [0.34, 0.3, 0.34], position: [-11.6, 1.6, -4.2], surface: 'wood', color: 0xb99a6b });
+      objects.addBox({ size: [0.32, 0.28, 0.32], position: [-11.65, 0.61, -2.0], surface: 'wood', color: 0xb99a6b });
+      objects.addBox({ size: [0.36, 0.3, 0.3], position: [-11.6, 0.62, -4.0], surface: 'wood', color: 0xb99a6b });
+      objects.addBox({ size: [0.3, 0.26, 0.3], position: [-11.65, 1.1, -4.2], surface: 'wood', color: 0xa68a5c });
+      objects.addBox({ size: [0.34, 0.3, 0.34], position: [-11.6, 1.62, -6.0], surface: 'wood', color: 0xb99a6b });
       // 紫外線ライトと、その使い方のメモ（棚の上）
       objects.addText('保管庫\n関係者以外立入禁止', { wall: true, position: [-7.5, 2.3, -7.95], width: 1.0, height: 0.4, background: '#6a1d1d' });
       const uvSign = objects.addText('3815', {
@@ -277,7 +277,7 @@ function pluginStation() {
       const lockerPad = new Keypad({ code: '3815' });
       const locker = new Locker();
       entities.place('locker', locker, { position: [-7.5, 0, -7.5], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
-      entities.place('locker-pad', lockerPad, { position: [-7.1, 1.3, -7.5], view: new KeypadView(lockerPad), label: '番号盤' });
+      entities.place('locker-pad', lockerPad, { position: [-7.1, 1.3, -7.53], view: new KeypadView(lockerPad), label: '番号盤' });
       const crowbar = new Item((world) => (world.object('locker-pad').state.accepted ? null : '扉が開いていません'));
       entities.place('crowbar', crowbar, {
         position: [-7.5, 0.03, -6.4],
@@ -311,20 +311,20 @@ function pluginStation() {
       objects.addBox({ size: [0.5, 0.5, 0.05], position: [9.4, 0.7, -8.5], surface: 'panel', color: 0x3a3f46 });
       objects.addBox({ size: [0.5, 0.35, 0.03], position: [9.4, 1.15, -9.85], surface: 'metal', color: 0x2b3137 });
       objects.addBox({ size: [0.46, 0.3, 0.01], position: [9.4, 1.15, -9.83], surface: 'panel', color: 0x2f5d7a });
-      objects.addBox({ size: [0.04, 0.2, 0.04], position: [9.4, 0.85, -9.6], surface: 'metal', color: 0x2b3137 });
+      objects.addBox({ size: [0.04, 0.25, 0.04], position: [9.4, 0.875, -9.85], surface: 'metal', color: 0x2b3137 });
       // 白板（南の壁）と当番表
-      objects.addBox({ size: [2.2, 1.2, 0.04], position: [9.0, 1.6, -8.26], surface: 'metal', color: 0xf1f2ee });
-      objects.addText('当番表\n夜間 ○○ ／ 早番 ■■', { position: [9.0, 1.6, -8.28], rotationY: Math.PI, width: 1.8, height: 0.9, background: '#f4f4ef', color: '#2a3238' });
-      objects.addText('鍵の管理 ・ 忘れ物', { position: [6.0, 1.9, -8.28], rotationY: Math.PI, width: 1.0, height: 0.35, background: '#2a6f4a' });
+      objects.addBox({ size: [2.2, 1.2, 0.04], position: [9.0, 1.6, -8.22], surface: 'metal', color: 0xf1f2ee });
+      objects.addText('当番表\n夜間 ○○ ／ 静かな日', { position: [9.0, 1.6, -8.245], rotationY: Math.PI, width: 1.8, height: 0.9, background: '#f4f4ef', color: '#2a3238' });
+      objects.addText('鍵の管理 ・ 忘れ物', { position: [6.0, 1.9, -8.245], rotationY: Math.PI, width: 1.0, height: 0.35, background: '#2a6f4a' });
       objects.addText('係員のメモ\n改札は照明より先。放送は最後。', {
-        title: '係員のメモ', paper: true, flat: true, position: [9.1, 0.79, -9.5],
+        title: '係員のメモ', paper: true, flat: true, position: [9.9, 0.76, -9.1],
         interact: { verb: '読む', name: '係員のメモ', examine: true }
       });
       objects.addBox({ size: [0.6, 0.02, 0.4], position: [9.9, 0.77, -9.2], surface: 'paper', color: 0xcfd6d9 });
       // 棚（東の壁）
-      [-9.9, -10.7, -11.5].forEach((z) => objects.addBox({ size: [0.4, 0.03, 1.2], position: [11.75, 1.6, z], surface: 'wood', color: DARK_WOOD }));
-      objects.addBox({ size: [0.3, 0.3, 0.3], position: [11.6, 1.8, -9.9], surface: 'cloth', color: 0xa7b8c4 });
-      objects.addBox({ size: [0.3, 0.3, 0.3], position: [11.6, 1.8, -10.7], surface: 'cloth', color: 0xc4a77b });
+      [-9.9, -10.7, -11.5].forEach((z) => objects.addBox({ size: [0.4, 0.03, 0.7], position: [11.8, 1.6, z], surface: 'wood', color: DARK_WOOD }));
+      objects.addBox({ size: [0.3, 0.3, 0.3], position: [11.7, 1.765, -9.9], surface: 'cloth', color: 0xa7b8c4 });
+      objects.addBox({ size: [0.3, 0.3, 0.3], position: [11.7, 1.765, -10.7], surface: 'cloth', color: 0xc4a77b });
       // 分電盤（北の壁）
       const breaker = new Breaker();
       entities.place('breaker', breaker, { position: [9.5, 1.45, -14.1], view: new BreakerView(breaker), label: '分電盤' });
@@ -357,7 +357,7 @@ function pluginStation() {
       [[-4, -17], [4, -17], [-4, -23.5], [4, -23.5]].forEach(([x, z], i) => {
         ceilingLamp(scene, x, 3.12, z);
         const lamp = new PowerLamp();
-        entities.place('platform-lamp-' + i, lamp, { position: [x, 2.9, z], view: new PowerLampView(lamp, breaker), label: '照明', prompts: false });
+        entities.place('platform-lamp-' + i, lamp, { position: [x, 3.18, z], view: new PowerLampView(lamp, breaker), label: '照明', prompts: false });
       });
       // 電車（線路側に止めた車両）
       objects.addModel('models/train', { height: 2.9, position: [-7.5, -1.1, -20.4], rotationY: 0, collider: false });
@@ -375,7 +375,8 @@ function pluginStation() {
         size: [8, 12], position: [0, 0, -32.6], height: 6.5, floor: false, wall: 'concrete', ceiling: false,
         open: ['south'], openings: { north: [{ width: 2.4, height: 6.0, bottom: 0 }] }
       });
-      objects.addFloor({ size: [8, 12], position: [0, 0, -32.6], surface: 'tile' });
+      objects.addFloor({ size: [2.8, 12], position: [-2.6, 0, -32.6], surface: 'tile' });
+      objects.addFloor({ size: [2.8, 12], position: [2.6, 0, -32.6], surface: 'tile' });
       const steps = 30, rise = 0.12, tread = 0.28;
       for (let i = 0; i < steps; i++) {
         const top = (i + 1) * rise;
@@ -398,7 +399,7 @@ function pluginStation() {
 
       // ========== 地上（出口の外） ==========
       scene.add(context.plugin('daylight').createSky({ radius: 110 }));
-      objects.addBox({ size: [60, 0.4, 40], position: [0, 3.4, -58.9], surface: "asphalt" });
+      objects.addBox({ size: [60, 0.4, 40], position: [0, 3.4, -59.0], surface: 'asphalt' });
       // 街灯
       [[-4, -42], [4, -42], [-4, -52], [4, -52]].forEach(([x, z]) => {
         addDecor(box(0.12, 4.2, 0.12, 0x4d555b, 'metal'), x, 3.6 + 2.1, z);
