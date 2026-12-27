@@ -252,6 +252,61 @@ function pluginStation() {
       const light = (position, intensity = 4, distance = 9, color = 0xffe6c2) =>
         objects.addLight({ position, color, intensity, distance });
       const sign = (text, opts) => objects.addText(text, { background: '#1f3b4d', color: '#ffffff', ...opts });
+      // 飾りの部品。同じ物は関数にして、部屋ごとに使い回す
+      const poster = (w, h, x, y, z, rotY, draw) => {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = Math.round((512 * h) / w);
+        draw(c.getContext('2d'), c.width, c.height);
+        const tex = new THREE.CanvasTexture(c);
+        return addDecor(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true })), x, y, z, rotY);
+      };
+      // 路線図: 板の上に線と駅の丸印
+      const routeMap = (x, y, z, rotY) => poster(1.0, 0.8, x, y, z, rotY, (g, W, H) => {
+        g.fillStyle = '#eef2ee'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#1f3b4d'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText('米田駅 路線図', W / 2, 70);
+        g.strokeStyle = '#2b7a4b'; g.lineWidth = 14; g.beginPath(); g.moveTo(90, 330); g.lineTo(W - 90, 330); g.stroke();
+        ['地上', '改札', 'ホーム'].forEach((name, i) => {
+          const px = 90 + i * ((W - 180) / 2);
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(px, 330, 26, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#2b7a4b'; g.lineWidth = 8; g.stroke();
+          g.fillStyle = '#1f3b4d'; g.font = '36px sans-serif'; g.fillText(name, px, 410);
+        });
+      });
+      // 時計: 文字盤と針（10時8分）
+      const clock = (x, y, z, rotY) => poster(0.5, 0.5, x, y, z, rotY, (g, W) => {
+        g.clearRect(0, 0, W, W); g.fillStyle = '#f4f1e6'; g.beginPath(); g.arc(W / 2, W / 2, W / 2 - 6, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#222'; g.lineWidth = 14; g.stroke();
+        g.lineCap = 'round'; g.strokeStyle = '#111';
+        const hand = (deg, len, w) => { const a = (deg - 90) * Math.PI / 180; g.lineWidth = w; g.beginPath(); g.moveTo(W / 2, W / 2); g.lineTo(W / 2 + Math.cos(a) * len, W / 2 + Math.sin(a) * len); g.stroke(); };
+        hand(300 + 4, W * 0.25, 18); hand(48, W * 0.36, 10);
+        g.fillStyle = '#c1262a'; g.beginPath(); g.arc(W / 2, W / 2, 10, 0, Math.PI * 2); g.fill();
+      });
+      // 広告の額
+      const adPoster = (x, y, z, rotY, text, bg) => poster(0.9, 0.6, x, y, z, rotY, (g, W, H) => {
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#ffffff'; g.font = 'bold 56px sans-serif'; g.textAlign = 'center'; g.fillText(text, W / 2, H / 2 + 20);
+      });
+      // 天井の配管（横なら x、奥行きなら z 方向に伸ばす）
+      const pipe = (x, y, z, len, axis = 'x') => {
+        const m = addDecor(surfaceMesh(new THREE.CylinderGeometry(0.06, 0.06, len, 12), 'metal', { color: 0x7d878e }), x, y, z);
+        if (axis === 'x') m.rotation.z = Math.PI / 2; else m.rotation.x = Math.PI / 2;
+        return m;
+      };
+      // 駅の柱（天井まで）
+      const stationPillar = (x, z) => addDecor(box(0.5, 3.2, 0.5, 0xdcd8ca, 'concrete'), x, 1.6, z);
+      // 消火器（壁掛け。円筒・頭の弁・ホース・レバーで分かる形）
+      const extinguisher = (x, y, z, rotY = 0) => {
+        const g = new THREE.Group();
+        const body = surfaceMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 18), 'metal', { color: 0xc1262a });
+        const top = surfaceMesh(new THREE.CylinderGeometry(0.035, 0.05, 0.08, 12), 'metal', { color: 0x2b3137 });
+        top.position.y = 0.29;
+        const hose = surfaceMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8), 'metal', { color: 0x1a1a1a });
+        hose.position.set(0.08, 0.1, 0.02); hose.rotation.z = -0.5;
+        const lever = surfaceMesh(new THREE.BoxGeometry(0.03, 0.12, 0.03), 'metal', { color: 0x1a1a1a });
+        lever.position.set(0.08, 0.3, 0); lever.rotation.z = 0.3;
+        g.add(body, top, hose, lever);
+        return addDecor(g, x, y, z, rotY);
+      };
 
       // ========== 待合室（開始の部屋） ==========
       objects.addRoom({
@@ -282,7 +337,7 @@ function pluginStation() {
         wall: true, position: [1.5, 2.1, -7.95], width: 1.0, height: 0.4, background: '#33475b'
       });
       // 柱
-      addDecor(box(0.5, 3.2, 0.5, 0xdcd8ca, 'concrete'), -4.6, 1.6, -7.6);
+      stationPillar(-4.6, -7.6);
       // 南の壁: 駅の案内図と掲示
       objects.addText('米田駅 構内図\n改札 ↑  保管庫 ←  駅員室 →\n※ 改札の先はホームです', {
         wall: true, position: [-1.8, 1.7, -0.05], width: 1.9, height: 1.2, background: '#eef2f0', color: '#1d2b33'
@@ -290,7 +345,7 @@ function pluginStation() {
       objects.addText('消火器 ・ 非常口\n煙が出たら、改札の方へ避難', {
         wall: true, position: [2.6, 1.8, -0.05], width: 1.4, height: 0.8, background: '#c8382f', color: '#ffffff'
       });
-      addDecor(box(0.22, 0.6, 0.18, 0xc1262a, 'metal'), 4.2, 0.45, -0.1);
+      extinguisher(4.2, 0.45, -0.08);
       // ごみ箱
       addDecor(box(0.35, 0.6, 0.35, 0x3a4a52, 'metal'), 4.3, 0.3, -0.7);
 
@@ -322,7 +377,7 @@ function pluginStation() {
       // ロッカー（北の壁）。番号が合うと開き、中からバールが出る
       const lockerPad = new Keypad({ code: '3815' });
       const locker = new Locker();
-      entities.place('locker', locker, { position: [-7.7, 0, -7.49], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
+      entities.place('locker', locker, { position: [-7.7, 0, -7.46], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
       entities.place('locker-pad', lockerPad, { position: [-6.7, 1.3, -7.97], view: new KeypadView(lockerPad), label: '番号盤' });
       const crowbar = new Crowbar();
       entities.place('crowbar', crowbar, { position: [-7.7, 0, -7.8], view: new CrowbarView(crowbar, lockerPad), label: 'バール' });
@@ -477,6 +532,26 @@ function pluginStation() {
       const exitLight = new ExitLight();
       entities.place("exit-light", exitLight, { position: [7, 4.5, -40], view: new ExitLightView(exitLight, shutter), label: '照明', prompts: false });
       sign('米田駅  東口', { wall: true, position: [0, 6.25, -38.93], width: 2.0, height: 0.45, background: '#1f3b4d' });
+      // ---- 飾り（待合室・改札・ホーム・駅員室）----
+      // 待合室: 路線図（南の壁）、時計（東の壁）、広告（南の壁）、天井の配管
+      routeMap(-4.0, 1.4, -0.01, Math.PI);
+      clock(4.99, 2.4, -6.0, -Math.PI / 2);
+      adPoster(0.9, 1.5, -0.01, Math.PI, '夜間も開いています', '#245c7a');
+      pipe(0, 3.14, -4.0, 9.6, 'x');
+      // 改札: 路線図・時計（西の壁）、天井の配管
+      routeMap(-4.99, 1.6, -11.2, Math.PI / 2);
+      clock(-4.99, 2.4, -13.2, Math.PI / 2);
+      pipe(-3.0, 3.14, -11.2, 6.0, 'z');
+      // ホーム: 柱2本、駅名標（北の壁の上）、路線図（東の壁）、時計
+      stationPillar(7.0, -17.2); stationPillar(7.0, -23.6);
+      sign('米田駅', { wall: true, position: [0, 2.7, -26.36], width: 2.6, height: 0.5, background: '#1f3b4d' });
+      routeMap(9.99, 1.6, -21.4, -Math.PI / 2);
+      clock(9.99, 2.4, -18.5, -Math.PI / 2);
+      // 駅員室: 時計・広告（北の壁）、天井の配管
+      clock(7.2, 2.4, -14.19, 0);
+      adPoster(5.9, 1.5, -14.19, 0, '忘れ物は係員まで', '#5a3d7a');
+      pipe(11.0, 3.14, -11.2, 6.0, 'z');
+
       // 遠くの建物。4面すべてに窓を付け、まとめて1つの描画にする（明かりは光を受けずに見える材質）
       const winLit = [], winDark = [];
       const building = (cx, cz, w, h, d) => {
