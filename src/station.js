@@ -4,57 +4,12 @@
 // 謎3 保管庫: 紫外線ライトで光る4桁を、ロッカーへ入れる → バール
 // 謎4 階段: バールでシャッターを開けて地上へ出る
 function pluginStation() {
-  const { THREE, EntityObject, ObjectView, Door, DoorView, surfaceMesh } = Metaroom;
+  const { THREE, EntityObject, ObjectView, Door, DoorView, Keypad, KeypadView, surfaceMesh } = Metaroom;
 
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'clear'];
   const WOOD = 0x6b4a2e, DARK_WOOD = 0x4a3324, STEEL = 0x8f989e, CREAM = 0xe9e4d6;
 
   // ---------- 物の種類 ----------
-
-  // 4桁の番号盤。合えば解錠する。
-  class Keypad extends EntityObject {
-    static state = { input: '', accepted: false };
-    static actions = {
-      press: { label: '押す', accepts: (k) => typeof k === 'string' && KEYS.includes(k) },
-      clear: { label: '消す' }
-    };
-    constructor(code) { super(); this.code = code; }
-    press(_player, k) {
-      if (this.state.accepted) return this.refuse('解錠済みです');
-      if (k === 'clear') { this.state.input = ''; return; }
-      this.state.input = (this.state.input + k).slice(-this.code.length);
-      if (this.state.input.length < this.code.length) return;
-      if (this.state.input === this.code) { this.state.accepted = true; return; }
-      this.state.input = '';
-      return this.refuse('番号が違います');
-    }
-    clear() { this.state.input = ''; }
-  }
-
-  class KeypadView extends ObjectView {
-    constructor(pad) {
-      super(pad);
-      const plate = surfaceMesh(new THREE.BoxGeometry(0.3, 0.46, 0.03), 'metal', { color: 0x3c4246 });
-      plate.position.set(0, 0, 0.012);
-      this.add(plate);
-      this.screen = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 0.01), new THREE.MeshBasicMaterial({ color: 0x223322 }));
-      this.screen.position.set(0, 0.16, 0.035);
-      this.add(this.screen);
-      const keyMat = new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.6 });
-      KEYS.forEach((k, i) => {
-        const col = i % 3, row = Math.floor(i / 3);
-        const key = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.02), keyMat);
-        key.position.set(-0.085 + col * 0.085, 0.04 - row * 0.065, 0.03);
-        this.add(key);
-        if (k === 'clear') this.button(key, 'clear', undefined, { label: '消す' });
-        else this.button(key, 'press', k, { label: k });
-      });
-    }
-    update() {
-      const { accepted, input } = this.object.state;
-      this.screen.material.color.set(accepted ? 0x39ff7a : input ? 0xf2c14e : 0x1d2b22);
-    }
-  }
 
   // 手に取る物。gate が理由を返す間は取れない。shown が false の間は見えない。
   class Item extends EntityObject {
@@ -270,8 +225,8 @@ function pluginStation() {
       objects.addBox({ size: [0.72, 1.7, 0.5], position: [3.5, 0.85, -7.75], surface: 'metal', color: 0xa7b0b5 });
       objects.addBox({ size: [0.6, 0.32, 0.03], position: [3.5, 1.52, -7.49], surface: 'metal', color: 0x1e2f3d });
       objects.addBox({ size: [0.46, 0.04, 0.25], position: [3.5, 0.7, -7.375], surface: 'metal', color: 0x59636a });
-      const pad = new Keypad('1748');
-      entities.place('ticket-pad', pad, { position: [3.5, 1.1, -7.5], view: new KeypadView(pad), label: '番号' });
+      const pad = new Keypad({ code: '1748' });
+      entities.place('ticket-pad', pad, { position: [3.5, 1.1, -7.5], view: new KeypadView(pad), label: '番号盤' });
       const ticket = new Item((world) => (world.object('ticket-pad').state.accepted ? null : '先に番号を入れてください'));
       entities.place('ticket', ticket, {
         position: [3.5, 0.72, -7.38],
@@ -321,10 +276,10 @@ function pluginStation() {
         title: '作業メモ', paper: true, wall: true, position: [-11.7, 1.75, -5.4], width: 0.5, height: 0.35, interact: { verb: '読む', name: '作業メモ', examine: true }
       });
       // ロッカー（北の壁）。番号が合うと開き、中からバールが出る
-      const lockerPad = new Keypad('3815');
+      const lockerPad = new Keypad({ code: '3815' });
       const locker = new Locker();
       entities.place('locker', locker, { position: [-7.5, 0, -7.5], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
-      entities.place('locker-pad', lockerPad, { position: [-7.1, 1.3, -7.48], view: new KeypadView(lockerPad), label: '番号' });
+      entities.place('locker-pad', lockerPad, { position: [-7.1, 1.3, -7.5], view: new KeypadView(lockerPad), label: '番号盤' });
       const crowbar = new Item((world) => (world.object('locker-pad').state.accepted ? null : '扉が開いていません'));
       entities.place('crowbar', crowbar, {
         position: [-7.5, 0.03, -6.4],
