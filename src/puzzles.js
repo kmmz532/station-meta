@@ -148,41 +148,37 @@ function createStationPuzzles(M, hooks) {
     }
   }
 
-  // 列車（電源が入ると一度だけ、ホームの外を通過する）
+  // 列車（電源が入ると、ホームから北へ出発する）。位置は tick で動かし、見た目は view で合わせる
   class Train extends EntityObject {
-    static state = { run: 0, done: false };
-    tick() {
-      if (!this.state.done && this.world.object('power').state.ok) {
-        this.state.done = true;
-        this.state.run += 1;
-      }
-    }
-    awake() { return !this.state.done && this.world.object('power').state.ok; }
-  }
-  class TrainView extends ObjectView {
-    constructor(train, moveTrain) {
-      super(train);
-      this.moveTrain = moveTrain;
-      this.seen = null;
-      this.t0 = null;
-    }
-    update() {
-      const run = this.object.state.run;
-      if (this.seen === null) this.seen = run;
-      if (run !== this.seen) {
-        this.seen = run;
-        this.t0 = performance.now();
-        sfx('audio/door', { rate: 0.45, volume: 0.9 });
-      }
-      if (this.t0 !== null) {
-        const t = (performance.now() - this.t0) / 1000;
-        if (t > 8) {
-          this.t0 = null;
-          this.moveTrain(null);
-        } else {
-          this.moveTrain(34 - t * 8.5);
+    static state = { running: false, left: false };
+    tick(dt) {
+      if (!this.state.running && !this.state.left && this.world.object('power').state.ok) this.state.running = true;
+      if (this.state.running) {
+        this.position.z -= 9 * dt;
+        if (this.position.z < -60) {
+          this.state.running = false;
+          this.state.left = true;
         }
       }
+    }
+    awake() { return this.state.running || (!this.state.left && this.world.object('power').state.ok); }
+  }
+  class TrainView extends ObjectView {
+    constructor(train, model) {
+      super(train);
+      this.model = model;
+      this.seen = null;
+    }
+    animating() { return this.object.state.running; }
+    update() {
+      const { running, left } = this.object.state;
+      if (this.seen === null) this.seen = running;
+      if (running !== this.seen) {
+        this.seen = running;
+        sfx('audio/door', { rate: 0.45, volume: 0.9 });
+      }
+      this.model.visible = !left;
+      this.model.position.z = this.object.position.z;
     }
   }
 
