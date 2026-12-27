@@ -118,20 +118,39 @@ function pluginStation() {
     constructor(locker, pad) {
       super(locker);
       this.pad = pad;
-      const body = surfaceMesh(new THREE.BoxGeometry(0.9, 1.9, 0.5), 'steel', { color: 0x4f6157 });
-      body.position.set(0, 0.95, -0.25);
-      this.add(body);
+      const steel = (w, h, d, color) => surfaceMesh(new THREE.BoxGeometry(w, h, d), 'steel', { color });
+      // 中空の箱（背板・側板・天板・底板）
+      [[0.9, 1.9, 0.03, 0, 0.95, -0.485], [0.03, 1.9, 0.5, -0.435, 0.95, -0.25], [0.03, 1.9, 0.5, 0.435, 0.95, -0.25],
+        [0.9, 0.03, 0.5, 0, 1.915, -0.25], [0.9, 0.03, 0.5, 0, 0.015, -0.25]].forEach(([w, h, d, x, y, z]) => {
+        const m = steel(w, h, d, 0x3d4a43); m.position.set(x, y, z); this.add(m);
+      });
+      // 扉（左の蝶番で開く）
       this.door = new THREE.Group();
-      const leaf = surfaceMesh(new THREE.BoxGeometry(0.84, 1.8, 0.04), 'steel', { color: 0x5d7266 });
+      const leaf = steel(0.84, 1.84, 0.03, 0x5d7266);
       leaf.position.set(0.42, 0, 0);
       this.door.add(leaf);
-      this.door.position.set(-0.42, 1.0, 0.02);
+      this.door.position.set(-0.42, 0.95, 0.015);
       this.add(this.door);
     }
     update() {
-      const target = this.pad.state.accepted ? -1.9 : 0;
-      this.door.rotation.y = target;
+      this.door.rotation.y = this.pad.state.accepted ? -1.9 : 0;
     }
+  }
+
+  // バール。ロッカーの中に立て掛けてあり、扉が開くと見える。手に持てる。
+  class Crowbar extends EntityObject {
+    components = { holdable: new Holdable({ offset: { forward: 0.1 } }) };
+  }
+
+  class CrowbarView extends ObjectView {
+    constructor(crowbar, pad) {
+      super(crowbar);
+      this.pad = pad;
+      this.bar = surfaceMesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), 'steel', { color: 0x9b3b2e });
+      this.bar.position.y = 0.45;
+      this.add(this.bar);
+    }
+    update() { this.bar.visible = this.pad.state.accepted; }
   }
 
   // ホームの照明。分電盤が送電すると点く。
@@ -183,7 +202,7 @@ function pluginStation() {
     static actions = { toggle: { label: '開ける・閉める' } };
     static collider = (shutter) => (shutter.state.open ? 'none' : { mode: 'hard', size: [2.4, 0.3], height: 2.6, top: false });
     toggle() {
-      if (!this.state.open && !this.world.object('crowbar').state.taken) return this.refuse('バールがないと開かない');
+      if (!this.state.open && !this.world.object('crowbar').component(Holdable).state.heldBy) return this.refuse('バールを持って開けてください');
       this.state.open = !this.state.open;
     }
   }
@@ -282,15 +301,13 @@ function pluginStation() {
         open: ['east']
       });
       light([-9.2, 2.9, -4], 0.8, 6, 0xff7a5a);
-      // 棚（西の壁と南の壁）
-      [-2.2, -4.2, -6.2].forEach((z) => {
-        [0.45, 0.95, 1.45].forEach((y) => objects.addBox({ size: [0.45, 0.04, 1.6], position: [-11.95, y, z], surface: 'metal', color: 0x6c767c }));
-      });
-      objects.addBox({ size: [0.04, 1.6, 0.06], position: [-11.95, 0.8, -1.2], surface: 'metal', color: 0x6c767c });
+      // 棚（西の壁）: 通しの板3段と、両端と途中の支柱
+      [0.45, 0.95, 1.45].forEach((y) => objects.addBox({ size: [0.4, 0.04, 7.4], position: [-12.0, y, -4.0], surface: 'metal', color: 0x6c767c }));
+      [-0.5, -4.0, -7.5].forEach((z) => objects.addBox({ size: [0.4, 1.5, 0.04], position: [-12.0, 0.8, z], surface: 'metal', color: 0x6c767c }));
       objects.addBox({ size: [0.32, 0.28, 0.32], position: [-11.85, 0.61, -2.0], surface: 'wood', color: 0xb99a6b });
-      objects.addBox({ size: [0.36, 0.3, 0.3], position: [-11.8, 0.62, -4.0], surface: 'wood', color: 0xb99a6b });
-      objects.addBox({ size: [0.3, 0.26, 0.3], position: [-11.85, 1.1, -4.2], surface: 'wood', color: 0xa68a5c });
-      objects.addBox({ size: [0.34, 0.3, 0.34], position: [-11.8, 1.62, -6.0], surface: 'wood', color: 0xb99a6b });
+      objects.addBox({ size: [0.36, 0.3, 0.3], position: [-11.8, 0.62, -3.3], surface: 'wood', color: 0xb99a6b });
+      objects.addBox({ size: [0.3, 0.26, 0.3], position: [-11.85, 1.1, -5.4], surface: 'wood', color: 0xa68a5c });
+      objects.addBox({ size: [0.34, 0.3, 0.34], position: [-11.8, 1.62, -6.2], surface: 'wood', color: 0xb99a6b });
       // 紫外線ライトと、その使い方のメモ（棚の上）
       objects.addText('保管庫\n関係者以外立入禁止', { wall: true, position: [-7.7, 2.3, -7.95], width: 1.0, height: 0.4, background: '#6a1d1d' });
       const uvSign = objects.addText('3815', {
@@ -306,13 +323,9 @@ function pluginStation() {
       const lockerPad = new Keypad({ code: '3815' });
       const locker = new Locker();
       entities.place('locker', locker, { position: [-7.7, 0, -7.5], view: new LockerView(locker, lockerPad), label: 'ロッカー' });
-      entities.place('locker-pad', lockerPad, { position: [-7.3, 1.3, -7.53], view: new KeypadView(lockerPad), label: '番号盤' });
-      const crowbar = new Item((world) => (world.object('locker-pad').state.accepted ? null : '扉が開いていません'));
-      entities.place('crowbar', crowbar, {
-        position: [-7.7, 0.03, -6.4],
-        view: new ItemView(crowbar, () => surfaceMesh(new THREE.BoxGeometry(0.06, 0.04, 0.6), 'steel', { color: 0x9b3b2e }), () => lockerPad.state.accepted),
-        label: 'バール'
-      });
+      entities.place('locker-pad', lockerPad, { position: [-6.7, 1.3, -7.97], view: new KeypadView(lockerPad), label: '番号盤' });
+      const crowbar = new Crowbar();
+      entities.place('crowbar', crowbar, { position: [-7.7, 0, -7.8], view: new CrowbarView(crowbar, lockerPad), label: 'バール' });
 
       // ========== 改札（北の部屋） ==========
       objects.addRoom({
