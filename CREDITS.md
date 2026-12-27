@@ -10,7 +10,7 @@
 | models/bench.glb | 駅のベンチ | Japan Train Station Bench / ditovirnantio | https://sketchfab.com/3d-models/japan-train-station-bench-e23d79c1014a431bb913d15fc395b4f0 |
 | models/turnstile.glb | 改札の回転バー | Subway Turnstile / Gunnar Correa | https://sketchfab.com/3d-models/subway-turnstile-eed7f05ffcff4251a3f1cbef98342093 |
 
-上の3件には改変（大きさの調整と、データURLへの変換）を加えている。
+上の3件には改変（大きさと金属の質感の調整、データURLへの変換）を加えている。
 
 ## 効果音
 
