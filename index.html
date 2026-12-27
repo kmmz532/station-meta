@@ -8,10 +8,12 @@
   </head>
   <body>
     <script src="https://kmmz.jp/metaroom/metaroom.min.js?v=20261227-2"></script>
-    <script src="src/station.js?v=1"></script>
+    <script src="assets.js?v=1"></script>
+    <script src="src/station.js?v=2"></script>
     <script>
       const app = Metaroom.createMetaroom({
         title: '米田駅',
+        assets: MetaroomAssets,
         plugins: [Metaroom.daylightPlugin({ now: () => new Date(2026, 0, 1, 5, 30) }), pluginStation()]
       });
       const player = Metaroom.createPlayer(app);
