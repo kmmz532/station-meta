@@ -8,6 +8,7 @@
   </head>
   <body>
     <script src="https://kmmz.jp/metaroom/0.0.6/metaroom.min.js"></script>
+    <script src="https://kmmz.jp/metaroom/metaroom-default-avatars.min.js"></script>
     <script src="src/sound.js"></script>
     <script src="src/textures.js"></script>
     <script src="src/materials.js"></script>
@@ -17,7 +18,9 @@
     <script src="src/main.js"></script>
     <script>
       const app = Metaroom.createMetaroom({ title: '米田駅', plugins: [stationPlugin()] });
-      window.stationPlayer = Metaroom.createPlayer(app);
+      window.stationPlayer = Metaroom.createPlayer(app, {
+        avatar: { defaultModels: MetaroomDefaultAvatars.DEFAULT_AVATAR_MODELS }
+      });
       app.start();
     </script>
   </body>

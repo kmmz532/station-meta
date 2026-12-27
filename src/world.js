@@ -114,8 +114,8 @@ window.Station.buildWorld = function (context, api) {
     return mesh;
   }
   // 看板（駅名）
-  const nameCanvas = T_.sign('米田（めた）駅', '#1d3a5c', '#ffffff');
-  poster(nameCanvas, 0, 2.2, 4.9, 2.4, 0.7, Math.PI, () => api.toast('米田（めた）駅。終電のあとの、駅の名前。'), '見る');
+  const nameCanvas = T_.sign('米田駅', '#1d3a5c', '#ffffff');
+  poster(nameCanvas, 0, 2.2, 4.9, 2.4, 0.7, Math.PI, () => api.toast('米田駅。終電のあとの、駅の名前。'), '見る');
   const exitSign = T_.sign('地上 出口', '#0f6b3f', '#ffffff');
   poster(exitSign, 0, 2.2, -12.9, 2.0, 0.6, 0, () => api.toast('出口の表示は、点いていない。'), '見る');
 

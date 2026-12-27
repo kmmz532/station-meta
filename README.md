@@ -1,4 +1,4 @@
-# 米田（めた）駅
+# 米田駅
 
 終電のあとの駅に閉じ込められた。扉・時計・分電盤を順に調べ、地上へ出る脱出ゲーム。
 Metaroom の script 版（`metaroom.min.js` / `metaroom.min.css`）で作っている。

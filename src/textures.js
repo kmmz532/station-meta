@@ -22,7 +22,7 @@ window.Station.textures = (() => {
       g.font = `bold 44px ${FONT}`;
       g.textAlign = 'center';
       g.fillText('白樺線 路線図', w / 2, 64);
-      const stations = ['月見野', '青柳台', '米田（めた）', '桜ヶ丘', '南鶴'];
+      const stations = ['月見野', '青柳台', '米田', '桜ヶ丘', '南鶴'];
       g.strokeStyle = '#2f6d4a';
       g.lineWidth = 12;
       g.beginPath();
