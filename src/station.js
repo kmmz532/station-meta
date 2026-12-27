@@ -120,8 +120,9 @@ function pluginStation() {
       this.pad = pad;
       const steel = (w, h, d, color) => surfaceMesh(new THREE.BoxGeometry(w, h, d), 'steel', { color });
       // 中空の箱（背板・側板・天板・底板）
-      [[0.9, 1.9, 0.03, 0, 0.95, -0.485], [0.03, 1.9, 0.5, -0.435, 0.95, -0.25], [0.03, 1.9, 0.5, 0.435, 0.95, -0.25],
-        [0.9, 0.03, 0.5, 0, 1.915, -0.25], [0.9, 0.03, 0.5, 0, 0.015, -0.25]].forEach(([w, h, d, x, y, z]) => {
+      // 板は互いに食い込まないよう、背板は幅の内側、側板と天板・底板は背板と前の面の間に収める
+      [[0.84, 1.84, 0.03, 0, 0.95, -0.485], [0.03, 1.84, 0.47, -0.435, 0.95, -0.235], [0.03, 1.84, 0.47, 0.435, 0.95, -0.235],
+        [0.84, 0.03, 0.47, 0, 1.885, -0.235], [0.84, 0.03, 0.47, 0, 0.015, -0.235]].forEach(([w, h, d, x, y, z]) => {
         const m = steel(w, h, d, 0x3d4a43); m.position.set(x, y, z); this.add(m);
       });
       // 扉（左の蝶番で開く）
@@ -211,7 +212,7 @@ function pluginStation() {
       super(shutter);
       this.slats = new THREE.Group();
       for (let i = 0; i < 26; i++) {
-        const slat = surfaceMesh(new THREE.BoxGeometry(2.4, 0.09, 0.05), 'steel', { color: 0x8a9096 });
+        const slat = surfaceMesh(new THREE.BoxGeometry(2.4, 0.1, 0.05), 'steel', { color: 0x8a9096 });
         slat.position.set(0, 0.05 + i * 0.1, 0);
         this.slats.add(slat);
       }
@@ -229,6 +230,41 @@ function pluginStation() {
       this.slats.position.y = this.cur;
       if (this.wasOpen === false && open) this.playSound('audio/chime');
       this.wasOpen = open;
+    }
+  }
+
+  // 出口の先の電光掲示板。シャッターが開くと、終わりの文が流れる
+  class ExitBoard extends EntityObject {
+    static state = {};
+  }
+  class ExitBoardView extends ObjectView {
+    constructor(board, shutter) {
+      super(board);
+      this.shutter = shutter;
+      this.text = '米田駅から出られました。お疲れさまでした。　始発は 5:05 発です。　';
+      this.canvas = document.createElement('canvas');
+      this.canvas.width = 1024; this.canvas.height = 256;
+      this.ctx = this.canvas.getContext('2d');
+      this.tex = new THREE.CanvasTexture(this.canvas);
+      this.screen = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: this.tex }));
+      this.screen.visible = false;
+      this.screen.rotation.y = Math.PI; // 通りの側（-Z）を向く
+      this.add(this.screen);
+      this.t = 0;
+    }
+    // 開いている間だけ流す
+    animating() { return this.shutter.state.open; }
+    update(dt = 0.016) {
+      const open = this.shutter.state.open;
+      this.screen.visible = open;
+      if (!open) return;
+      const g = this.ctx;
+      g.fillStyle = '#0b1a14'; g.fillRect(0, 0, 1024, 256);
+      g.font = 'bold 120px sans-serif'; g.fillStyle = '#ffb347'; g.textBaseline = 'middle';
+      const w = g.measureText(this.text).width;
+      this.t += dt;
+      g.fillText(this.text, 1024 - ((this.t * 140) % (w + 1024)), 128);
+      this.tex.needsUpdate = true;
     }
   }
 
@@ -414,7 +450,7 @@ function pluginStation() {
       objects.addText('当番表\n夜間 ○○ ／ 静かな日', { position: [9.2, 1.6, -8.245], rotationY: Math.PI, width: 1.8, height: 0.9, background: '#f4f4ef', color: '#2a3238' });
       objects.addText('鍵の管理 ・ 忘れ物', { position: [6.2, 1.9, -8.245], rotationY: Math.PI, width: 1.0, height: 0.35, background: '#2a6f4a' });
       objects.addText('係員のメモ\n改札は照明より先。放送は最後。', {
-        title: '係員のメモ', paper: true, flat: true, position: [10.1, 0.76, -9.4],
+        title: '係員のメモ', paper: true, flat: true, position: [10.35, 0.76, -9.12],
         interact: { verb: '読む', name: '係員のメモ', examine: true }
       });
       // 棚（東の壁）
@@ -497,6 +533,9 @@ function pluginStation() {
       // ========== 地上（出口の外） ==========
       scene.add(context.plugin('daylight').createSky({ radius: 110 }));
       objects.addBox({ size: [60, 0.4, 40], position: [0, 3.4, -59.0], surface: 'asphalt' });
+      // 道の両端と奥を建物でふさぎ、地面の端と空の境を見せない
+      [-30.5, 30.5].forEach((x) => objects.addBox({ size: [1, 12, 40], position: [x, 9.4, -59.0], surface: 'concrete', color: 0x6f757a }));
+      objects.addBox({ size: [62, 12, 1], position: [0, 9.4, -79.6], surface: 'concrete', color: 0x6f757a });
       // 歩道・縁石・車線
       [-5.5, 5.5].forEach((x) => {
         objects.addBox({ size: [2.2, 0.1, 40], position: [x, 3.65, -58.9], surface: 'tile', color: 0xc9c6bb });
@@ -530,6 +569,9 @@ function pluginStation() {
       objects.addModel('models/bench', { height: 0.9, position: [-6, 3.6, -46], rotationY: Math.PI / 2, seat: true });
       objects.addBox({ size: [0.3, 0.9, 0.3], position: [7, 4.05, -40], surface: 'metal', color: 0x4d555b });
       const exitLight = new ExitLight();
+      const exitBoard = new ExitBoard();
+      entities.place('exit-board', exitBoard, { position: [-7.5, 5.05, -40.2], view: new ExitBoardView(exitBoard, shutter), label: '掲示板', prompts: false });
+      addDecor(surfaceMesh(new THREE.BoxGeometry(0.3, 0.9, 0.3), 'metal', { color: 0x3a4248 }), -7.5, 4.05, -40.2);
       entities.place("exit-light", exitLight, { position: [7, 4.5, -40], view: new ExitLightView(exitLight, shutter), label: '照明', prompts: false });
       sign('米田駅  東口', { wall: true, position: [0, 6.25, -38.93], width: 2.0, height: 0.45, background: '#1f3b4d' });
       // ---- 飾り（待合室・改札・ホーム・駅員室）----
