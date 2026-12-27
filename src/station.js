@@ -333,9 +333,9 @@ function pluginStation() {
       objects.addBox({ size: [0.46, 0.3, 0.01], position: [9.4, 1.15, -9.83], surface: 'panel', color: 0x2f5d7a });
       objects.addBox({ size: [0.04, 0.2, 0.04], position: [9.4, 0.85, -9.6], surface: 'metal', color: 0x2b3137 });
       // 白板（南の壁）と当番表
-      objects.addBox({ size: [2.2, 1.2, 0.04], position: [9.0, 1.6, -8.02], surface: 'metal', color: 0xf1f2ee });
-      objects.addText('当番表\n夜間 ○○ ／ 早番 ■■', { wall: true, position: [9.0, 1.6, -8.0], width: 1.8, height: 0.9, background: '#f4f4ef', color: '#2a3238' });
-      objects.addText('鍵の管理 ・ 忘れ物', { wall: true, position: [6.0, 1.9, -8.0], width: 1.0, height: 0.35, background: '#2a6f4a' });
+      objects.addBox({ size: [2.2, 1.2, 0.04], position: [9.0, 1.6, -8.26], surface: 'metal', color: 0xf1f2ee });
+      objects.addText('当番表\n夜間 ○○ ／ 早番 ■■', { position: [9.0, 1.6, -8.28], rotationY: Math.PI, width: 1.8, height: 0.9, background: '#f4f4ef', color: '#2a3238' });
+      objects.addText('鍵の管理 ・ 忘れ物', { position: [6.0, 1.9, -8.28], rotationY: Math.PI, width: 1.0, height: 0.35, background: '#2a6f4a' });
       objects.addText('係員のメモ\n改札は照明より先。放送は最後。', {
         title: '係員のメモ', paper: true, flat: true, position: [9.1, 0.79, -9.5],
         interact: { verb: '読む', name: '係員のメモ', examine: true }
@@ -348,9 +348,9 @@ function pluginStation() {
       // 分電盤（北の壁）
       const breaker = new Breaker();
       entities.place('breaker', breaker, { position: [9.5, 1.45, -14.1], view: new BreakerView(breaker), label: '分電盤' });
-      objects.addText('改札', { wall: true, position: [9.0, 2.0, -14.15], width: 0.3, height: 0.15, background: '#2b3137' });
-      objects.addText('照明', { wall: true, position: [9.5, 2.0, -14.15], width: 0.3, height: 0.15, background: '#2b3137' });
-      objects.addText('放送', { wall: true, position: [10.0, 2.0, -14.15], width: 0.3, height: 0.15, background: '#2b3137' });
+      objects.addText('改札', { position: [9.1, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
+      objects.addText('照明', { position: [9.4, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
+      objects.addText('放送', { position: [9.7, 1.7, -14.06], width: 0.22, height: 0.1, background: '#2b3137' });
 
       // ========== ホーム（南北に長い部屋） ==========
       objects.addRoom({
