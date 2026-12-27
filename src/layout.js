@@ -3,6 +3,7 @@
 function stationLayout(context, api) {
   const o = context.objects;
   const H = 3; // 天井の高さ（壁の高さ）
+  const THREE = Metaroom.THREE;
 
   const box = (size, position, surface = 'wall', extra = {}) => o.addBox({ size, position, surface, ...extra });
   // x 方向の壁（z の範囲）
@@ -17,12 +18,12 @@ function stationLayout(context, api) {
   // 照明（emergency は赤みのある暗い光。電源が入ると点く）
   api.lights = [];
   const lamp = (position, emergency = true) => {
-    const light = o.addLight({ position, color: emergency ? 0xff6b4a : 0xfff1d6, intensity: emergency ? 0.35 : 0, distance: 12 });
+    const light = o.addLight({ position, color: emergency ? 0xff6b4a : 0xfff1d6, intensity: emergency ? 0.9 : 0, distance: 14 });
     light.emergency = emergency;
     api.lights.push(light);
     return light;
   };
-  o.addLight({ type: 'ambient', intensity: 0.12, color: 0x8899bb });
+  o.addLight({ type: 'ambient', intensity: 0.45, color: 0x8899bb });
 
   // ---- ホーム（x -8..8, z 0..12）----
   o.addBox({ size: [16, 1.3, 12], position: [0, -0.65, 6], surface: 'tile' });
@@ -31,7 +32,10 @@ function stationLayout(context, api) {
   box([6, 0.2, 80], [11, -1.2, 0], 'gravel', { collider: false });
   box([0.12, 0.12, 80], [10.2, -1.05, 0], 'steel', { collider: false });
   box([0.12, 0.12, 80], [11.8, -1.05, 0], 'steel', { collider: false });
-  o.addBox({ size: [0.2, 2.5, 12], position: [8.1, 1.25, 6], opacity: 0, surface: 'wall' }); // 線路側の見えない柵
+  // 線路側の見えない柵（当たり判定だけ残す）
+  const fence = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.5, 12), new THREE.MeshBasicMaterial({ visible: false }));
+  fence.position.set(8.1, 1.25, 6);
+  o.addCollider(fence);
   wallZ(-8, 0, 12);
   wallX(12, -8, 8);
   ceiling(-8, 8, 0, 12);

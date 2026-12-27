@@ -18,6 +18,7 @@ function stationStory(context, api) {
     }
     const close = Object.assign(document.createElement('button'), { className: 'btn', textContent: '閉じる' });
     close.onclick = () => ui.dialog.closeDialog();
+    ui.dialog.closeDialog(); // 開いたままの画面があると新しい画面を出せないため
     ui.dialog.openDialog(id, title, body, close);
   }
 
@@ -48,10 +49,10 @@ function stationStory(context, api) {
   function setLights(on) {
     for (const light of api.lights) {
       if (light.emergency) {
-        light.intensity = on ? 0.9 : 0.35;
+        light.intensity = on ? 1.6 : 0.9;
         light.color.setHex(on ? 0xfff1d6 : 0xff6b4a);
       } else {
-        light.intensity = on ? 1.1 : 0.8;
+        light.intensity = on ? 1.8 : 1.4;
       }
     }
   }
@@ -105,7 +106,7 @@ function stationStory(context, api) {
     const now = performance.now();
     if (now < flickerUntil) {
       for (const light of api.lights) {
-        if (light.emergency) light.intensity = Math.random() < 0.4 ? 0.02 : 0.35;
+        if (light.emergency) light.intensity = Math.random() < 0.4 ? 0.05 : 0.9;
       }
     }
     if (train) {
@@ -117,6 +118,6 @@ function stationStory(context, api) {
         train.cars.forEach((car, i) => { car.position.z = 40 - t * 110 - i * 16; });
       }
     }
-    if (!ended && ent('door-exit')?.state.open && globalThis.player && player.group.position.z < CFG.exitZ) ending();
+    if (!ended && ent('door-exit')?.state.open && typeof player !== 'undefined' && player.group.position.z < CFG.exitZ) ending();
   }, { active: () => !ended });
 }
