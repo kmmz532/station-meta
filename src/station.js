@@ -334,19 +334,34 @@ function pluginStation() {
 
       // ========== ホーム（南北に長い部屋） ==========
       objects.addRoom({
-        size: [20, 12], position: [0, 0, -20.4], height: 3.2, floor: 'floorTile', wall: 'tile', ceiling: 'ceiling',
+        size: [20, 12], position: [0, 0, -20.4], height: 3.2, floor: false, wall: 'tile', ceiling: 'ceiling',
         open: ['south'], openings: { north: [{ width: 2.4, height: 2.6 }] }
       });
-      // 黄色い点字ブロック（線路側の縁）
-      objects.addBox({ size: [0.5, 0.02, 12], position: [-5.6, 0.01, -20.4], surface: 'tactileBars', color: 0xf2c94c });
+      // 床: ホーム（上面 0）と、線路の溝（上面 -1.1）
+      objects.addBox({ size: [15, 1.3, 12], position: [2.5, -0.65, -20.4], surface: 'floorTile' });
+      objects.addBox({ size: [5, 0.6, 12], position: [-7.5, -1.4, -20.4], surface: 'gravel' });
+      // 溝の端と奥の壁（上面 -1.1 から 0 まで）
+      objects.addBox({ size: [0.2, 1.1, 12], position: [-10.1, -0.55, -20.4], surface: 'tile' });
+      objects.addBox({ size: [5, 1.1, 0.2], position: [-7.5, -0.55, -14.5], surface: 'tile' });
+      objects.addBox({ size: [5, 1.1, 0.2], position: [-7.5, -0.55, -26.5], surface: 'tile' });
+      // ホームの南の壁（G の幅より外側の部分）
+      objects.addWall({ from: [-10, -14.4], to: [-5, -14.4], height: 3.2 });
+      objects.addWall({ from: [5, -14.4], to: [10, -14.4], height: 3.2 });
+      // レールと枕木
+      [-8.2, -6.8].forEach((x) => objects.addBox({ size: [0.07, 0.12, 12], position: [x, -1.04, -20.4], surface: 'steel', color: 0x9aa3a8, collider: false }));
+      for (let i = 0; i < 16; i++) objects.addBox({ size: [1.8, 0.06, 0.22], position: [-7.5, -1.07, -14.9 - i * 0.7], surface: 'wood', color: 0x5a4330, collider: false });
+      // 黄色い点字ブロック（ホームの縁）
+      objects.addBox({ size: [0.5, 0.02, 12], position: [-4.75, 0.01, -20.4], surface: 'tactileBars', color: 0xf2c94c });
+      // 縁から落ちないための見えない壁
+      objects.addBox({ size: [0.2, 1.2, 12], position: [-4.9, 0.6, -20.4], opacity: 0, color: 0x000000 });
       [[-4, -17], [4, -17], [-4, -23.5], [4, -23.5]].forEach(([x, z], i) => {
         ceilingLamp(scene, x, 3.12, z);
         const lamp = new PowerLamp();
         entities.place('platform-lamp-' + i, lamp, { position: [x, 2.9, z], view: new PowerLampView(lamp, breaker), label: '照明', prompts: false });
       });
       // 電車（線路側に止めた車両）
-      objects.addModel('models/train', { height: 2.9, position: [-8.3, 0, -20.4], rotationY: 0, collider: false });
-      objects.addBox({ size: [2.4, 1.2, 12], position: [-8.3, 0.6, -20.4], opacity: 0, color: 0x000000 });
+      objects.addModel('models/train', { height: 2.9, position: [-7.5, -1.1, -20.4], rotationY: 0, collider: false });
+      objects.addBox({ size: [2.2, 1.9, 12], position: [-7.5, -0.15, -20.4], opacity: 0, color: 0x000000 });
       // ベンチ（ホームの端に、線路を向けて）
       objects.addModel('models/bench', { height: 0.9, position: [2.5, 0, -17.8], rotationY: -Math.PI / 2, seat: true });
       objects.addModel('models/bench', { height: 0.9, position: [2.5, 0, -23], rotationY: -Math.PI / 2, seat: true });
