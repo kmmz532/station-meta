@@ -123,11 +123,13 @@ function stationTicketClasses() {
     }
   }
 
-  // 券売機の見た目。正面（ローカルの +Z）に画面と運賃のボタン。故障中の機は画面だけ
+  // 券売機の見た目。正面（ローカルの +Z）に画面・運賃のボタン・帯・硬貨の投入口と返却口。
+  // 故障中の機は、画面に「故障中」の貼り紙を出し、ボタンは付けない
   class TicketMachineView extends ObjectView {
     constructor(machine, broken) {
       super(machine);
       this.broken = broken;
+      const { THREE, surfaceMesh } = Metaroom;
       const body = surfaceMesh(new THREE.BoxGeometry(0.62, 1.7, 0.5), 'steel', { color: 0x9ea4aa });
       body.position.set(0, 0.85, 0);
       const top = surfaceMesh(new THREE.BoxGeometry(0.66, 0.1, 0.54), 'steel', { color: 0x6f757c });
@@ -140,7 +142,10 @@ function stationTicketClasses() {
       };
       shelf(0.3, 0.16, 0.2);
       shelf(0.52, 0.2, 0.2);
-      if (!broken) {
+      // 画面（中身は paint か、故障の貼り紙）
+      if (broken) {
+        this.plane([0.46, 0.29], [0, 1.3, 0.2565], 900, stationDrawBrokenSticker);
+      } else {
         this.canvas = document.createElement('canvas');
         this.canvas.width = 512; this.canvas.height = 320;
         this.texture = new THREE.CanvasTexture(this.canvas);
@@ -156,11 +161,25 @@ function stationTicketClasses() {
           this.button(key, 'fare', fare, { label: `${fare}円` });
         });
         this.paint();
-      } else {
-        const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.29), new THREE.MeshStandardMaterial({ color: 0x3a1f1c }));
-        screen.position.set(0, 1.3, 0.2565);
-        this.add(screen);
       }
+      // 帯（切符の絵と文字）、硬貨の投入口、返却口
+      this.plane([0.6, 0.1], [0, 1.62, 0.2615], 900, stationDrawTicketBand);
+      const slot = surfaceMesh(new THREE.BoxGeometry(0.12, 0.05, 0.03), 'steel', { color: 0x2b2f34 });
+      slot.position.set(0.13, 0.78, 0.2615);
+      this.add(slot);
+      const tray = surfaceMesh(new THREE.BoxGeometry(0.22, 0.09, 0.05), 'steel', { color: 0x2b2f34 });
+      tray.position.set(0, 0.3, 0.2815);
+      this.add(tray);
+    }
+
+    // 機の正面に貼る絵（ローカル座標）。視点の子として付ける
+    plane(size, position, pixels, draw) {
+      const { THREE } = Metaroom;
+      const texture = stationCanvasTexture(draw, pixels, size[0], size[1]);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.7, emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: 0.04 }));
+      mesh.position.set(...position);
+      this.add(mesh);
+      return mesh;
     }
 
     paint() {
@@ -214,4 +233,35 @@ function stationBuildTicketMachines(context) {
     view: new DoorView(gate, { style: 'slide', surface: 'metal', color: 0x8a9096 }),
     label: '改札の扉'
   });
+}
+
+// 故障中の貼り紙（赤い帯に白い字）
+function stationDrawBrokenSticker(g, W, H) {
+  g.fillStyle = '#f4f1ea';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#c0392b';
+  g.fillRect(W * 0.06, H * 0.2, W * 0.88, H * 0.6);
+  g.fillStyle = '#fff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `800 ${Math.round(H * 0.4)}px sans-serif`;
+  g.fillText('故障中', W / 2, H * 0.5);
+  g.fillStyle = '#2d2a24';
+  g.font = `500 ${Math.round(H * 0.1)}px sans-serif`;
+  g.fillText('ご迷惑をおかけします', W / 2, H * 0.9);
+}
+
+// 券売機の上の帯（青い地に切符の絵と「きっぷ」）
+function stationDrawTicketBand(g, W, H) {
+  g.fillStyle = '#2c3f6e';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#f2e6c4';
+  g.fillRect(W * 0.06, H * 0.22, W * 0.2, H * 0.56);
+  g.fillStyle = '#c0392b';
+  g.fillRect(W * 0.08, H * 0.36, W * 0.16, H * 0.08);
+  g.fillStyle = '#fff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `700 ${Math.round(H * 0.5)}px sans-serif`;
+  g.fillText('きっぷ', W * 0.62, H * 0.5);
 }

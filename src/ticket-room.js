@@ -13,14 +13,17 @@ function stationTicketRoomDecor(context) {
   o.addBox({ size: [0.03, 0.9, 2.2], position: [-4.7, 1.65, -7.2], opacity: 0.22, color: 0xcfe6ea, collider: false });
   o.addBox({ size: [0.12, 0.26, 2.2], position: [-4.7, 2.13, -7.2], surface: 'cloth', color: 0x7a2e2a });
   o.addBox({ size: [0.3, 0.04, 2.2], position: [-4.85, 2.3, -7.2], surface: "steel", color: 0x6d7278 });
-  stationCanvasPanel(context, {
-    size: [0.9, 0.3], position: [-4.96, 2.8, -7.2], pixels: 900,
+  // 窓口の札は西の壁に、東（部屋の中）を向けて付ける
+  const closedSign = stationCanvasPanel(context, {
+    size: [0.9, 0.3], position: [-4.96, 2.6, -7.2], pixels: 900,
     draw: (g, W, H) => stationDrawClosedSign(g, W, H)
   });
+  closedSign.rotation.y = Math.PI / 2;
+  closedSign.position.x = -4.97;
 
   // 路線図と運賃表（東の壁。券売機の上）
   stationCanvasPanel(context, { size: [1.6, 0.9], position: [4.96, 2.6, -7.6], pixels: 1400, draw: (g, W, H) => stationDrawRouteMap(g, W, H) });
-  stationCanvasPanel(context, { size: [0.8, 1.0], position: [4.96, 1.95, -5.3], pixels: 800, draw: (g, W, H) => stationDrawFareTable(g, W, H) });
+  stationCanvasPanel(context, { size: [1.2, 1.0], position: [4.96, 1.95, -5.3], pixels: 800, draw: (g, W, H) => stationDrawFareTable(g, W, H) });
 
   // 改札の札（北の壁。改札の上）
   stationCanvasPanel(context, { size: [1.9, 0.5], position: [0, 2.75, -10.15], pixels: 1200, draw: (g, W, H) => stationDrawGateSign(g, W, H) });
@@ -121,13 +124,19 @@ function stationDrawGateSign(g, W, H) {
   g.fillText('最終日は、岬公園行きの切符だけ使えます', W / 2, H * 0.74);
 }
 
-// 窓口の営業終了の札
+// 窓口の営業終了の札（文字は幅に収まるまで小さくする）
 function stationDrawClosedSign(g, W, H) {
   g.fillStyle = '#3a3a3a';
   g.fillRect(0, 0, W, H);
   g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = `700 ${Math.round(H * 0.3)}px sans-serif`;
-  g.fillText('本日の営業は終了しました', W / 2, H * 0.5);
+  const text = '本日の営業は終了しました';
+  let px = Math.round(H * 0.3);
+  g.font = `700 ${px}px sans-serif`;
+  while (g.measureText(text).width > W * 0.88 && px > 10) {
+    px -= 2;
+    g.font = `700 ${px}px sans-serif`;
+  }
+  g.fillText(text, W / 2, H * 0.5);
 }

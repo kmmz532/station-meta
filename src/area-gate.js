@@ -14,8 +14,8 @@ function stationBuildTicket(context, concourse) {
       south: [{ at: 0, width: 1.6, height: doorHeight }] // 待合室との引き戸（後の段階で扉にする）
     }
   });
-  stationLamp(context, [ticket.position[0] - 2, ticketHeight, ticket.position[2]], { intensity: 1, distance: 8 });
-  stationLamp(context, [ticket.position[0] + 2, ticketHeight, ticket.position[2]], { intensity: 1, distance: 8 });
+  stationLamp(context, [ticket.position[0] - 2, ticketHeight, ticket.position[2]], { intensity: 1.8, distance: 9 });
+  stationLamp(context, [ticket.position[0] + 2, ticketHeight, ticket.position[2]], { intensity: 1.8, distance: 9 });
   return ticket;
 }
 
