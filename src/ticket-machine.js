@@ -17,7 +17,7 @@ function stationTicketClasses() {
 
   class TicketCoin extends EntityObject {
     static state = { taken: false };
-    static actions = { take: { label: '拾う' } };
+    static actions = { take: { label: '拾う', when: (coin) => !coin.state.taken } };
     take() {
       if (this.state.taken) return this.refuse('もう拾われています');
       this.state.taken = true;
@@ -60,7 +60,7 @@ function stationTicketClasses() {
   // 切符。券売機が出した後に取れる
   class TicketCard extends EntityObject {
     static state = { taken: false };
-    static actions = { take: { label: '取る' } };
+    static actions = { take: { label: '取る', when: (card) => !card.state.taken && Boolean(card.world?.object('ticket.machine')?.state.issued) } };
     take() {
       if (this.state.taken) return this.refuse('もう取られています');
       if (!this.world.object('ticket.machine')?.state.issued) return this.refuse('切符はまだ出ていません');
@@ -227,10 +227,10 @@ function stationBuildTicketMachines(context) {
   const card = new TicketCard();
   context.entities.place('ticket.card', card, { position: toWorld(-0.0, 0.532, 0.35), view: new CardView(card, machine), label: '切符' });
 
-  const gate = new TicketGate({ width: 2.4, height: 2.2 });
+  const gate = new TicketGate({ width: 2.4, height: STATION_SIZE.doorHeight });
   context.entities.place('ticket.gate', gate, {
     position: [0, 0, -10.2],
-    view: new DoorView(gate, { style: 'slide', surface: 'metal', color: 0x8a9096 }),
+    view: new DoorView(gate, { style: 'double', surface: 'metal', color: 0x8a9096 }),
     label: '改札の扉'
   });
 }

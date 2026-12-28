@@ -170,7 +170,7 @@ function stationBuildClockAndDoor(context) {
     view: new WaitingClockView(clock),
     label: '柱時計'
   });
-  const door = new WaitingSlideDoor({ width: 1.6, height: 2.2 });
+  const door = new WaitingSlideDoor({ width: 1.6, height: STATION_SIZE.doorHeight });
   context.entities.place('waiting.door', door, {
     position: [0, 0, -4],
     view: new DoorView(door, { style: 'slide', surface: 'wood', color: 0x6b4426 }),

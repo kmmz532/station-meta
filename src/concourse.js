@@ -113,8 +113,8 @@ function stationBuildConcourseDecor(context, concourse) {
   // ホームとの間のシャッター（ホームの南の開口。幅 3 m）
   const shutter = new ConcourseShutter({ width: 3, height: 2.4, locked: (world) => (STATION_PROGRESS_ROWS.every((row) => world.object('concourse.progress').state[row.key]) ? null : '終業の仕事が残っています。点検表を見てください') });
   context.entities.place('concourse.shutter', shutter, {
-    position: [0, 0, cz - 8],
-    view: new DoorView(shutter, { style: 'slide', surface: 'metal', color: 0x9aa0a6 }),
+    position: [0, 0, cz - 8.1],
+    view: new DoorView(shutter, { style: 'shutter', surface: 'metal', color: 0x9aa0a6 }),
     label: 'シャッター'
   });
 

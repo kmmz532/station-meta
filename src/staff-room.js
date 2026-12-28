@@ -125,8 +125,8 @@ function stationBuildStaffRoom(context, room) {
   });
 
   // 黒板（最終日の寄せ書き）。南の壁、部屋の中（北）を向く
-  // 南の壁は z -10.4〜-10.2 にあり、部屋の面は z -10.4。黒板は面の少し手前に、北（部屋の中）を向けて置く
-  stationPlane(context, { size: [1.6, 0.9], position: [9.5, 1.7, -10.395], rotationY: Math.PI, pixels: 1200, draw: (g, W, H) => stationDrawBlackboard(g, W, H) });
+  // 南の壁の面は z -10.4。黒板は面の少し手前に、北（部屋の中）を向けて置く
+  stationPlane(context, { size: [1.6, 0.9], position: [9.5, 1.7, -10.405], rotationY: Math.PI, pixels: 1200, draw: (g, W, H) => stationDrawBlackboard(g, W, H) });
 
   // 机と椅子（椅子は座れる）
   o.addBox({ size: [1.4, 0.75, 0.7], position: [9.5, 0.375, -12.6], surface: 'wood', color: 0x8b5e34 });
@@ -134,13 +134,13 @@ function stationBuildStaffRoom(context, room) {
   o.addCylinder({ radius: 0.04, height: 0.08, position: [9.2, 0.79, -12.8], color: 0xf1ede4, surface: 'plaster' });
 
   // 書棚（西の壁の、駅員室の南寄り）
-  o.addBox({ size: [0.35, 2.0, 1.2], position: [7.375, 1.0, -11.0], surface: 'wood', color: 0x6b4426 }); // 西の壁の面 x 7.2 から
-  [0.5, 1.0, 1.5].forEach((y, i) => o.addBox({ size: [0.16, 0.3, 0.9], position: [7.45, y + 0.15, -11.0], color: [0x7a2e2a, 0x2f6b3a, 0x2c3f6e][i], collider: false }));
+  o.addBox({ size: [0.35, 2.0, 1.2], position: [7.375, 1.0, -11.02], surface: 'wood', color: 0x6b4426 }); // 西の壁の面 x 7.2 から
+  [0.5, 1.0, 1.5].forEach((y, i) => o.addBox({ size: [0.16, 0.3, 0.9], position: [7.45, y + 0.15, -11.02], color: [0x7a2e2a, 0x2f6b3a, 0x2c3f6e][i], collider: false }));
 
   // 制服と帽子掛け（東の壁の、2.5 m の空きより南）
-  o.addCylinder({ radius: 0.03, height: 1.8, position: [12.4, 0.9, -10.9], color: 0x6d7278, surface: 'steel' });
-  o.addBox({ size: [0.42, 0.7, 0.06], position: [12.4, 1.25, -10.84], color: 0x2c3f6e, surface: 'plaster', collider: false });
-  o.addCylinder({ radius: 0.09, height: 0.08, position: [12.4, 1.66, -10.9], color: 0x1d2530, surface: 'plaster' });
+  o.addCylinder({ radius: 0.03, height: 1.8, position: [12.4, 0.9, -11.1], color: 0x6d7278, surface: 'steel' });
+  o.addBox({ size: [0.42, 0.7, 0.06], position: [12.4, 1.25, -11.04], color: 0x2c3f6e, surface: 'plaster', collider: false });
+  o.addCylinder({ radius: 0.09, height: 0.08, position: [12.4, 1.66, -11.1], color: 0x1d2530, surface: 'plaster' });
 
   // 駅長の写真（後ろ姿。顔は描かない）
   stationFramedPicture(context, { axis: 'z', at: -16.4, dir: 1, u: 11.4, y: 1.6, size: [0.6, 0.8], border: 0.05, depth: 0.1, pixels: 800, draw: (g, W, H) => stationDrawStationPhoto(g, W, H) });

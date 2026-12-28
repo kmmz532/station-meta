@@ -260,7 +260,7 @@ function stationBuildMachineRoom(context, room) {
   context.entities.place('machine.door', door, {
     position: [x0, 0, cz],
     yaw: Math.PI / 2,
-    view: new DoorView(door, { style: 'slide', surface: 'metal', color: 0x8a9096 }),
+    view: new DoorView(door, { style: 'swing', surface: 'metal', color: 0x8a9096 }),
     label: '機械室の扉'
   });
 
