@@ -90,3 +90,34 @@ function stationFramedPicture(context, { axis, at, dir, u, y, size, border = 0.0
   context.render.scene.add(mesh);
   return mesh;
 }
+
+// 判子の絵柄（電球・傘・音符・信号機）。点検表（謎）と、後の謎でも使う。
+// kind は 'light' | 'umbrella' | 'note' | 'signal'。(cx, cy) を中心に、半径 r の赤い判子として描く。
+function stationDrawStamp(g, kind, cx, cy, r) {
+  g.save();
+  g.translate(cx, cy);
+  g.strokeStyle = '#b8322a';
+  g.fillStyle = '#b8322a';
+  g.lineWidth = r * 0.14;
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = r * 0.1;
+  if (kind === 'light') {
+    g.beginPath(); g.arc(0, -r * 0.12, r * 0.36, Math.PI * 0.85, Math.PI * 0.15 + Math.PI * 2, false); g.stroke();
+    g.fillRect(-r * 0.2, r * 0.22, r * 0.4, r * 0.1);
+    g.fillRect(-r * 0.12, r * 0.36, r * 0.24, r * 0.08);
+  } else if (kind === 'umbrella') {
+    g.beginPath(); g.arc(0, -r * 0.05, r * 0.42, Math.PI, 0); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(0, -r * 0.05); g.lineTo(0, r * 0.4); g.stroke();
+    g.beginPath(); g.arc(r * 0.08, r * 0.4, r * 0.08, 0, Math.PI); g.stroke();
+  } else if (kind === 'note') {
+    g.beginPath(); g.ellipse(-r * 0.2, r * 0.25, r * 0.16, r * 0.12, -0.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(r * 0.22, r * 0.14, r * 0.16, r * 0.12, -0.3, 0, Math.PI * 2); g.fill();
+    g.fillRect(-r * 0.06, -r * 0.4, r * 0.08, r * 0.62);
+    g.fillRect(r * 0.24, -r * 0.5, r * 0.08, r * 0.62);
+  } else if (kind === 'signal') {
+    g.fillRect(-r * 0.2, -r * 0.45, r * 0.4, r * 0.9);
+    g.fillStyle = '#fff';
+    [-0.26, 0, 0.26].forEach((y, i) => { g.beginPath(); g.arc(0, r * y, r * 0.09, 0, Math.PI * 2); g.fill(); return i; });
+  }
+  g.restore();
+}

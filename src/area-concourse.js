@@ -23,12 +23,10 @@ function stationBuildConcourse(context, platform) {
       ]
     }
   });
-  // 天井の照明（2列）と、柱（点検表の掲示柱は後の段階で付ける）
+  // 天井の照明（2列）。柱と点検表は stationBuildConcourseDecor で付ける
   [-4.5, 0, 4.5].forEach((dx) => {
     [-22, -16, -10.8].forEach((z) => stationLamp(context, [dx, concourseHeight, z], { intensity: 1, distance: 9, light: dx === 0 }));
   });
-  o.addCylinder({ radius: 0.28, height: concourseHeight, position: [-4.5, concourseHeight / 2, -21], color: 0xd9d6cd, surface: 'plaster' });
-  o.addCylinder({ radius: 0.28, height: concourseHeight, position: [4.5, concourseHeight / 2, -15.4], color: 0xd9d6cd, surface: 'plaster' });
   return concourse;
 }
 
