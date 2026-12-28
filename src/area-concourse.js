@@ -9,7 +9,7 @@ function stationBuildConcourse(context, platform) {
     height: concourseHeight,
     beside: { room: platform, side: 'south', at: 0 },
     floor: 'floorTile',
-    wall: 'plaster',
+    wall: 'tile',
     ceiling: 'ceiling',
     openings: {
       south: [{ at: 0, width: 2.4, height: doorHeight }], // 改札（札の扉は後の段階）
@@ -25,7 +25,7 @@ function stationBuildConcourse(context, platform) {
   });
   // 天井の照明（2列）。柱と点検表は stationBuildConcourseDecor で付ける
   [-4.5, 0, 4.5].forEach((dx) => {
-    [-22, -16, -10.8].forEach((z) => stationLamp(context, [dx, concourseHeight, z], { intensity: 1, distance: 9, light: dx === 0 }));
+    [-22, -16, -10.8].forEach((z) => stationLamp(context, [dx, concourseHeight, z], { intensity: 16, distance: 20, light: dx === 0 }));
   });
   return concourse;
 }
@@ -44,7 +44,7 @@ function stationBuildSideRooms(context, concourse) {
       wall: 'plaster',
       ceiling: 'ceiling'
     });
-    stationLamp(context, [room.position[0] + (sideName === 'east' ? 0.6 : -0.6), sideHeight, room.position[2]], { size: [1.0, 0.05, 0.3], intensity: 0.8, distance: 6 });
+    stationLamp(context, [room.position[0] + (sideName === 'east' ? 0.6 : -0.6), sideHeight, room.position[2]], { size: [1.0, 0.05, 0.3], intensity: 6, distance: 10 });
     rooms[name] = room;
     return room;
   };

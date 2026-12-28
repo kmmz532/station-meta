@@ -36,8 +36,8 @@ function stationBuildPlatform(context) {
   o.addBox({ size: [15 - 9.5, railY, 0.08], position: [(9.5 + 15) / 2, railY / 2, trackEdge + 0.04], surface: 'steel', color: 0xb9bcc0 });
 
   // 天井の照明（ホームに2つ、通路の出口は後の段階で足す）
-  stationLamp(context, [-7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 1.2, distance: 14 });
-  stationLamp(context, [7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 1.2, distance: 14, light: false });
+  stationLamp(context, [-7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
+  stationLamp(context, [7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
   return platform;
 }
 

@@ -31,7 +31,7 @@ function stationProgressClasses() {
       this.texture = new THREE.CanvasTexture(this.canvas);
       this.texture.colorSpace = THREE.SRGBColorSpace;
       this.texture.anisotropy = 8;
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.8), new THREE.MeshStandardMaterial({ map: this.texture, roughness: 0.7, emissiveMap: this.texture, emissive: 0xffffff, emissiveIntensity: 0.04 }));
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.12), new THREE.MeshStandardMaterial({ map: this.texture, roughness: 0.7, emissiveMap: this.texture, emissive: 0xffffff, emissiveIntensity: 0.04 }));
       plane.position.set(0, 2.0, 0.41); // 掲示柱の南の面（entity の位置から +z へ 0.41 m）
       this.plane = plane;
       this.add(plane);
@@ -102,12 +102,12 @@ function stationBuildConcourseDecor(context, concourse) {
   });
 
   // 掲示柱（中央）。南の面（改札から見える側）に点検表を付ける
-  o.addBox({ size: [0.8, 4.0, 0.8], position: [0, 2.0, cz], surface: 'plaster', color: 0xe4e1d8 });
+  o.addBox({ size: [1.6, 4.0, 0.8], position: [0, 2.0, cz], surface: 'plaster', color: 0xe4e1d8 });
   const progress = new StationProgress();
   context.entities.place('concourse.progress', progress, { position: [0, 0, cz], view: new StationProgressView(progress), label: '点検表' });
 
   // ホームとの間のシャッター（ホームの南の開口。幅 3 m）
-  const shutter = new ConcourseShutter({ width: 3, height: 2.4 });
+  const shutter = new ConcourseShutter({ width: 3, height: 2.4, locked: (world) => (STATION_PROGRESS_ROWS.every((row) => world.object('concourse.progress').state[row.key]) ? null : '終業の仕事が残っています。点検表を見てください') });
   context.entities.place('concourse.shutter', shutter, {
     position: [0, 0, cz - 8],
     view: new DoorView(shutter, { style: 'slide', surface: 'metal', color: 0x9aa0a6 }),
@@ -123,7 +123,7 @@ function stationBuildConcourseDecor(context, concourse) {
   // ベンチ（東西の壁沿い）と広告（西の壁。ベンチの上）
   o.addModel('models/bench', { width: 1.6, position: [-5.9, 0, cz + 1.2], rotationY: Math.PI / 2, seat: true });
   o.addModel('models/bench', { width: 1.6, position: [5.9, 0, cz - 1.2], rotationY: -Math.PI / 2, seat: true });
-  const ad = stationCanvasPanel(context, { size: [1.2, 0.6], position: [-6.97, 2.2, cz + 1.2], pixels: 900, draw: (g, W, H) => stationDrawAd(g, W, H) });
+  const ad = stationCanvasPanel(context, { size: [2.2, 1.1], position: [-6.97, 2.2, cz + 1.2], pixels: 900, draw: (g, W, H) => stationDrawAd(g, W, H) });
   ad.rotation.y = Math.PI / 2;
   ad.position.x = -6.97;
 
