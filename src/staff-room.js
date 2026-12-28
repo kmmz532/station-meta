@@ -30,12 +30,14 @@ function stationStaffClasses() {
     constructor(key, color) {
       super(key);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 8, 16), new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.7, roughness: 0.35 }));
-      ring.position.set(0, 0.12, 0);
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.008), new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.7, roughness: 0.35 }));
-      bar.position.set(0, -0.01, 0);
-      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.01), new THREE.MeshStandardMaterial({ color }));
-      tag.position.set(0, -0.1, 0);
-      this.add(ring, bar, tag);
+      ring.position.set(0, -0.02, 0); // 輪の中を釘が通る
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.16, 0.008), new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.7, roughness: 0.35 }));
+      bar.position.set(0, -0.125, 0);
+      const bit = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 0.008), bar.material);
+      bit.position.set(0.024, -0.18, 0);
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.012), new THREE.MeshStandardMaterial({ color }));
+      tag.position.set(0, -0.085, 0.012);
+      this.add(ring, bar, bit, tag);
     }
   }
 
@@ -78,13 +80,11 @@ function stationStaffClasses() {
     }
   }
 
-  // 機械室の扉。正しい鍵を持っている間に開き、一度開けば鍵はいらない
+  // 機械室の扉。正しい鍵を持って開け、一度開けば鍵はいらない
   class MachineDoor extends Metaroom.Door {
     static state = { open: false, unlocked: false };
     tick() {
-      if (this.state.unlocked) return;
-      const held = STATION_KEYS.some((k) => k.correct && this.world.object(k.id)?.component(Holdable)?.state.heldBy);
-      if (held) this.state.unlocked = true;
+      if (this.state.open) this.state.unlocked = true;
     }
   }
 
@@ -121,7 +121,7 @@ function stationBuildStaffRoom(context, room) {
   // 鍵箱の横の3枚の紙（手掛かり。鍵箱の前から読める大きさ）
   const hints = ['機械室の鍵は青い札', '下の段に掛ける', '白い札の隣に掛ける'];
   hints.forEach((text, i) => {
-    stationPlane(context, { size: [0.42, 0.3], position: [7.9, 2.25 - i * 0.42, STATION_KEY_BOX.z + 0.005], pixels: 700, draw: (g, W, H) => stationDrawHintSheet(g, W, H, text) });
+    stationPlane(context, { size: [0.42, 0.3], position: [7.9, 1.95 - i * 0.4, STATION_KEY_BOX.z + 0.005], pixels: 700, draw: (g, W, H) => stationDrawHintSheet(g, W, H, text) });
   });
 
   // 黒板（最終日の寄せ書き）。南の壁、部屋の中（北）を向く

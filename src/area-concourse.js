@@ -44,7 +44,7 @@ function stationBuildSideRooms(context, concourse) {
       wall: 'plaster',
       ceiling: 'ceiling'
     });
-    stationLamp(context, [room.position[0] + (sideName === 'east' ? 0.6 : -0.6), sideHeight, room.position[2]], { size: [1.0, 0.05, 0.3], intensity: 6, distance: 10, light: lit });
+    stationLamp(context, [room.position[0] + (sideName === 'east' ? 0.6 : -0.6), sideHeight, room.position[2]], { size: [1.0, 0.05, 0.3], intensity: 12, distance: 12, light: lit });
     rooms[name] = room;
     return room;
   };

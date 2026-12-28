@@ -5,12 +5,12 @@
 // 規則（状態の変更）と見た目は分けて書く。クラスは関数の中に書き、ほかのファイルと名前が重ならないようにする。
 
 const STATION_LEVERS = Object.freeze([
-  { id: 'waiting', name: '待合室', value: 15, z: -25.3 },
-  { id: 'gate', name: '改札', value: 20, z: -24.8 },
-  { id: 'broadcast', name: '放送', value: 10, z: -24.3 },
-  { id: 'platform', name: 'ホーム', value: 25, z: -23.8 },
-  { id: 'sign', name: '看板', value: 30, z: -23.3 },
-  { id: 'fan', name: '換気', value: 5, z: -22.8 }
+  { id: 'waiting', name: '待合室', value: 15, z: -24.975 },
+  { id: 'gate', name: '改札', value: 20, z: -24.425 },
+  { id: 'broadcast', name: '放送', value: 10, z: -23.875 },
+  { id: 'platform', name: 'ホーム', value: 25, z: -23.325 },
+  { id: 'sign', name: '看板', value: 30, z: -22.775 },
+  { id: 'fan', name: '換気', value: 5, z: -22.225 }
 ]);
 const STATION_ANSWER = Object.freeze(['gate', 'broadcast', 'platform', 'fan']);
 const STATION_PANEL = Object.freeze({ x: 12.94, y: 1.65, z: -23.6 }); // 分電盤（東の壁）
@@ -23,8 +23,8 @@ function stationMachineClasses() {
   class MachinePanel extends EntityObject {
     static state = { waiting: false, gate: false, broadcast: false, platform: false, sign: false, fan: false, power: false, sparks: 0 };
     static actions = {
-      pull: { label: '切り替える', accepts: (id) => STATION_LEVERS.some((l) => l.id === id) },
-      switchMain: { label: '主開閉器' }
+      pull: { label: '切り替える', reach: 2.4, accepts: (id) => STATION_LEVERS.some((l) => l.id === id) },
+      switchMain: { label: '主開閉器', reach: 2.4 }
     };
 
     pull(_player, id) {
@@ -57,52 +57,64 @@ function stationMachineClasses() {
       this.emergency = emergency;
       this.fan = fan;
       this.shown = 0;
-      this.lastPower = false;
-      this.lastSparks = 0;
+      this.lastPower = panel.state.power;
+      this.lastSparks = panel.state.sparks;
       const { x, y, z } = STATION_PANEL;
-      const plate = surfaceMesh(new THREE.BoxGeometry(0.12, 2.7, 3.8), 'steel', { color: 0x7a8288 });
+      const plate = surfaceMesh(new THREE.BoxGeometry(0.12, 2.7, 3.8), 'steel', { color: 0xa9b2b6 });
       plate.position.set(x, 1.65, z);
       this.add(plate);
 
-      // 電流計（直径 0.6 m）。面は西（-X）を向く
+      // 電流計（一辺 0.9 m）。面は西（-X）を向く
       this.gauge = new THREE.Group();
-      this.gauge.position.set(12.86, 2.35, z);
+      this.gauge.position.set(12.87, 2.45, z);
       this.gauge.rotation.y = -Math.PI / 2;
-      const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshStandardMaterial({ map: this.dialTexture(), roughness: 0.6 }));
+      const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ map: this.dialTexture(), roughness: 0.6 }));
       this.gauge.add(dial);
-      this.needle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.25, 0.01), new THREE.MeshStandardMaterial({ color: 0x1d1d1f }));
-      this.needle.position.set(0, 0.1, 0.02);
+      this.needle = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.3, 0.01).translate(0, 0.13, 0), new THREE.MeshStandardMaterial({ color: 0xb3261e }));
+      this.needle.position.set(0, 0, 0.02); // 文字盤の中心を軸に回る
       this.gauge.add(this.needle);
       this.add(this.gauge);
 
-      // レバー6本（台の上に札の名前と数字）
+      // レバー6本。台・腕・握りをまとめて押せる。上げると上の灯が緑になる
       STATION_LEVERS.forEach((lever) => {
-        // 台そのものが、押す部品（上げると上へ動く）。台は分電盤に付いている
-        const base = surfaceMesh(new THREE.BoxGeometry(0.14, 0.12, 0.12), 'steel', { color: 0xc0392b });
-        base.position.set(12.84, 1.3, lever.z);
-        this.add(base);
-        this.button(base, 'pull', lever.id, { label: `${lever.name}${lever.value}` });
-        this[`handle_${lever.id}`] = base;
-        this.add(this.labelPlane(lever, 12.86, 1.82, lever.z));
+        const { root, arm } = this.lever({ x: 12.87, y: 1.35, z: lever.z, plate: [0.03, 0.42, 0.14], length: 0.2, radius: 0.016, color: 0xc0392b });
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 10), new THREE.MeshStandardMaterial({ color: 0x3a4a3e, roughness: 0.3 }));
+        lamp.position.set(12.87, 1.63, lever.z);
+        this.add(root, lamp, this.labelPlane(lever, 12.87, 1.78, lever.z));
+        this.button(root, 'pull', lever.id, { label: `${lever.name}${lever.value}` });
+        this[`handle_${lever.id}`] = { arm, lamp };
       });
 
       // 主開閉器（大きなレバー）
-      const mainBase = surfaceMesh(new THREE.BoxGeometry(0.14, 0.4, 0.3), 'steel', { color: 0x3c4147 });
-      mainBase.position.set(12.82, 0.95, z);
-      this.add(mainBase);
-      this.mainHandle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.08), new THREE.MeshStandardMaterial({ color: 0x2c2f34 }));
-      this.mainHandle.position.set(12.7, 0.95, z);
-      this.add(this.mainHandle);
-      this.button(this.mainHandle, 'switchMain', undefined, { label: '主開閉器' });
+      const main = this.lever({ x: 12.87, y: 0.75, z, plate: [0.05, 0.6, 0.34], length: 0.34, radius: 0.026, color: 0x1d1d1f });
+      this.mainHandle = main.arm;
+      this.add(main.root);
+      this.button(main.root, 'switchMain', undefined, { label: '主開閉器' });
 
       // 分電盤の注意書き（レバーの前から読める大きさ）
-      const note = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshStandardMaterial({ map: this.noteTexture(), roughness: 0.7 }));
+      const note = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 0.44), new THREE.MeshStandardMaterial({ map: this.noteTexture(), roughness: 0.7 }));
       note.rotation.y = -Math.PI / 2;
-      note.position.set(12.86, 0.36, z);
+      note.position.set(12.87, 2.45, z - 1.2);
       this.add(note);
 
       stationAnchorView(this, [STATION_PANEL.x, STATION_PANEL.y, STATION_PANEL.z], [0.2, 0, 0]); // 東の壁の面（x 13.2）に合わせて 0.2 m 寄せる
       this.update(0);
+    }
+
+    // 壁の台から手前（-X）へ伸びる腕。arm.rotation.z が負で上、正で下を向く
+    lever({ x, y, z, plate, length, radius, color }) {
+      const root = new THREE.Group();
+      root.position.set(x, y, z);
+      const steel = new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.6, roughness: 0.4 });
+      const arm = new THREE.Group();
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 12), steel);
+      rod.rotation.z = Math.PI / 2;
+      rod.position.x = -length / 2;
+      const grip = new THREE.Mesh(new THREE.SphereGeometry(radius * 2.4, 18, 12), new THREE.MeshStandardMaterial({ color, roughness: 0.4 }));
+      grip.position.x = -length;
+      arm.add(rod, grip);
+      root.add(new THREE.Mesh(new THREE.BoxGeometry(...plate), new THREE.MeshStandardMaterial({ color: 0x3c4147, metalness: 0.4, roughness: 0.5 })), arm);
+      return { root, arm };
     }
 
     labelPlane(lever, x, y, z) {
@@ -127,7 +139,6 @@ function stationMachineClasses() {
       const g = canvas.getContext('2d');
       const C = 256, R = 230;
       g.fillStyle = '#f7f4ea'; g.fillRect(0, 0, 512, 512);
-      const angle = (v) => -Math.PI / 2 + ((-135 + (v / 80) * 270) * Math.PI) / 180 + Math.PI / 2 - Math.PI / 2;
       const at = (v) => (-135 + (v / 80) * 270) * Math.PI / 180 - Math.PI / 2;
       g.lineWidth = 36;
       g.strokeStyle = '#2f9a4e';
@@ -141,7 +152,6 @@ function stationMachineClasses() {
         g.fillStyle = '#2d2a24'; g.font = '600 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(String(v), C + Math.cos(a) * (R - 84), C + Math.sin(a) * (R - 84));
       }
-      void angle;
       g.fillStyle = '#2d2a24'; g.font = '700 40px sans-serif';
       g.fillText('電流 A', C, C + 110);
       const texture = new THREE.CanvasTexture(canvas);
@@ -151,13 +161,13 @@ function stationMachineClasses() {
 
     noteTexture() {
       const canvas = document.createElement('canvas');
-      canvas.width = 1200; canvas.height = 300;
+      canvas.width = 1200; canvas.height = 400;
       const g = canvas.getContext('2d');
-      g.fillStyle = '#f7e9a8'; g.fillRect(0, 0, 1200, 300);
+      g.fillStyle = '#f7e9a8'; g.fillRect(0, 0, 1200, 400);
       g.fillStyle = '#2d2a24'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = '700 58px sans-serif';
-      g.fillText('改札・放送・ホームは消さない。', 600, 92);
-      g.fillText('残りは、針が緑に収まるように入れる。', 600, 208);
+      g.fillText('改札・放送・ホームは消さない。', 600, 130);
+      g.fillText('残りは、針が緑に収まるように入れる。', 600, 270);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       return texture;
@@ -172,9 +182,10 @@ function stationMachineClasses() {
       // レバーの位置（上げた状態は上へ）
       STATION_LEVERS.forEach((lever) => {
         const handle = this[`handle_${lever.id}`];
-        if (handle) handle.position.y = state[lever.id] ? 1.36 : 1.24;
+        handle.arm.rotation.z = state[lever.id] ? -0.75 : 0.75;
+        handle.lamp.material.emissive.set(state[lever.id] ? 0x2fbf5a : 0x000000);
       });
-      this.mainHandle.position.y = state.power ? 1.05 : 0.95;
+      this.mainHandle.rotation.z = state.power ? -0.75 : 0.75;
       // 針（目標へ滑らかに動く）
       const target = this.sum();
       const step = Math.min(1, (dt || 0) * 6);
@@ -184,7 +195,7 @@ function stationMachineClasses() {
       // 送電の照明と換気扇
       if (this.light) {
         this.light.color.set(state.power ? 0xfff1d6 : 0xff3b2e);
-        this.light.intensity = state.power ? 2.6 : 1.1;
+        this.light.intensity = state.power ? 9 : 4;
       }
       if (this.emergency) {
         this.emergency.material.emissive.set(state.power ? 0xfff1d6 : 0xff3b2e);
@@ -197,6 +208,11 @@ function stationMachineClasses() {
         this.playSound('audio/error', { range: 8 });
       }
       this.lastPower = state.power;
+    }
+
+    // 針が目標に着くまでと、換気扇が回る間は毎フレーム描く
+    animating() {
+      return this.object.state.power || Math.abs(this.sum() - this.shown) > 0.05;
     }
   }
 
@@ -212,11 +228,11 @@ function stationBuildMachineRoom(context, room) {
 
   // 非常灯（赤）と、送電後の照明（白）。光源は1つで、色と強さを変える
   const emergency = stationLamp(context, [cx, height, cz], { size: [1.4, 0.05, 0.4], color: 0xff3b2e, light: false });
-  const light = o.addLight({ position: [cx, height - 0.4, cz], color: 0xff3b2e, intensity: 1.1, distance: 9 });
+  const light = o.addLight({ position: [cx, height - 0.4, cz], color: 0xff3b2e, intensity: 4, distance: 9 });
 
   // 換気扇（北の壁。送電すると回る）
   const fanRoot = new THREE.Group();
-  fanRoot.position.set(9.4, 2.3, z0 + 0.1); // 北の壁の面は z -26.2
+  fanRoot.position.set(9.4, 1.9, z0 + 0.35); // 北の壁の面は z -26.2
   const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.5, roughness: 0.5 }));
   housing.rotation.x = Math.PI / 2;
   fanRoot.add(housing);
@@ -250,15 +266,15 @@ function stationBuildMachineRoom(context, room) {
 
   // 配管・バルブ・工具の棚・注意の標識（北と西の壁）
   // 配管は横向きに置く（addCylinder は縦向きのため、THREE の円柱を横に倒して置く）
-  [[2.95, 0x8a6d3b], [2.75, 0xb5651d]].forEach(([y, color]) => {
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.0, 16), new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.5 }));
+  [[2.82, 0x8a6d3b], [2.6, 0xb5651d]].forEach(([y, color]) => {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.8, 16), new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.5 }));
     pipe.rotation.z = Math.PI / 2;
-    pipe.position.set(10.5, y, z0 + 0.1);
+    pipe.position.set(10.1, y, z0 + 0.38);
     context.render.scene.add(pipe);
   });
   const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 20), new THREE.MeshStandardMaterial({ color: 0xc0392b, metalness: 0.5, roughness: 0.4 }));
   valve.rotation.x = Math.PI / 2;
-  valve.position.set(11.6, 2.4, z0 + 0.1);
+  valve.position.set(11.6, 2.6, z0 + 0.47);
   context.render.scene.add(valve);
   // 工具の棚（西の壁の面 x 7.2 から）
   o.addBox({ size: [0.35, 1.6, 1.0], position: [7.375, 0.8, z0 + 1.5], surface: 'steel', color: 0x6d7278 });
