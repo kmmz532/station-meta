@@ -14,6 +14,8 @@ function pluginStation() {
       stationBuildClockAndDoor(context);
       stationBuildWaitingArt(context);
       stationBuildWaitingProps(context);
+      stationTicketRoomDecor(context);
+      stationBuildTicketMachines(context);
       stationBuildOutside(context);
       context.render.scene.add(context.plugin('daylight').createSky({ radius: 110 }));
     }
