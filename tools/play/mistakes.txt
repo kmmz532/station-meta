@@ -1,0 +1,39 @@
+# 間違えたときに、扉・理由表示・硬貨が正しく動くことを確かめる
+go:-3.6,-1.8
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+expect:!app.entities.get('waiting.clock').state.solved
+expect:!app.entities.get('waiting.door').state.open
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+expect:app.entities.get('waiting.clock').state.solved
+go:-3.6,0.2
+press:ticket.coin.bench/拾う
+go:0,-2
+go:0,-7
+go:-2.8,-8.4
+press:ticket.coin.phone/拾う
+go:2.8,-7.2
+go:2.8,-8.5
+press:ticket.coin.slot/拾う
+press:ticket.machine/300円
+expect:app.entities.get('ticket.machine').state.message.includes('足りません')
+expect:app.entities.get('ticket.machine').state.total === 250
+press:ticket.machine/150円
+expect:app.entities.get('ticket.machine').state.message.includes('運賃が違います')
+expect:app.entities.get('ticket.machine').state.issued === false
+expect:app.entities.get('ticket.gate').state.open === false
+expect:app.entities.get('ticket.coin.bench').state.taken === true

@@ -1,4 +1,4 @@
-# 1人で、時計を合わせて引き戸を通り、切符売場に入るまで
+# 1人で、時計を合わせて引き戸を通り、硬貨を集めて切符を買い、改札を抜けてコンコースに入るまで
 go:-3.6,-1.8
 press:waiting.clock/長針
 press:waiting.clock/長針
@@ -19,6 +19,22 @@ press:waiting.clock/短針
 press:waiting.clock/短針
 expect:app.entities.get('waiting.clock').state.solved
 expect:app.entities.get('waiting.door').state.open
+go:-3.6,0.2
+press:ticket.coin.bench/拾う
 go:0,-2
 go:0,-7
-expect:player.group.position.z < -5
+go:-2.8,-8.4
+press:ticket.coin.phone/拾う
+go:2.8,-7.2
+go:2.8,-8.5
+press:ticket.coin.slot/拾う
+press:ticket.machine/250円
+expect:app.entities.get('ticket.machine').state.issued === true
+press:ticket.card/取る
+expect:app.entities.get('ticket.gate').state.open === true
+go:2.8,-7.2
+go:0,-7
+go:0,-9.6
+go:0,-11.5
+go:0,-14
+expect:player.group.position.z < -12

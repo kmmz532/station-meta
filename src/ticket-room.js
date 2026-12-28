@@ -19,7 +19,7 @@ function stationTicketRoomDecor(context) {
   });
 
   // 路線図と運賃表（東の壁。券売機の上）
-  stationCanvasPanel(context, { size: [1.6, 0.9], position: [4.96, 2.35, -7.6], pixels: 1400, draw: (g, W, H) => stationDrawRouteMap(g, W, H) });
+  stationCanvasPanel(context, { size: [1.6, 0.9], position: [4.96, 2.6, -7.6], pixels: 1400, draw: (g, W, H) => stationDrawRouteMap(g, W, H) });
   stationCanvasPanel(context, { size: [0.8, 1.0], position: [4.96, 1.95, -5.3], pixels: 800, draw: (g, W, H) => stationDrawFareTable(g, W, H) });
 
   // 改札の札（北の壁。改札の上）
