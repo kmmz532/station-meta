@@ -18,6 +18,7 @@ function stationProgressClasses() {
     static state = { lighting: false, lost: false, broadcast: false, signal: false };
     tick() {
       if (!this.state.lighting && this.world.object('machine.panel')?.state.power) this.state.lighting = true;
+      if (!this.state.lost && this.world.object('lost.cubby')?.state.solved) this.state.lost = true;
     }
     done() {
       return STATION_PROGRESS_ROWS.filter((row) => this.state[row.key]).length;
