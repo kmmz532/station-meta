@@ -35,7 +35,7 @@ function stationBuildSideRooms(context, concourse) {
   const o = context.objects;
   const { sideHeight, doorHeight } = STATION_SIZE;
   const rooms = {};
-  const side = (name, sideName, at, depth = 6) => {
+  const side = (name, sideName, at, depth = 6, lit = true) => {
     const room = o.addRoom({
       size: [6, depth],
       height: sideHeight,
@@ -44,12 +44,12 @@ function stationBuildSideRooms(context, concourse) {
       wall: 'plaster',
       ceiling: 'ceiling'
     });
-    stationLamp(context, [room.position[0] + (sideName === 'east' ? 0.6 : -0.6), sideHeight, room.position[2]], { size: [1.0, 0.05, 0.3], intensity: 6, distance: 10 });
+    stationLamp(context, [room.position[0] + (sideName === 'east' ? 0.6 : -0.6), sideHeight, room.position[2]], { size: [1.0, 0.05, 0.3], intensity: 6, distance: 10, light: lit });
     rooms[name] = room;
     return room;
   };
   side('staff', 'east', 5);        // 駅員室
-  side('machine', 'east', -4.9, 5.8);     // 機械室（北の壁を、ホームの壁と重ねない）
+  side('machine', 'east', -4.9, 5.8, false); // 機械室は非常灯（赤）で始まるため、白い照明は付けない     // 機械室（北の壁を、ホームの壁と重ねない）
   side('lost', 'west', 5);         // 忘れ物取扱所
   side('broadcast', 'west', -4.9, 5.8);   // 放送室（同上）
   return rooms;

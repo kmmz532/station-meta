@@ -38,3 +38,24 @@ go:0,-9.6
 go:0,-11.5
 go:0,-14
 expect:player.group.position.z < -12
+go:5,-13.6
+go:7.6,-13.6
+go:8.8,-15.2
+look:north:-20
+use:青の鍵
+go:7.6,-13.6
+go:5,-13.6
+go:5,-18
+go:5,-23.6
+go:6.2,-23.6
+look:east:0
+use:機械室の扉
+go:11.8,-24.8
+press:machine.panel/改札20
+press:machine.panel/放送10
+go:11.8,-23.3
+press:machine.panel/ホーム25
+press:machine.panel/換気5
+press:machine.panel/主開閉器
+expect:app.entities.get('machine.panel').state.power === true
+expect:app.entities.get('concourse.progress').state.lighting === true

@@ -16,6 +16,9 @@ function stationProgressClasses() {
   // 進行。4つの仕事の状態を持つ。仕事の操作は謎ごとに別の物が変える
   class StationProgress extends EntityObject {
     static state = { lighting: false, lost: false, broadcast: false, signal: false };
+    tick() {
+      if (!this.state.lighting && this.world.object('machine.panel')?.state.power) this.state.lighting = true;
+    }
     done() {
       return STATION_PROGRESS_ROWS.filter((row) => this.state[row.key]).length;
     }

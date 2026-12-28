@@ -37,3 +37,51 @@ expect:app.entities.get('ticket.machine').state.message.includes('運賃が違�
 expect:app.entities.get('ticket.machine').state.issued === false
 expect:app.entities.get('ticket.gate').state.open === false
 expect:app.entities.get('ticket.coin.bench').state.taken === true
+# 違う鍵と、違うレバーの組（ここまでで切符を取り、改札を抜けて駅員室へ）
+press:ticket.machine/250円
+press:ticket.card/取る
+go:2.8,-7.2
+go:0,-7
+go:0,-9.6
+go:0,-11.5
+go:0,-14
+go:5,-13.6
+go:7.6,-13.6
+go:9.2,-15.2
+look:north:-20
+use:白の鍵
+expect:app.entities.get('key.bot2').components.holdable.state.heldBy === 'local'
+go:7.6,-13.6
+go:5,-13.6
+go:5,-18
+go:5,-23.6
+go:6.2,-23.6
+look:east:0
+use:機械室の扉
+expect:app.entities.get('machine.door').state.open === false
+go:5,-13.6
+go:7.6,-13.6
+go:9.5,-15.9
+press:staff.keybox/戻す
+expect:app.entities.get('key.bot2').components.holdable.state.heldBy === null
+go:8.8,-15.2
+look:north:-20
+use:青の鍵
+expect:app.entities.get('key.bot1').components.holdable.state.heldBy === 'local'
+go:7.6,-13.6
+go:5,-13.6
+go:5,-18
+go:5,-23.6
+go:6.2,-23.6
+look:east:0
+use:機械室の扉
+expect:app.entities.get('machine.door').state.open === true
+go:11.8,-24.8
+press:machine.panel/改札20
+press:machine.panel/放送10
+go:11.8,-23.3
+press:machine.panel/ホーム25
+press:machine.panel/待合室15
+press:machine.panel/主開閉器
+expect:app.entities.get('machine.panel').state.power === false
+expect:app.entities.get('machine.panel').state.sparks === 1

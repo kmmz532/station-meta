@@ -121,3 +121,14 @@ function stationDrawStamp(g, kind, cx, cy, r) {
   }
   g.restore();
 }
+
+// 見た目の部品を、物の位置に付け直す。物は位置（操作の距離）を持ち、部品は世界の絶対座標のまま置けるようにする。
+// 物を position に置き、部品の座標は絶対座標で作った後にこの関数で包む。
+function stationAnchorView(view, position, shift = [0, 0, 0]) {
+  const { THREE } = Metaroom;
+  const root = new THREE.Group();
+  root.position.set(shift[0] - position[0], shift[1] - position[1], shift[2] - position[2]);
+  view.children.slice().forEach((child) => root.add(child));
+  view.add(root);
+  return root;
+}
