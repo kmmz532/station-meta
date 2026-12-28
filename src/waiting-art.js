@@ -1,21 +1,5 @@
 // 待合室の絵と表示。CanvasTexture で描き、壁に付ける。描く内容は設計書の手掛かりと同じにする。
 
-function stationCanvasPanel(context, { size, position, pixels = 1024, draw, emissive = 0 }) {
-  const { THREE } = Metaroom;
-  const [w, h] = size;
-  const canvas = document.createElement('canvas');
-  canvas.width = pixels;
-  canvas.height = Math.round((pixels * h) / w);
-  draw(canvas.getContext('2d'), canvas.width, canvas.height);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.anisotropy = 8;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.7, emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: emissive }));
-  mesh.position.set(...position);
-  context.render.scene.add(mesh);
-  context.objects.attachToWall(mesh);
-  return mesh;
-}
-
 // 灯台の絵（額の中。岬の灯台・海・夕焼け）
 function stationDrawLighthouse(g, W, H) {
   const sky = g.createLinearGradient(0, 0, 0, H * 0.64);
@@ -63,9 +47,6 @@ function stationDrawLighthouse(g, W, H) {
   g.fillStyle = beam;
   g.beginPath(); g.moveTo(cx, top - H * 0.02); g.lineTo(W * 0.62, H * 0.24); g.lineTo(W * 0.6, H * 0.34); g.closePath(); g.fill();
   // 額縁（木）
-  g.strokeStyle = '#5b3b22';
-  g.lineWidth = W * 0.035;
-  g.strokeRect(0, 0, W, H);
 }
 
 // 発車時刻表（壁の表。平日の終電 0:41、土休日の終電 0:24）
@@ -138,16 +119,16 @@ function stationDrawNotice(g, W, H, title, lines) {
 function stationBuildWaitingArt(context) {
   const o = context.objects;
   const check = stationCanvasPanel(context, {
-    size: [0.52, 0.74], position: [-2.6, 1.7, -3.9], pixels: 1024, emissive: 0.22,
+    size: [0.52, 0.74], position: [-2.6, 1.7, -3.9], pixels: 1024, emissive: 0.04,
     draw: (g, W, H) => stationDrawNotice(g, W, H, "終業の仕事", ["時計を、今夜の", "終電の発車時刻に", "合わせること。", "合えば、鐘が鳴る。", "", "ほかの仕事は、", "コンコースの", "点検表にある。"])
   });
   o.addInteractable(check, { verb: "読む", name: "点検表", examine: true });
   const notice = stationCanvasPanel(context, {
-    size: [0.52, 0.4], position: [3.1, 1.75, -3.9], pixels: 1024, emissive: 0.22,
+    size: [0.52, 0.4], position: [3.1, 1.75, -3.9], pixels: 1024, emissive: 0.04,
     draw: (g, W, H) => stationDrawNotice(g, W, H, "お知らせ", ["本日の終電は、", "お別れのため", "6分遅れて", "発車します。"])
   });
   o.addInteractable(notice, { verb: "読む", name: "貼り紙", examine: true });
-  stationCanvasPanel(context, { size: [2.4, 1.6], position: [4.9, 1.95, -0.5], pixels: 1400, draw: stationDrawLighthouse });
+  stationFramedPicture(context, { axis: 'x', at: 5, dir: -1, u: -0.5, y: 1.95, size: [2.24, 1.44], pixels: 1400, draw: (g, W, H) => stationDrawLighthouse(g, W, H) });
   stationCanvasPanel(context, { size: [0.9, 1.1], position: [-4.9, 1.85, 2.1], pixels: 720, draw: stationDrawTimetable });
   stationCanvasPanel(context, { size: [0.42, 0.56], position: [4.9, 1.7, 2.9], pixels: 512, draw: stationDrawCalendar });
 }

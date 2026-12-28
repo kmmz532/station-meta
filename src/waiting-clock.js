@@ -10,8 +10,8 @@ function stationClockClasses() {
   class WaitingClock extends EntityObject {
     static state = { hour: 3, minute: 50, solved: false };
     static actions = {
-      minute: { label: '長針を5分進める' },
-      hour: { label: '短針を1時間進める' }
+      minute: { label: '進める' },
+      hour: { label: '進める' }
     };
 
     minute() {
@@ -71,6 +71,7 @@ function stationClockClasses() {
         g.stroke();
       }
       const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
       const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 }));
       dial.position.set(cx, cy, 0.21);
       this.add(dial);
@@ -119,8 +120,8 @@ function stationClockClasses() {
         this.add(mesh);
         return mesh;
       });
-      this.button(this.knobMeshes[0], 'minute', undefined, { label: '長針を5分進める' });
-      this.button(this.knobMeshes[1], 'hour', undefined, { label: '短針を1時間進める' });
+      this.button(this.knobMeshes[0], 'minute', undefined, { label: '長針' });
+      this.button(this.knobMeshes[1], 'hour', undefined, { label: '短針' });
       this.apply();
     }
 

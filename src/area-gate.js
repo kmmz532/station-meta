@@ -21,7 +21,7 @@ function stationBuildTicket(context, concourse) {
 
 function stationBuildWaiting(context, ticket) {
   const o = context.objects;
-  const { waitingHeight, doorHeight } = STATION_SIZE;
+  const { waitingHeight } = STATION_SIZE;
   const waiting = o.addRoom({
     size: [10, 8],
     height: waitingHeight,
@@ -29,11 +29,10 @@ function stationBuildWaiting(context, ticket) {
     floor: 'floorTile',
     wall: 'wall',
     ceiling: 'ceiling',
-    openings: {
-      south: [{ at: 0, width: 2.4, height: 1.6, bottom: 0.9 }] // 外に面する窓
-    }
+    openings: {}
   });
   stationLamp(context, [-2.5, waitingHeight, 0], { color: 0xffc98a, intensity: 4.5, distance: 13 });
-  stationLamp(context, [2.5, waitingHeight, 0], { color: 0xffc98a, intensity: 4.5, distance: 13, light: true });
+  stationLamp(context, [2.5, waitingHeight, 0], { color: 0xffc98a, intensity: 4.5, distance: 13 });
+  stationLamp(context, [0, waitingHeight, 1.2], { color: 0xffc98a, intensity: 3.5, distance: 11 });
   return waiting;
 }
