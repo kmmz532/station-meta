@@ -85,3 +85,19 @@ press:machine.panel/待合室15
 press:machine.panel/主開閉器
 expect:app.entities.get('machine.panel').state.power === false
 expect:app.entities.get('machine.panel').state.sparks === 1
+go:6.2,-23.6
+go:5,-23.6
+go:5,-18
+go:5,-13.6
+go:0,-14
+go:-5,-13.6
+go:-7.6,-13.6
+go:-11.6,-15.0
+look:west:0/-20
+use:傘
+go:-11.2,-14.2
+look:north:0
+press:lost.cubby/月
+expect:app.entities.get('lost.cubby').state.mon === 'lost.umbrella'
+expect:app.entities.get('lost.cubby').state.solved === false
+expect:app.entities.get('concourse.progress').state.lost === false

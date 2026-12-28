@@ -18,6 +18,8 @@ const STATION_LOST_SLOTS = Object.freeze([
 ]);
 const STATION_LOST_CUBBY = Object.freeze([-10.0, 1.0, -16.2]); // 区画棚の中心（北の壁に付ける。操作の距離はここから測る）
 const STATION_LOST_CUBBY_ANCHOR = Object.freeze([-10.0, 1.0, -14.6]); // 操作の距離は実体の位置から測るため、客が立つ側に置く
+const STATION_LOST_KEY_HIDE = Object.freeze([-8.4, 0.13, -11.0]); // 放送室の鍵。引き出しが開くまでは区画棚から離れた床に置く
+const STATION_LOST_KEY_OPEN = Object.freeze([-10.0, 0.13, -15.4]);
 
 function stationLostClasses() {
   const { THREE, EntityObject, ObjectView, Holdable } = Metaroom;
@@ -97,7 +99,11 @@ function stationLostClasses() {
       });
       const matched = STATION_LOST_SLOTS.filter((s) => this.state[s.day] === s.answer).length;
       const filled = STATION_LOST_SLOTS.every((s) => this.state[s.day]);
-      if (filled && matched === STATION_LOST_SLOTS.length) this.state.solved = true;
+      if (filled && matched === STATION_LOST_SLOTS.length) {
+        this.state.solved = true;
+        const key = this.world.object('key.broadcast');
+        if (key) key.position = { x: STATION_LOST_KEY_OPEN[0], y: STATION_LOST_KEY_OPEN[1], z: STATION_LOST_KEY_OPEN[2] };
+      }
     }
   }
 
@@ -157,7 +163,7 @@ function stationBuildLostRoom(context, room) {
   const cubby = new LostCubby();
   context.entities.place('lost.cubby', cubby, { position: STATION_LOST_CUBBY_ANCHOR, view: new LostCubbyView(cubby), label: '区画棚' });
   const key = new StationKey();
-  context.entities.place('key.broadcast', key, { position: [-10.0, 0.13, -15.4], view: new StationKeyView(key, 0x2f9a4e), label: '放送室の鍵' });
+  context.entities.place('key.broadcast', key, { position: STATION_LOST_KEY_HIDE, view: new StationKeyView(key, 0x2f9a4e), label: '放送室の鍵' });
 
   // 棚（西の壁の面 x -13.2 から手前）
   o.addBox({ size: [0.4, 1.0, 3.0], position: [-13.0, 0.5, -13.95], surface: 'wood', color: 0x6b4426 });
