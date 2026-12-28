@@ -1,0 +1,17 @@
+// 米田駅のプラグイン。区域ごとのファイルを、beside の順（広い部屋から）に呼び出す。
+function pluginStation() {
+  return {
+    id: 'station',
+    requires: ['daylight'],
+    setup(context) {
+      const platform = stationBuildPlatform(context);
+      stationBuildTunnel(context);
+      const concourse = stationBuildConcourse(context, platform);
+      stationBuildSideRooms(context, concourse);
+      const ticket = stationBuildTicket(context, concourse);
+      stationBuildWaiting(context, ticket);
+      stationBuildOutside(context);
+      context.render.scene.add(context.plugin('daylight').createSky({ radius: 110 }));
+    }
+  };
+}

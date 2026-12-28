@@ -1,0 +1,39 @@
+// 待合室と切符売場。待合室の床の中央が原点。切符売場は待合室の北、コンコースの南につながる。
+
+function stationBuildTicket(context, concourse) {
+  const o = context.objects;
+  const { ticketHeight, doorHeight } = STATION_SIZE;
+  const ticket = o.addRoom({
+    size: [10, 6],
+    height: ticketHeight,
+    beside: { room: concourse, side: 'south', at: 0 },
+    floor: 'floorTile',
+    wall: 'plaster',
+    ceiling: 'ceiling',
+    openings: {
+      south: [{ at: 0, width: 1.6, height: doorHeight }] // 待合室との引き戸（後の段階で扉にする）
+    }
+  });
+  stationLamp(context, [ticket.position[0] - 2, ticketHeight, ticket.position[2]], { intensity: 1, distance: 8 });
+  stationLamp(context, [ticket.position[0] + 2, ticketHeight, ticket.position[2]], { intensity: 1, distance: 8 });
+  return ticket;
+}
+
+function stationBuildWaiting(context, ticket) {
+  const o = context.objects;
+  const { waitingHeight, doorHeight } = STATION_SIZE;
+  const waiting = o.addRoom({
+    size: [10, 8],
+    height: waitingHeight,
+    beside: { room: ticket, side: 'south', at: 0 },
+    floor: 'floorTile',
+    wall: 'wall',
+    ceiling: 'ceiling',
+    openings: {
+      south: [{ at: 0, width: 2.4, height: 1.6, bottom: 0.9 }] // 外に面する窓
+    }
+  });
+  stationLamp(context, [-2.5, waitingHeight, 0], { intensity: 1.2, distance: 9 });
+  stationLamp(context, [2.5, waitingHeight, 0], { intensity: 1.2, distance: 9 });
+  return waiting;
+}

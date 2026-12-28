@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>米田駅</title>
+<link rel="stylesheet" href="https://kmmz.jp/metaroom/metaroom.min.css?v=20261228-1">
+</head>
+<body>
+<div id="canvas-container"></div>
+<script src="https://kmmz.jp/metaroom/metaroom.min.js?v=20261228-1"></script>
+<script src="https://kmmz.jp/metaroom/metaroom-default-avatars.min.js?v=20261228-1"></script>
+<script src="src/common.js?v=1"></script>
+<script src="src/area-platform.js?v=1"></script>
+<script src="src/area-concourse.js?v=1"></script>
+<script src="src/area-gate.js?v=1"></script>
+<script src="src/area-outside.js?v=1"></script>
+<script src="src/main.js?v=1"></script>
+<script>
+  const app = Metaroom.createMetaroom({
+    title: '米田駅',
+    plugins: [Metaroom.daylightPlugin({ now: () => new Date(2026, 11, 28, 5, 30) }), pluginStation()]
+  });
+  const player = Metaroom.createPlayer(app, { spawn: [0, 0, 0] });
+  app.start();
+</script>
+</body>
+</html>
