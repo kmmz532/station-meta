@@ -96,9 +96,9 @@ function stationMachineClasses() {
       this.button(this.mainHandle, 'switchMain', undefined, { label: '主開閉器' });
 
       // 分電盤の注意書き（レバーの前から読める大きさ）
-      const note = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.3), new THREE.MeshStandardMaterial({ map: this.noteTexture(), roughness: 0.7 }));
+      const note = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshStandardMaterial({ map: this.noteTexture(), roughness: 0.7 }));
       note.rotation.y = -Math.PI / 2;
-      note.position.set(12.86, 0.3, z);
+      note.position.set(12.86, 0.36, z);
       this.add(note);
 
       stationAnchorView(this, [STATION_PANEL.x, STATION_PANEL.y, STATION_PANEL.z], [0.2, 0, 0]); // 東の壁の面（x 13.2）に合わせて 0.2 m 寄せる
@@ -151,12 +151,13 @@ function stationMachineClasses() {
 
     noteTexture() {
       const canvas = document.createElement('canvas');
-      canvas.width = 1200; canvas.height = 140;
+      canvas.width = 1200; canvas.height = 300;
       const g = canvas.getContext('2d');
-      g.fillStyle = '#f7e9a8'; g.fillRect(0, 0, 1200, 140);
+      g.fillStyle = '#f7e9a8'; g.fillRect(0, 0, 1200, 300);
       g.fillStyle = '#2d2a24'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '700 50px sans-serif';
-      g.fillText('改札・放送・ホームは消さない。残りは、針が緑に収まるように入れる', 600, 70);
+      g.font = '700 58px sans-serif';
+      g.fillText('改札・放送・ホームは消さない。', 600, 92);
+      g.fillText('残りは、針が緑に収まるように入れる。', 600, 208);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       return texture;
