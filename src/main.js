@@ -9,7 +9,11 @@ function pluginStation() {
       const concourse = stationBuildConcourse(context, platform);
       stationBuildSideRooms(context, concourse);
       const ticket = stationBuildTicket(context, concourse);
-      stationBuildWaiting(context, ticket);
+      const waiting = stationBuildWaiting(context, ticket);
+      stationWaitingTrim(context);
+      stationBuildClockAndDoor(context);
+      stationBuildWaitingArt(context);
+      stationBuildWaitingProps(context);
       stationBuildOutside(context);
       context.render.scene.add(context.plugin('daylight').createSky({ radius: 110 }));
     }

@@ -10,15 +10,22 @@
 <div id="canvas-container"></div>
 <script src="https://kmmz.jp/metaroom/metaroom.min.js?v=20261228-1"></script>
 <script src="https://kmmz.jp/metaroom/metaroom-default-avatars.min.js?v=20261228-1"></script>
+<script src="assets/models-embed.js"></script>
 <script src="src/common.js?v=1"></script>
 <script src="src/area-platform.js?v=1"></script>
 <script src="src/area-concourse.js?v=1"></script>
 <script src="src/area-gate.js?v=1"></script>
 <script src="src/area-outside.js?v=1"></script>
+<script src="src/waiting-trim.js?v=1"></script>
+<script src="src/waiting-clock.js?v=1"></script>
+<script src="src/waiting-art.js?v=1"></script>
+<script src="src/waiting-props.js?v=1"></script>
 <script src="src/main.js?v=1"></script>
 <script>
   const app = Metaroom.createMetaroom({
     title: '米田駅',
+    lighting: 0.35,
+    assets: MetaroomAssets,
     plugins: [Metaroom.daylightPlugin({ now: () => new Date(2026, 11, 28, 5, 30) }), pluginStation()]
   });
   const player = Metaroom.createPlayer(app, { spawn: [0, 0, 0] });

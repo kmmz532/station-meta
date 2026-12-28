@@ -33,7 +33,7 @@ function stationBuildWaiting(context, ticket) {
       south: [{ at: 0, width: 2.4, height: 1.6, bottom: 0.9 }] // 外に面する窓
     }
   });
-  stationLamp(context, [-2.5, waitingHeight, 0], { intensity: 1.2, distance: 9 });
-  stationLamp(context, [2.5, waitingHeight, 0], { intensity: 1.2, distance: 9 });
+  stationLamp(context, [-2.5, waitingHeight, 0], { color: 0xffc98a, intensity: 4.5, distance: 13 });
+  stationLamp(context, [2.5, waitingHeight, 0], { color: 0xffc98a, intensity: 4.5, distance: 13, light: true });
   return waiting;
 }
