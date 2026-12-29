@@ -6,6 +6,7 @@ function pluginStation() {
     setup(context) {
       const platform = stationBuildPlatform(context);
       stationBuildTunnel(context);
+      stationBuildTrain(context);
       const concourse = stationBuildConcourse(context, platform);
       const rooms = stationBuildSideRooms(context, concourse);
       stationBuildStaffRoom(context, rooms.staff);

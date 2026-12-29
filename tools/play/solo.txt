@@ -136,3 +136,19 @@ expect:app.entities.get('signal.board').state.running === false
 expect:app.entities.get('signal.board').state.solved === true
 expect:app.entities.get('concourse.progress').state.signal === true
 save:tools/play/state/signal.json
+# 謎8 終電の到着と乗車
+go:7.6,-13.6
+go:5,-13.6
+go:3,-22
+go:0,-25
+go:0,-30.5
+expect:app.entities.get('platform.train').state.phase === 'arriving'
+wait:6000
+expect:app.entities.get('platform.train').state.phase === 'stopped'
+expect:app.entities.get('platform.gate.west').state.open === true
+wait:1500
+go:-4.1,-34.6
+go:-4.1,-37.4
+go:4,-37.6
+expect:player.group.position.y > 0.2
+save:tools/play/state/train.json

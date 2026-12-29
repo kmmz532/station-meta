@@ -1,4 +1,4 @@
-// 線路・トンネルの口・ホームの柵・可動柵。線路は床より1.1 m下（道床の上面 -1.1、レールの上面 -0.95）。
+// 線路・トンネルの口・ホームの柵・可動柵。線路は床より1.1 m下（道床の上面 -1.1、レールの上面 -0.84）。
 // 電車が止まる範囲は x -5.8〜13.8、z -39.3〜-35.9。扉の中心は x -4.2 と 12.2（ホーム側）。
 
 const PLATFORM_TRACK = Object.freeze({
@@ -19,12 +19,12 @@ function stationBuildPlatformTrack(context) {
 
   // 道床（砂利）。ホームの縁の外、東西とも奥の黒い壁まで
   o.addBox({ size: [span, 1.2, 4.85], position: [0, bed - 0.6, (edge - 40.6) / 2], surface: 'gravel', color: 0x6f6c66 });
-  // レールと枕木。レールは床より1.1 m下の道床に乗る
+  // レールと枕木。レールの上面は、電車の車輪の下（src/train.js の base）に合わせる
   [-0.75, 0.75].forEach((dz) => {
-    o.addBox({ size: [span, 0.15, 0.1], position: [0, -1.025, trackZ + dz], surface: 'plaster', color: 0xe2e4e6, collider: false });
+    o.addBox({ size: [span, 0.15, 0.1], position: [0, -0.915, trackZ + dz], surface: 'steel', color: 0xb8bcc0, collider: false });
   });
   for (let x = -endX + 0.5; x < endX; x += 1) {
-    o.addBox({ size: [0.22, 0.1, 2.6], position: [x, -1.05, trackZ], surface: 'wood', color: 0xa07a52, collider: false });
+    o.addBox({ size: [0.22, 0.12, 2.6], position: [x, -1.05, trackZ], surface: 'wood', color: 0xa07a52, collider: false });
   }
 
   // トンネルの口（東西）。床・壁・天井のある通路を、口の外へ 31 m 続ける。ホームの壁（厚み 0.2 m）の外から始め、面を重ねない
@@ -69,19 +69,85 @@ function stationBuildPlatformFence(context) {
     }
   });
 
-  // 可動柵（左右に開く）。閉じている間は通れない
-  const { Door, DoorView } = Metaroom;
-  const trainOf = (world) => world.object('platform.train')?.state ?? {};
-  const view = (door) => new DoorView(door, { style: 'double', surface: 'steel', color: 0xc9ced3, window: true, wall: 0.1 });
-  const place = (id, door, position, label) => {
-    context.entities.place(id, door, { position, view: view(door), label, prompts: () => !door.state.open });
+  // 階段の両脇の手すり（ホームの床から、階段の穴へ落ちないようにする）
+  [6.42, 9.58].forEach((x) => {
+    o.addBox({ size: [0.08, 0.06, 2.0], position: [x, 0.97, -34.6], surface: 'steel', color: 0xb9bcc0 });
+    o.addBox({ size: [0.08, 0.06, 2.0], position: [x, 0.09, -34.6], surface: 'steel', color: 0xb9bcc0 });
+    for (let k = 0; k <= 8; k += 1) o.addBox({ size: [0.04, 0.94, 0.04], position: [x, 0.47, -35.58 + k * 0.245], surface: 'steel', color: 0xb9bcc0 });
+  });
+
+  // 可動柵。電車の動きに合わせて自動で開閉する。閉じている間は通れない
+  const { PlatformGate, PlatformGateView } = stationPlatformGateClasses();
+  const place = (id, { width, position, opensAt, locked, label }) => {
+    const gate = new PlatformGate({ width, height: 1.1, thickness: 0.1, locked: () => locked });
+    gate.opensAt = opensAt;
+    context.entities.place(id, gate, { position, view: new PlatformGateView(gate), label, prompts: () => !gate.state.open });
   };
-  // 扉の前（電車の扉の中心）
-  const westGate = new Door({ width: 1.6, height: 1.1, thickness: 0.1, locked: (world) => (trainOf(world).arrived ? null : '電車が来るまで開きません') });
-  place('platform.gate.west', westGate, [-4.2, 0, z], '可動柵');
-  const eastGate = new Door({ width: 1.6, height: 1.1, thickness: 0.1, locked: (world) => (trainOf(world).arrived ? null : '電車が来るまで開きません') });
-  place('platform.gate.east', eastGate, [12.2, 0, z], '可動柵');
-  // 階段の前。階段の一番下（床より1.1 m下）に立てる
-  const stairGate = new Door({ width: 3, height: 1.1, thickness: 0.1, locked: (world) => (trainOf(world).departed ? null : '電車が出るまで、線路には下りられません') });
-  place('platform.gate.stairs', stairGate, [8, -1.1, -35.7], '階段の柵');
+  place('platform.gate.west', { width: 1.6, position: [-4.2, 0, z], opensAt: 'stopped', locked: '電車が来るまで開きません', label: '可動柵' });
+  place('platform.gate.east', { width: 1.6, position: [12.2, 0, z], opensAt: 'stopped', locked: '電車が来るまで開きません', label: '可動柵' });
+  place('platform.gate.stairs', { width: 3, position: [8, 0, -33.5], opensAt: 'gone', locked: '電車が出るまで、線路には下りられません', label: '階段の柵' });
+}
+
+function stationPlatformGateClasses() {
+  const { THREE, Door, ObjectView, surfaceMesh } = Metaroom;
+
+  // opensAt は、開いている電車の段階（src/train.js の phase）
+  class PlatformGate extends Door {
+    tick() {
+      const open = this.world.object('platform.train')?.state.phase === this.opensAt;
+      if (this.state.open !== open) this.state.open = open;
+    }
+  }
+
+  // 両脇の戸袋に、ガラスの板が左右へ入る。通路の上を横切る枠は付けない
+  class PlatformGateView extends ObjectView {
+    constructor(gate) {
+      super(gate);
+      const { width } = gate;
+      const leaf = width / 2;
+      this.amount = null;
+      const box = (parent, size, at, color, surface = 'steel') => {
+        const mesh = surfaceMesh(new THREE.BoxGeometry(...size), surface, { color });
+        mesh.position.set(...at);
+        parent.add(mesh);
+        return mesh;
+      };
+      this.lamps = [-1, 1].map((side) => {
+        box(this, [0.12, 1.12, 0.2], [side * (leaf + 0.02), 0.56, 0], 0x8b9297);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.14), new THREE.MeshStandardMaterial({ color: 0x55534c, emissive: 0xff9a2e, emissiveIntensity: 0.9 }));
+        lamp.position.set(side * (leaf + 0.02), 1.135, 0);
+        this.add(lamp);
+        return lamp.material;
+      });
+      this.leaves = [-1, 1].map((side) => {
+        const root = new THREE.Group();
+        const w = leaf - 0.05;
+        [[0.1, 0.1], [0.98, 0.06]].forEach(([y, h]) => box(root, [w, h, 0.05], [0, y, 0], 0xc9ced3));
+        [-1, 1].forEach((end) => box(root, [0.05, 0.94, 0.05], [end * (w / 2 - 0.025), 0.54, 0], 0xc9ced3));
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.8, 0.012), new THREE.MeshStandardMaterial({ color: 0xbfd6da, transparent: true, opacity: 0.35, roughness: 0.12 }));
+        glass.position.y = 0.55;
+        root.add(glass);
+        this.add(root);
+        return { root, side, w };
+      });
+    }
+
+    animating() {
+      return this.amount !== null && this.amount !== Number(this.object.state.open);
+    }
+
+    update(dt = 0) {
+      const goal = Number(this.object.state.open);
+      if (this.amount === null) this.amount = goal;
+      else if (this.amount !== goal) {
+        if (this.amount === 1 - goal) this.playSound('audio/door', { range: 14 });
+        const step = Math.min(dt, 0.1) / 1.2;
+        this.amount = goal > this.amount ? Math.min(goal, this.amount + step) : Math.max(goal, this.amount - step);
+      }
+      for (const { root, side, w } of this.leaves) root.position.x = side * (w / 2 + 0.01 + this.amount * (w - 0.04));
+      for (const lamp of this.lamps) lamp.emissive.set(goal ? 0x2fbf5a : 0xff9a2e);
+    }
+  }
+
+  return { PlatformGate, PlatformGateView };
 }

@@ -147,3 +147,21 @@ go:-6.4,-23.6
 go:-3,-24.5
 go:0,-25
 go:0,-29
+# 2人目がホームに着くと電車が来る。2人とも乗る
+wait:6000
+expect:app.entities.get('platform.train').state.phase === 'stopped'
+wait:1500
+go:0,-34.6;-4.1,-34.6
+go:-4.1,-37.4
+go:4,-37.6
+who:1
+go:7.6,-13.6
+go:5,-13.6
+go:3,-22
+go:0,-25
+go:0,-30.5
+expect:app.entities.get('platform.train').state.phase === 'stopped'
+go:-4.1,-34.6
+go:-4.1,-37.4
+go:1.5,-37.6
+expect:player.group.position.y > 0.2
