@@ -12,30 +12,24 @@ function stationBuildPlatform(context) {
     ceiling: 'ceiling',
     openings: {
       south: [{ at: 0, width: 3, height: doorHeight }], // コンコースとの出入口（シャッターは後の段階）
-      north: [{ at: 8, width: 3, height: doorHeight }]  // 非常口。線路の向こうの地下通路へ
+      north: [{ at: 8, width: 3, height: doorHeight }], // 非常口。線路の向こうの地下通路へ
+      east: [{ at: -4, width: 5.2, height: 4.4 }],      // 線路のトンネルの口（z -40.2〜-35.0。at は壁の中央 z -33.6 からの距離）
+      west: [{ at: -4, width: 5.2, height: 4.4 }]
     }
   });
   const [cx, , cz] = platformCenter;
   const platformEdge = cz + 7; // 南の縁 -26.6
-  const trackEdge = cz - 1;    // 線路の手前の縁 -34.6
+  const trackEdge = -35.75;    // 線路側の縁。電車（z -35.9 まで）との間は約15 cm
 
-  // 床。線路の側の6 mは低い床（線路の床）、南の8 mがホーム
-  // 床は、線路へ下りる階段の所（x 6.5〜9.5）だけ抜く。抜いた所は階段が埋める
+  // 床。ホームは z -26.6〜-35.75。線路へ下りる階段の所（x 6.5〜9.5）は床を抜き、階段が埋める
   o.addBox({ size: [30, 1.3, 7], position: [cx, -0.65, platformEdge - 3.5], surface: 'floorTile', color: 0xcfcac0 }); // z -26.6〜-33.6
-  o.addBox({ size: [21.5, 1.3, 1], position: [-4.25, -0.65, cz - 0.5], surface: 'floorTile', color: 0xcfcac0 });    // 線路側の縁、西側
-  o.addBox({ size: [5.5, 1.3, 1], position: [12.25, -0.65, cz - 0.5], surface: 'floorTile', color: 0xcfcac0 });     // 線路側の縁、東側
+  o.addBox({ size: [21.5, 1.3, 2.15], position: [-4.25, -0.65, -34.675], surface: 'floorTile', color: 0xcfcac0 });   // z -33.6〜-35.75、西側
+  o.addBox({ size: [5.5, 1.3, 2.15], position: [12.25, -0.65, -34.675], surface: 'floorTile', color: 0xcfcac0 });    // z -33.6〜-35.75、東側
   stationPlatformStairs(o, 'down');
-  o.addBox({ size: [30, 1.2, 6], position: [cx, -1.7, trackEdge - 3], surface: 'gravel', color: 0x5a5852 });
-  o.addBox({ size: [30, 0.02, 0.6], position: [cx, 0.01, trackEdge + 0.8], surface: 'tactileBars', collider: false });
-  // レール（床より1.1 m下の面に乗る）
-  [-0.75, 0.75].forEach((dz) => {
-    o.addBox({ size: [30, 0.15, 0.07], position: [cx, -1.025, trackEdge - 3 + dz], surface: 'metal', collider: false });
-  });
-
-  // ホームの縁の柵（線路側）。渡り板の幅だけ空ける
-  const railY = 1.0;
-  o.addBox({ size: [6.5 + 15, railY, 0.08], position: [(-15 + 6.5) / 2, railY / 2, trackEdge + 0.04], surface: 'steel', color: 0xb9bcc0 });
-  o.addBox({ size: [15 - 9.5, railY, 0.08], position: [(9.5 + 15) / 2, railY / 2, trackEdge + 0.04], surface: 'steel', color: 0xb9bcc0 });
+  // 黄色い点字の帯（縁から 0.8 m。階段の所は抜く）
+  o.addBox({ size: [21.5, 0.02, 0.6], position: [-4.25, 0.01, -34.95], surface: 'tactileBars', collider: false });
+  o.addBox({ size: [5.5, 0.02, 0.6], position: [12.25, 0.01, -34.95], surface: 'tactileBars', collider: false });
+  stationBuildPlatformTrack(context); // 線路・トンネルの口・柵・可動柵
 
   // 天井の照明（ホームに2つ、通路の出口は後の段階で足す）
   stationLamp(context, [-7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
@@ -47,7 +41,7 @@ function stationBuildPlatform(context) {
 // 1段は12 cm。段は床から下まで積み、踏み面は段の上面にする（電車の車体の幅には入らない位置に置く）
 function stationPlatformStairs(o, dir) {
   const steps = 10, rise = 0.11, x = 8, w = 3; // 1段11 cm（10段で -1.1 から 0 まで）
-  const tread = dir === 'down' ? 0.1 : 0.28; // 上りは踏み面を深くして、歩いて上れるようにする
+  const tread = dir === 'down' ? 0.2 : 0.28; // 下りは踏み面 20 cm。上りは踏み面 28 cm にして、歩いて上れるようにする
   for (let k = 0; k < steps; k += 1) {
     const top = dir === 'down' ? -rise * (k + 1) : -1.1 + rise * (k + 1);
     const zs = dir === 'down' ? -33.6 - tread * k : -40.6 - tread * k;
