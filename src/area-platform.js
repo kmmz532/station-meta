@@ -20,15 +20,17 @@ function stationBuildPlatform(context) {
   const trackEdge = cz - 1;    // 線路の手前の縁 -34.6
 
   // 床。線路の側の6 mは低い床（線路の床）、南の8 mがホーム
-  o.addBox({ size: [30, 1.3, 8], position: [cx, -0.65, platformEdge - 4], surface: 'floorTile', color: 0xcfcac0 });
+  // 床は、線路へ下りる階段の所（x 6.5〜9.5）だけ抜く。抜いた所は階段が埋める
+  o.addBox({ size: [30, 1.3, 7], position: [cx, -0.65, platformEdge - 3.5], surface: 'floorTile', color: 0xcfcac0 }); // z -26.6〜-33.6
+  o.addBox({ size: [21.5, 1.3, 1], position: [-4.25, -0.65, cz - 0.5], surface: 'floorTile', color: 0xcfcac0 });    // 線路側の縁、西側
+  o.addBox({ size: [5.5, 1.3, 1], position: [12.25, -0.65, cz - 0.5], surface: 'floorTile', color: 0xcfcac0 });     // 線路側の縁、東側
+  stationPlatformStairs(o, 'down');
   o.addBox({ size: [30, 1.2, 6], position: [cx, -1.7, trackEdge - 3], surface: 'gravel', color: 0x5a5852 });
   o.addBox({ size: [30, 0.02, 0.6], position: [cx, 0.01, trackEdge + 0.8], surface: 'tactileBars', collider: false });
   // レール（床より1.1 m下の面に乗る）
   [-0.75, 0.75].forEach((dz) => {
     o.addBox({ size: [30, 0.15, 0.07], position: [cx, -1.025, trackEdge - 3 + dz], surface: 'metal', collider: false });
   });
-  // 渡り板。線路の上を非常口まで渡す。通れる状態は後の段階まで
-  o.addBox({ size: [3, 1.1, 6], position: [8, -0.55, trackEdge - 3], surface: 'steel', color: 0x7b8085 });
 
   // ホームの縁の柵（線路側）。渡り板の幅だけ空ける
   const railY = 1.0;
@@ -39,6 +41,19 @@ function stationBuildPlatform(context) {
   stationLamp(context, [-7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
   stationLamp(context, [7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
   return platform;
+}
+
+// 線路への階段（x 6.5〜9.5）。down は、ホームの床（高さ0）から線路の床（-1.1）へ。up は、線路の床から非常口の奥の通路（高さ0）へ。
+// 1段は12 cm。段は床から下まで積み、踏み面は段の上面にする（電車の車体の幅には入らない位置に置く）
+function stationPlatformStairs(o, dir) {
+  const steps = 10, rise = 0.11, x = 8, w = 3; // 1段11 cm（10段で -1.1 から 0 まで）
+  const tread = dir === 'down' ? 0.1 : 0.28; // 上りは踏み面を深くして、歩いて上れるようにする
+  for (let k = 0; k < steps; k += 1) {
+    const top = dir === 'down' ? -rise * (k + 1) : -1.1 + rise * (k + 1);
+    const zs = dir === 'down' ? -33.6 - tread * k : -40.6 - tread * k;
+    const ze = zs - tread;
+    o.addBox({ size: [w, top + 1.2, tread], position: [x, (top - 1.2) / 2, (zs + ze) / 2], surface: 'concrete', color: 0xa8a59c });
+  }
 }
 
 // 地下通路。床と天井と壁を、矩形の集まりから作る。矩形どうしが接する壁は作らず、開口はlinesで指定する。
@@ -63,11 +78,14 @@ function stationBuildTunnel(context) {
   const inside = (x, z) => rects.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
   rects.forEach(([x0, x1, z0, z1]) => {
-    const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    o.addBox({ size: [w, 0.2, d], position: [cx, -0.1, cz], surface: 'concrete', color: 0x8d8b84 });
+    const w = x1 - x0, cx = (x0 + x1) / 2;
+    // 非常口の入口（P0）は、線路からの階段（z -40.6〜-41.6）の先で床を止める
+    const fz1 = (x0 === 6.5 && z0 === -45.1) ? -43.4 : z1;
+    o.addBox({ size: [w, 0.2, fz1 - z0], position: [cx, -0.1, (z0 + fz1) / 2], surface: 'concrete', color: 0x8d8b84 });
     // 天井は壁の内側に収め、壁の上端と面が重ならないようにする
-    o.addBox({ size: [w - 0.2, 0.2, d - 0.2], position: [cx, height + 0.1, cz], surface: 'ceiling', color: 0xb8b5ac });
+    o.addBox({ size: [w - 0.2, 0.2, (z1 - z0) - 0.2], position: [cx, height + 0.1, (z0 + z1) / 2], surface: 'ceiling', color: 0xb8b5ac });
   });
+  stationPlatformStairs(o, 'up');
 
   // 壁。各矩形の4辺を0.5 mごとに調べ、外側が別の矩形の内側ではなく、開口でもない所だけ作る。連続する区間は1枚にまとめる
   const WALL = 0.2, step = 0.5;
