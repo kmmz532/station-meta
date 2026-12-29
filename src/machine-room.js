@@ -219,7 +219,7 @@ function stationMachineClasses() {
   return { MachinePanel, MachinePanelView };
 }
 
-function stationBuildMachineRoom(context, room) {
+function stationBuildMachineRoom(context, room, concourse) {
   const o = context.objects;
   const { THREE } = Metaroom;
   const { MachinePanel, MachinePanelView } = stationMachineClasses();
@@ -256,10 +256,11 @@ function stationBuildMachineRoom(context, room) {
 
   // 機械室の扉（西の壁。正しい鍵を持つと開く）
   const { MachineDoor, DoorView } = stationMachineDoorClasses();
-  const door = new MachineDoor({ width: 1.6, height: 2.2, locked: stationMachineDoorLock });
+  const entry = concourse.doorways.east.find((d) => Math.abs(d.position[2] - cz) < 1);
+  const door = new MachineDoor({ width: entry.width, height: entry.height, locked: stationMachineDoorLock });
   context.entities.place('machine.door', door, {
-    position: [x0, 0, cz],
-    yaw: Math.PI / 2,
+    position: entry.position,
+    yaw: entry.yaw,
     view: new DoorView(door, { style: 'swing', surface: 'metal', color: 0x8a9096 }),
     label: '機械室の扉'
   });
