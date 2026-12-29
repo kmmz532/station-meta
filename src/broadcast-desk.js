@@ -7,14 +7,14 @@ const STATION_BROADCAST_ANSWERS = Object.freeze([
   Object.freeze([2, 1, 0, 3]),
   Object.freeze([0, 1, 2, 3, 2, 1])
 ]);
+// 弾く人から見て、左から長い順。x は中央からの位置
 const STATION_BROADCAST_BARS = Object.freeze([
-  { name: '赤板', note: 'c4', color: 0xc0392b, z: -25.0, length: 0.9 },
-  { name: '黄板', note: 'e4', color: 0xe0b020, z: -24.5, length: 0.8 },
-  { name: '緑板', note: 'g4', color: 0x2e8b57, z: -24.0, length: 0.7 },
-  { name: '青板', note: 'c5', color: 0x2f6fbf, z: -23.5, length: 0.6 }
+  { name: '赤板', sign: '赤 ド', note: 'C4', color: 0xc0392b, x: -0.6, length: 0.66 },
+  { name: '黄板', sign: '黄 ミ', note: 'E4', color: 0xe0b020, x: -0.2, length: 0.57 },
+  { name: '緑板', sign: '緑 ソ', note: 'G4', color: 0x2e8b57, x: 0.2, length: 0.48 },
+  { name: '青板', sign: '青 ド', note: 'C5', color: 0x2f6fbf, x: 0.6, length: 0.39 }
 ]);
-const STATION_BROADCAST_NOTE_FILE = Object.freeze({ c4: 'assets/audio/note-c4.wav', e4: 'assets/audio/note-e4.wav', g4: 'assets/audio/note-g4.wav', c5: 'assets/audio/note-c5.wav' });
-const STATION_BROADCAST_DESK = Object.freeze([-11.0, 1.0, -23.2]); // 立つ位置。操作の距離はここから測る
+const STATION_BROADCAST_DESK = Object.freeze([-11.2, 1.0, -24.5]); // 鉄琴と録音機の間。操作の距離はここから測る
 const STATION_BROADCAST_STEP = 0.5; // 旋律の1音の長さ（秒）
 
 function stationBroadcastDeskClasses() {
@@ -60,148 +60,197 @@ function stationBroadcastDeskClasses() {
     }
   }
 
+  const steel = (color = 0xb5b9bd, roughness = 0.3) => new THREE.MeshStandardMaterial({ color, metalness: 0.65, roughness });
+  const paint = (color, roughness = 0.5) => new THREE.MeshStandardMaterial({ color, roughness });
+  const part = (parent, geometry, material, x, y, z) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  };
+  const wood = (parent, size, at, color = 0x5b3a20) => {
+    const mesh = surfaceMesh(new THREE.BoxGeometry(...size), 'wood', { color });
+    mesh.position.set(...at);
+    parent.add(mesh);
+    return mesh;
+  };
+  // 文字の札。面は +Z を向く
+  const plate = (parent, text, [w, h], at, { ink = '#2d2a24', back = '#f4efdf', scale = 0.62 } = {}) => {
+    const map = stationCanvasTexture((g, W, H) => {
+      g.fillStyle = back; g.fillRect(0, 0, W, H);
+      g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `700 ${Math.round(H * scale)}px sans-serif`;
+      g.fillText(text, W / 2, H * 0.54);
+    }, 256, w, h);
+    return part(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }), ...at);
+  };
+
   // 見た目。板の光・録音機のリール・表示・放送中の札は、状態の変化を update で見つけて出す
   class DeskView extends ObjectView {
     constructor(desk) {
       super(desk);
-      this.bars = [];
-      this.flash = [0, 0, 0, 0];
+      const { state } = desk;
+      this.flash = STATION_BROADCAST_BARS.map(() => 0);
       this.seq = [];
       this.t = 0;
-      this.last = { hit: 0, judge: 0, playing: 0, done: false, stage: 0 };
-      const frame = (size, pos, color = 0x4a2f1b) => {
-        const mesh = surfaceMesh(new THREE.BoxGeometry(...size), 'wood', { color });
-        mesh.position.set(...pos);
-        this.add(mesh);
-        return mesh;
-      };
-      // 台と脚
-      frame([1.4, 0.08, 2.4], [-12.45, 0.92, -24.25]);
-      [[-13.0, -25.4], [-11.9, -25.4], [-13.0, -23.1], [-11.9, -23.1]].forEach(([x, z]) => frame([0.08, 0.92, 0.08], [x + 0.0, 0.46, z]));
-      // 板（長い順に、赤・黄・緑・青）と、その下の共鳴管
-      STATION_BROADCAST_BARS.forEach((bar, i) => {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(bar.length, 0.05, 0.16), new THREE.MeshStandardMaterial({ color: bar.color, metalness: 0.35, roughness: 0.35, emissive: bar.color, emissiveIntensity: 0 }));
-        mesh.position.set(-12.45, 1.0, bar.z);
-        this.add(mesh);
-        this.bars.push(mesh);
-        this.button(mesh, 'strike', i, { label: bar.name });
-        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0xb5b9bd, metalness: 0.7, roughness: 0.3 }));
-        tube.position.set(-12.45, 0.95, bar.z);
-        this.add(tube);
-      });
-      // ばち（台の上）
-      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 10), new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: 0.7 }));
-      stick.rotation.x = Math.PI / 2;
-      stick.position.set(-12.95, 0.99, -23.7); // 板の列の西（視線をさえぎらない）
-      this.add(stick);
-
-      // 放送卓（録音機を載せる台）と、録音機
-      frame([1.6, 0.75, 0.7], [-9.6, 0.375, -23.6], 0x3b3f45);
-      frame([0.5, 0.12, 0.36], [-9.8, 0.81, -23.6], 0x2a2e33);
-      [-10.05, -9.55].forEach((x) => {
-        const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 20), new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 0.5 }));
-        reel.position.set(x, 0.885, -23.7);
-        this.add(reel);
-        this.reels = (this.reels || []).concat(reel);
-      });
-      this.button(frame([0.1, 0.03, 0.1], [-9.8, 0.885, -23.45], 0xc23b22), 'play', undefined, { label: '再生' });
-      // 段階の表示（録音機の前面）
-      this.canvas = document.createElement('canvas');
-      this.canvas.width = 256;
-      this.canvas.height = 96;
-      this.texture = new THREE.CanvasTexture(this.canvas);
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.14), new THREE.MeshStandardMaterial({ map: this.texture, emissiveMap: this.texture, emissive: 0xffffff, emissiveIntensity: 0.5 }));
-      screen.position.set(-9.8, 0.6, -23.24);
-      this.add(screen);
-
-      // マイク（台の脇）
-      frame([0.04, 1.3, 0.04], [-8.4, 0.65, -22.6], 0x9aa0a6);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), new THREE.MeshStandardMaterial({ color: 0x5b6066, metalness: 0.5, roughness: 0.4 }));
-      head.position.set(-8.4, 1.36, -22.6);
-      this.add(head);
-
-      // 放送中の札（扉の上・東の壁）。旋律が流れる間だけ点く
-      // 面は、部屋の側（-x）に「放送中」の字を描く。ほかの面は赤い地
-      const signCanvas = document.createElement('canvas');
-      signCanvas.width = 256;
-      signCanvas.height = 88;
-      const sg = signCanvas.getContext('2d');
-      sg.fillStyle = '#a3160f';
-      sg.fillRect(0, 0, 256, 88);
-      sg.fillStyle = '#fff6e8';
-      sg.textAlign = 'center';
-      sg.font = 'bold 52px sans-serif';
-      sg.fillText('放送中', 128, 64);
-      const signTexture = new THREE.CanvasTexture(signCanvas);
-      signTexture.colorSpace = THREE.SRGBColorSpace;
-      const plain = new THREE.MeshStandardMaterial({ color: 0xa3160f, emissive: 0xff2a1a, emissiveIntensity: 0 });
-      const lettered = new THREE.MeshStandardMaterial({ map: signTexture, emissiveMap: signTexture, emissive: 0xff2a1a, emissiveIntensity: 0 });
-      this.signMaterials = [plain, lettered, plain, plain, plain, plain];
-      this.sign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.72), this.signMaterials);
-      this.sign.position.set(-7.22, 2.45, -23.6); // 東の壁の内側
-      this.add(this.sign);
-
-      this.drawScreen(1, false);
+      this.last = { hit: state.hit, judge: state.judge, playing: state.playing, done: state.done }; // 途中から参加した人には鳴らさない
+      this.buildBars();
+      this.buildRecorder();
+      this.buildSigns();
       stationAnchorView(this, STATION_BROADCAST_DESK);
     }
 
-    // 段階の表示（「段階 n／3」と、終わった所は「放送完了」）
-    drawScreen(stage, done) {
-      const g = this.canvas.getContext('2d');
-      g.fillStyle = '#10261c';
-      g.fillRect(0, 0, 256, 96);
-      g.fillStyle = '#7dffb0';
-      g.textAlign = 'center';
-      g.font = 'bold 34px sans-serif';
-      g.fillText(done ? '放送完了' : `段階 ${stage}／3`, 128, 56);
-      this.texture.needsUpdate = true;
-    }
-
-    // 旋律を予約する。range は聞こえる距離（構内放送は Infinity）
-    startSeq(notes, range) {
-      this.seq = notes.map((bar, k) => ({ at: this.t + 0.2 + k * STATION_BROADCAST_STEP, bar, range }));
-      this.seqEnd = this.t + 0.2 + notes.length * STATION_BROADCAST_STEP;
-    }
-
-    update(dt) {
-      const step = dt || 0.016;
-      this.t += step;
-      const s = this.object.state;
-      if (s.hit !== this.last.hit) {
-        this.last.hit = s.hit;
-        this.flash[s.hitBar] = 0.5;
-        this.playSound(STATION_BROADCAST_NOTE_FILE[STATION_BROADCAST_BARS[s.hitBar].note], { range: 8 });
-      }
-      if (s.judge !== this.last.judge) {
-        this.last.judge = s.judge;
-        this.playSound(s.judgeOk ? 'audio/success' : 'audio/error', { range: 8 });
-      }
-      if (s.playing !== this.last.playing) {
-        this.last.playing = s.playing;
-        this.startSeq(STATION_BROADCAST_ANSWERS[s.stage - 1], 8);
-      }
-      if (s.done !== this.last.done && s.done) {
-        this.last.done = true;
-        this.startSeq(STATION_BROADCAST_ANSWERS[STATION_BROADCAST_ANSWERS.length - 1], Infinity);
-      }
-      const screen = `${s.stage}-${s.done}`;
-      if (this.last.screen !== screen) {
-        this.last.screen = screen;
-        this.drawScreen(s.stage, s.done);
-      }
-      // 予約した旋律を、時刻になったら鳴らし、その板を光らせる
-      while (this.seq.length && this.seq[0].at <= this.t) {
-        const e = this.seq.shift();
-        this.flash[e.bar] = 0.4;
-        this.playSound(STATION_BROADCAST_NOTE_FILE[STATION_BROADCAST_BARS[e.bar].note], { range: e.range });
-      }
-      const playing = this.t < (this.seqEnd || 0);
-      this.bars.forEach((bar, i) => {
-        this.flash[i] = Math.max(0, this.flash[i] - step);
-        bar.material.emissiveIntensity = this.flash[i] > 0 ? 0.9 : 0;
+    // 鉄琴。西の壁の前に置き、板を弾く人（東）の側へ傾ける
+    buildBars() {
+      const body = new THREE.Group();
+      body.position.set(-12.55, 0, -23.6);
+      body.rotation.y = Math.PI / 2; // +Z が東、+X が弾く人の右
+      this.add(body);
+      [-0.88, 0.88].forEach((x) => {
+        wood(body, [0.06, 0.86, 0.1], [x, 0.43, -0.2]);
+        wood(body, [0.06, 0.86, 0.1], [x, 0.43, 0.2]);
+        wood(body, [0.08, 0.06, 0.62], [x, 0.03, 0]);
       });
-      (this.reels || []).forEach((reel) => { if (playing) reel.rotation.y += step * 4; });
-      this.signMaterials.forEach((m) => { m.emissiveIntensity = playing || s.done ? 1.2 : 0; });
+      wood(body, [1.72, 0.08, 0.05], [0, 0.22, 0]);
+      // 共鳴管を通して支える棒と、その受け
+      wood(body, [1.72, 0.03, 0.03], [0, 0.72, 0]);
+      [-0.88, 0.88].forEach((x) => wood(body, [0.05, 0.05, 0.3], [x, 0.72, 0]));
+      const top = new THREE.Group();
+      top.position.set(0, 0.95, 0);
+      top.rotation.x = 0.42;
+      body.add(top);
+      // 枠と、板を受ける2本の桟
+      [-0.88, 0.88].forEach((x) => wood(top, [0.06, 0.12, 0.84], [x, 0, 0]));
+      wood(top, [1.7, 0.12, 0.05], [0, 0, 0.4]);
+      wood(top, [1.7, 0.12, 0.05], [0, 0, -0.4]);
+      [-0.13, 0.13].forEach((z) => part(top, new THREE.BoxGeometry(1.7, 0.03, 0.035), paint(0x8e2a20, 0.9), 0, 0.02, z));
+      this.bars = STATION_BROADCAST_BARS.map((bar, index) => {
+        const root = new THREE.Group();
+        root.position.set(bar.x, 0.055, 0);
+        const mesh = part(root, new THREE.BoxGeometry(0.28, 0.035, bar.length), new THREE.MeshStandardMaterial({ color: bar.color, metalness: 0.35, roughness: 0.3, emissive: bar.color, emissiveIntensity: 0 }), 0, 0, 0);
+        [-1, 1].forEach((side) => part(root, new THREE.CylinderGeometry(0.016, 0.016, 0.02, 14), steel(0xd8dce0), 0, 0.026, side * bar.length * 0.4));
+        top.add(root);
+        this.button(root, 'strike', index, { label: bar.name, sound: false });
+        // 共鳴管。長い板ほど長い
+        part(body, new THREE.CylinderGeometry(0.06, 0.06, bar.length * 0.85, 20), steel(0xc9a54a), bar.x, 0.83 - bar.length * 0.425, 0);
+        plate(top, bar.sign, [0.26, 0.09], [bar.x, 0, 0.43]);
+        return mesh;
+      });
+      // ばち2本（枠の右に置く）
+      [0.02, 0.07].forEach((z) => {
+        const stick = part(top, new THREE.CylinderGeometry(0.007, 0.007, 0.36, 10), paint(0xd9b98a), 0.88, 0.068, z);
+        stick.rotation.x = Math.PI / 2;
+        part(top, new THREE.SphereGeometry(0.022, 16, 12), paint(0xb3261e), 0.88, 0.075, z - 0.18);
+      });
+    }
+
+    // 放送卓。北の壁に付ける。録音機・段階の灯・つまみ・マイク
+    buildRecorder() {
+      const body = new THREE.Group();
+      body.position.set(-10.2, 0, -25.86);
+      this.add(body);
+      const deck = new THREE.Group();
+      deck.position.set(-0.5, 0.78, -0.12);
+      body.add(deck);
+      part(deck, new THREE.BoxGeometry(1.0, 0.82, 0.3), paint(0x4b5157, 0.55), 0, 0.41, 0);
+      part(deck, new THREE.BoxGeometry(0.94, 0.76, 0.02), steel(0xa4abb0, 0.45), 0, 0.41, 0.155);
+      this.reels = [-0.24, 0.24].map((x) => {
+        const reel = new THREE.Group();
+        reel.position.set(x, 0.55, 0.18);
+        const disc = (r, depth, material, z) => { part(reel, new THREE.CylinderGeometry(r, r, depth, 36), material, 0, 0, z).rotation.x = Math.PI / 2; };
+        disc(0.17, 0.012, paint(0x3a2a20, 0.8), 0); // 巻いたテープ
+        disc(0.05, 0.03, steel(0xe2e5e8), 0.006);
+        for (let k = 0; k < 3; k++) {
+          const arm = part(reel, new THREE.BoxGeometry(0.05, 0.4, 0.01), steel(0xe2e5e8), 0, 0, 0.012);
+          arm.rotation.z = k * Math.PI / 3;
+        }
+        const rim = part(reel, new THREE.TorusGeometry(0.195, 0.01, 8, 40), steel(0xe2e5e8), 0, 0, 0.008);
+        rim.castShadow = false;
+        deck.add(reel);
+        return reel;
+      });
+      part(deck, new THREE.BoxGeometry(0.2, 0.09, 0.05), paint(0x24282c), 0, 0.3, 0.18); // ヘッドの覆い
+      const play = new THREE.Group();
+      play.position.set(-0.28, 0.13, 0.18);
+      part(play, new THREE.BoxGeometry(0.3, 0.13, 0.03), paint(0x24282c), 0, 0, 0);
+      part(play, new THREE.BoxGeometry(0.26, 0.09, 0.03), paint(0x2e8b57), 0, 0, 0.02);
+      plate(play, '▶ 再生', [0.22, 0.07], [0, 0, 0.04], { ink: '#ffffff', back: '#2e8b57' });
+      deck.add(play);
+      this.button(play, 'play', undefined, { label: '再生', sound: 'audio/switch' });
+      // 段階の灯（終わった段階は緑、今の段階は橙）
+      this.stages = [1, 2, 3].map((n) => {
+        const x = 0.06 + (n - 1) * 0.15;
+        plate(deck, String(n), [0.06, 0.06], [x, 0.09, 0.17]);
+        return part(deck, new THREE.SphereGeometry(0.03, 18, 12), new THREE.MeshStandardMaterial({ color: 0x3a3f43, roughness: 0.3, emissive: 0x000000 }), x, 0.165, 0.17);
+      });
+
+      // 調整卓。手前へ傾いた面に、上下のつまみと針の計器
+      const mixer = new THREE.Group();
+      mixer.position.set(0.66, 0.86, 0.02);
+      mixer.rotation.x = 0.3;
+      body.add(mixer);
+      part(mixer, new THREE.BoxGeometry(0.95, 0.12, 0.52), paint(0x4b5157, 0.55), 0, 0, 0);
+      for (let k = 0; k < 6; k++) {
+        const x = -0.36 + k * 0.12;
+        part(mixer, new THREE.BoxGeometry(0.012, 0.004, 0.22), paint(0x15181a), x, 0.062, 0.1);
+        part(mixer, new THREE.BoxGeometry(0.045, 0.03, 0.03), paint(k === 5 ? 0xc0392b : 0xe8e4d8), x, 0.076, 0.04 + ((k * 7) % 5) * 0.035);
+        part(mixer, new THREE.CylinderGeometry(0.018, 0.02, 0.03, 18), paint(0x15181a), x, 0.075, -0.1);
+      }
+      // マイク
+      part(body, new THREE.CylinderGeometry(0.07, 0.08, 0.025, 24), paint(0x24282c), 0.12, 0.792, 0.2);
+      part(body, new THREE.CylinderGeometry(0.008, 0.008, 0.26, 10), steel(), 0.12, 0.93, 0.2);
+      part(body, new THREE.CylinderGeometry(0.035, 0.03, 0.11, 20), steel(0x8d949a, 0.45), 0.12, 1.1, 0.2).rotation.x = 0.35;
+    }
+
+    // 放送中の札。放送室の中（扉の上）と、コンコースの側（扉の横。上には部屋の札がある）
+    buildSigns() {
+      this.signs = [[-7.225, 2.5, -23.6, -Math.PI / 2], [-6.975, 1.9, -22.0, Math.PI / 2]].map(([x, y, z, turn]) => {
+        const root = new THREE.Group();
+        root.position.set(x, y, z);
+        root.rotation.y = turn;
+        part(root, new THREE.BoxGeometry(0.8, 0.28, 0.05), paint(0x24282c), 0, 0, 0);
+        const sign = plate(root, '放送中', [0.74, 0.22], [0, 0, 0.03], { ink: '#fff6e8', back: '#8e1610' });
+        Object.assign(sign.material, { emissiveMap: sign.material.map, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0 });
+        this.add(root);
+        return sign.material;
+      });
+    }
+
+    startSeq(notes, range) {
+      this.seq = notes.map((bar, k) => ({ at: this.t + 0.3 + k * STATION_BROADCAST_STEP, bar, range }));
+      this.seqEnd = this.t + 0.3 + notes.length * STATION_BROADCAST_STEP;
+    }
+
+    ring(bar, range) {
+      this.flash[bar] = 0.38;
+      this.playSound(`audio/notes:${STATION_BROADCAST_BARS[bar].note}`, { range });
+    }
+
+    // 旋律が流れる間と、板が光っている間は、毎フレーム進める
+    animating() {
+      return this.t < (this.seqEnd ?? 0) || this.flash.some((left) => left > 0);
+    }
+
+    update(dt = 0) {
+      const step = Math.min(dt, 0.1);
+      this.t += step;
+      this.flash = this.flash.map((left) => Math.max(0, left - step));
+      const { state } = this.object;
+      const { last } = this;
+      if (state.hit !== last.hit) this.ring(state.hitBar, 12);
+      if (state.judge !== last.judge && !state.done) this.playSound(state.judgeOk ? 'audio/success' : 'audio/error', { range: 8 });
+      if (state.playing !== last.playing) this.startSeq(STATION_BROADCAST_ANSWERS[state.stage - 1], 12);
+      if (state.done && !last.done) this.startSeq(STATION_BROADCAST_ANSWERS.at(-1), Infinity); // 構内放送
+      this.last = { hit: state.hit, judge: state.judge, playing: state.playing, done: state.done };
+      while (this.seq.length && this.seq[0].at <= this.t) {
+        const { bar, range } = this.seq.shift();
+        this.ring(bar, range);
+      }
+      const playing = this.t < (this.seqEnd ?? 0);
+      this.bars.forEach((bar, k) => { bar.material.emissiveIntensity = this.flash[k] > 0 ? 1.1 : 0; });
+      this.stages.forEach((lamp, k) => lamp.material.emissive.set(state.done || k + 1 < state.stage ? 0x2fbf5a : k + 1 === state.stage ? 0xff9a2e : 0x000000));
+      if (playing) this.reels.forEach((reel) => { reel.rotation.z -= step * 3; });
+      this.signs.forEach((material) => { material.emissiveIntensity = playing && state.done ? 1.3 : 0; });
     }
   }
 

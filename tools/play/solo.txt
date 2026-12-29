@@ -107,7 +107,11 @@ go:-6.4,-23.6
 look:east:0
 use:放送室の扉
 go:-8.6,-23.6
-go:-11.2,-23.6
+go:-10.5,-24.9
+press:broadcast.desk/再生
+expect:app.entities.get('broadcast.desk').state.playing === 1
+wait:2000
+go:-11.6,-23.8
 press:broadcast.desk/緑板 黄板 赤板
 expect:app.entities.get('broadcast.desk').state.stage === 2
 press:broadcast.desk/緑板 黄板 赤板 青板
@@ -115,3 +119,4 @@ expect:app.entities.get('broadcast.desk').state.stage === 3
 press:broadcast.desk/赤板 黄板 緑板 青板 緑板 黄板
 expect:app.entities.get('broadcast.desk').state.done === true
 expect:app.entities.get('concourse.progress').state.broadcast === true
+save:tools/play/state/broadcast.json

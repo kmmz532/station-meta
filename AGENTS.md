@@ -35,7 +35,7 @@
 - 光源（`addLight`）は全体で16個までとする。照明器具は光って見える材質で作り、光源は部屋に1〜2個とする。影は付けない。
 - `src/` は区域ごとにファイルを分ける。1ファイルは400行までを目安とする。共通の部品は1か所に書く。
 - 自作の前に、同じ機能がMetaroomにないか文書を検索する。
-- 使用方法はMetaroomの文書（`docs/script-tag.md`・`docs/plugin-api.md`）を参照する。本体にある機能を自作しない。
+- 使用方法は、まず制作ガイド（https://raw.githubusercontent.com/kmmz532/metaroom/main/docs/ai-guide.md ）を読み、足りない点をMetaroomの文書（`docs/script-tag.md`・`docs/plugin-api.md`）で調べる。音階の音は内蔵の `audio/notes:C4` を使用できる。本体にある機能を自作しない。
 
 ## 作業
 

@@ -123,7 +123,9 @@ function stationBuildConcourseDecor(context, concourse) {
   o.addBox({ size: [0.3, 0.01, 14], position: [0, 0.006, cz + 1], color: 0xe0b52e, surface: 'floorTile', collider: false });
 
   // 壁の色の帯（床から 1 m の高さ）。東西の壁の内側
-  [-6.96, 6.96].forEach((x) => o.addBox({ size: [0.04, 0.2, 15], position: [x, 1.0, cz], color: 0x2c6e8f, surface: 'plaster', collider: false }));
+  // 部屋の扉（中央から ±5 m）の前は空ける
+  [-6.96, 6.96].forEach((x) => [[-6.7, 1.6], [0, 8.2], [6.7, 1.6]].forEach(([dz, length]) =>
+    o.addBox({ size: [0.04, 0.2, length], position: [x, 1.0, cz + dz], color: 0x2c6e8f, surface: 'plaster', collider: false })));
 
   // ベンチ（東西の壁沿い）と広告（西の壁。ベンチの上）
   o.addModel('models/bench', { width: 1.6, position: [-5.9, 0, cz + 1.2], rotationY: Math.PI / 2, seat: true });

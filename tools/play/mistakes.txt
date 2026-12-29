@@ -110,7 +110,7 @@ go:-6.4,-23.6
 look:east:0
 use:放送室の扉
 go:-8.6,-23.6
-go:-11.2,-23.6
+go:-11.6,-23.8
 press:broadcast.desk/緑板 青板 黄板
 expect:app.entities.get('broadcast.desk').state.stage === 1
 expect:app.entities.get('broadcast.desk').state.judgeOk === false
