@@ -242,7 +242,7 @@ function stationDestinationClasses() {
       ring(0.034, 0.034, 0.006, 0.227, brass);
       ring(0.013, 0.04, 0.028, 0.244, metal);
       ring(0.01, 0.01, 0.012, 0.264, brass);
-      this.light = new THREE.PointLight(0xffffff, 1.2, 5, 2);
+      this.light = new THREE.PointLight(0xffffff, 0.3, 5, 1.2);
       this.light.position.set(0, 0.184, 0);
       this.add(this.light);
     }

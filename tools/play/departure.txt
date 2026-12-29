@@ -1,8 +1,8 @@
 # 出発の合図（謎10）。白い丸の外→白・赤・黄で断られる→緑で合図。電車が去ったら、階段の柵を開けて線路へ下りる。
 load:tools/play/state/lantern.json
 go:12.1,-35.0
-go:12.1,-31.0
-go:-10.5,-31.0
+go:12.1,-32.5
+go:-10.5,-32.5
 go:-10.5,-33.6
 use:合図を出す
 expect:app.entities.get('platform.signal').state.message.includes('白い丸')

@@ -114,7 +114,7 @@ function stationPlatformSignalClasses() {
       const panel = box(0.05, 0.9, 1.3, sx, 1.45, sz, new THREE.MeshStandardMaterial({ color: 0x26323a, roughness: 0.6 }));
       const front = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.9), new THREE.MeshStandardMaterial({ map: face, roughness: 0.7 }));
       front.rotation.y = Math.PI / 2;
-      front.position.set(sx + 0.026, 1.45, sz);
+      front.position.set(sx + 0.031, 1.45, sz);
       this.add(front);
       // 金属の枠（表の縁。板の前に付ける）
       for (const dz of [-0.66, 0.66]) box(0.04, 0.96, 0.06, sx + 0.05, 1.45, sz + dz);
@@ -126,7 +126,7 @@ function stationPlatformSignalClasses() {
       this.add(board);
       const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.22), new THREE.MeshStandardMaterial({ map: this.boardTex, emissiveMap: this.boardTex, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.7 }));
       boardFace.rotation.y = Math.PI / 2;
-      boardFace.position.set(sx + 0.021, 0.89, sz);
+      boardFace.position.set(sx + 0.026, 0.89, sz);
       this.add(boardFace);
       this.button(board, 'give', null, { label: '合図を出す', sound: 'audio/switch' });
       this.message = null;
@@ -173,4 +173,12 @@ function stationBuildPlatformSignal(context) {
     label: '合図の表',
     prompts: () => signal.available
   });
+  // 表はすり抜けられない。支柱2本に分けるのは、表の中心を塞ぐと、操作の見通しが遮られるため
+  const { THREE, colliderFromObject } = Metaroom;
+  const posts = [-0.45, 0.45].map((along) => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.5));
+    post.position.set(STATION_SIGNAL.sign[0], 0.95, STATION_SIGNAL.sign[1] + along);
+    return colliderFromObject(post, { top: false });
+  });
+  context.hooks.filter('player:colliders', (list) => [...list, ...posts]);
 }

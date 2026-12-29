@@ -5,6 +5,7 @@ function pluginStation() {
     requires: ['daylight'],
     setup(context) {
       const platform = stationBuildPlatform(context);
+      stationBuildPlatformDecor(context);
       stationBuildTunnel(context);
       stationBuildTrain(context);
       stationBuildTrainDestination(context);

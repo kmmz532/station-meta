@@ -165,3 +165,26 @@ go:-4.1,-34.6
 go:-4.1,-37.4
 go:1.5,-37.6
 expect:player.group.position.y > 0.2
+# 謎9。1人目が車内で行先を決め、合図灯を持つ
+go:12.1,-37.6
+press:train.destination/行先の取っ手
+press:train.destination/行先の取っ手
+press:train.destination/行先
+expect:app.entities.get('train.locker').state.open === true
+use:合図灯
+eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
+eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
+# 謎10。2人目が車内に残っていると断り、降りると発車する
+go:12.1,-35;12.1,-32.5;-10.5,-32.5;-11.5,-33.6
+use:合図を出す
+expect:app.entities.get('platform.signal').state.message.includes('車内')
+who:2
+go:-4.1,-37.4;-4.1,-34.6;-4.1,-32.5
+who:1
+use:合図を出す
+expect:app.entities.get('platform.signal').state.given === true
+wait:6000
+who:2
+expect:app.entities.get('platform.train').state.phase === 'gone'
+expect:app.entities.get('platform.gate.stairs').state.open === true
+go:8,-32.5;8,-34.2;8,-38
