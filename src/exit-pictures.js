@@ -34,18 +34,25 @@ function stationExitClasses() {
 
   class ExitPictures extends EntityObject {
     static state = { faces: [1, 2, 0, 3], solved: false };
-    static actions = {
-      flip: { label: '札を回す', reach: 2.4 }
-    };
+    // 札ごとに操作を分ける（左から1〜4）。どの札を回したかを、案内と操作の両方で分かるようにする
+    static actions = Object.fromEntries(STATION_EXIT.zs.map((_, k) => [`flip${k}`, { label: `札${k + 1}を回す`, reach: 2.4 }]));
 
     // 札を1つ回す（0→1→2→3→0）。答えの並びになったら解ける。解けた後は動かさない
-    flip(player, k) {
+    flip(k) {
       if (this.state.solved) return;
       const faces = this.state.faces.slice();
       faces[k] = (faces[k] + 1) % STATION_EXIT.kinds.length;
       this.state.faces = faces;
       if (faces.every((value, i) => value === STATION_EXIT.answer[i])) this.state.solved = true;
     }
+
+    flip0() { this.flip(0); }
+
+    flip1() { this.flip(1); }
+
+    flip2() { this.flip(2); }
+
+    flip3() { this.flip(3); }
   }
 
   // 重い扉。札が解けると自分で開き、そのまま開いている（ConcourseShutter と同じ書き方）
@@ -65,38 +72,36 @@ function stationExitClasses() {
       super(pics);
       this.pics = pics;
       const { wallX, cardY, zs, board } = STATION_EXIT;
-      const metal = new THREE.MeshStandardMaterial({ color: 0x8b9188, metalness: 0.5, roughness: 0.4 });
-      this.rimMat = new THREE.MeshStandardMaterial({ color: 0x5a605b, roughness: 0.5, emissive: 0x3ddc84, emissiveIntensity: 0 });
-      const plateMat = new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.6 });
-      box(this, 0.05, 0.42, 1.55, metal, wallX + 0.025, cardY, (zs[0] + zs[3]) / 2); // 受け枠（壁に付ける）
+      // 受け枠（壁に付ける）。解けると緑に光る
+      this.glowMat = new THREE.MeshStandardMaterial({ color: 0x8b9188, metalness: 0.5, roughness: 0.4, emissive: 0x3ddc84, emissiveIntensity: 0 });
+      box(this, 0.05, 0.42, 1.55, this.glowMat, wallX + 0.025, cardY, (zs[0] + zs[3]) / 2);
       this.cards = [];
       zs.forEach((z, k) => {
         const group = new THREE.Group();
         group.position.set(wallX + 0.08, cardY, z);
         this.add(group);
-        // 札の板と縁（板の厚さ 0.02、縁は板の外に0.02）
-        const plate = box(group, 0.02, 0.3, 0.3, plateMat, 0, 0, 0);
-        for (const dz of [-0.16, 0.16]) box(group, 0.024, 0.34, 0.02, this.rimMat, 0, 0, dz);
-        for (const dy of [-0.16, 0.16]) box(group, 0.024, 0.02, 0.34, this.rimMat, 0, dy, 0);
         const tex = [0, 1].map(() => stationCanvasTexture(() => {}, 512, 0.3, 0.3));
         const faces = tex.map((t, side) => {
           const face = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.6 }));
           face.rotation.y = side === 0 ? Math.PI / 2 : -Math.PI / 2;
-          face.position.x = side === 0 ? 0.0105 : -0.0105;
+          // 表と裏は同じ面に置き、手前からは表だけが見える（板の厚みで面が重ならないようにする）
           group.add(face);
           return face;
         });
         const value = pics.state.faces[k];
         stationExitPaint(tex[0], value);
         stationExitPaint(tex[1], (value + 1) % STATION_EXIT.kinds.length); // 裏には次の絵を描いておく
-        this.button(plate, 'flip', k, { label: `札${k + 1}`, sound: 'audio/switch' });
+        this.button(faces[0], `flip${k}`, null, { label: `札${k + 1}を回す`, sound: 'audio/switch' });
         this.cards.push({ group, tex, value, angle: 0, target: 0, flipping: false });
       });
       // 駅長の言葉の板（東の壁、-X を向く）
       box(this, 0.04, board.h, board.w, new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.7 }), board.x - 0.02, board.y, board.z);
       const words = stationCanvasTexture((g, W, H) => {
         g.fillStyle = '#efe6cf'; g.fillRect(0, 0, W, H);
-        g.fillStyle = '#2a1d12'; g.font = `${Math.round(H * 0.12)}px sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+        g.fillStyle = '#2a1d12';
+        // 一番長い行が板の幅に収まるように、字の大きさを決める
+        const longest = Math.max(...STATION_EXIT_WORDS.map((line) => [...line].length));
+        g.font = `${Math.round(Math.min(H * 0.12, (W * 0.86) / longest))}px sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
         STATION_EXIT_WORDS.forEach((line, i) => g.fillText(line, W * 0.07, H * (0.16 + i * 0.23)));
       }, 1024, board.w, board.h);
       const wordsFace = new THREE.Mesh(new THREE.PlaneGeometry(board.w, board.h), new THREE.MeshStandardMaterial({ map: words, emissiveMap: words, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.7 }));
@@ -128,7 +133,7 @@ function stationExitClasses() {
         }
         card.group.rotation.y = card.angle;
       }
-      this.rimMat.emissiveIntensity = solved ? 0.9 : 0;
+      this.glowMat.emissiveIntensity = solved ? 0.9 : 0;
       if (solved !== this.solved) {
         this.solved = solved;
         if (solved) this.playSound('audio/complete', { range: 25 });
