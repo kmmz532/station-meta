@@ -5,6 +5,7 @@
 const STATION_TRAIN = Object.freeze({
   x: 4, z: -37.6,     // 止まる位置（車体の中央）
   base: -0.84,        // 車輪の下の高さ（レールの上面）。出入口の床がホームと同じ高さになる
+  lcd: 2.45,          // 扉の上の案内表示の高さ
   floor: 0.29,        // 客室の床。出入口から3段で上がる（1段で上れるのは0.12 mまで）
   steps: [[7.45, 1 / 3], [7.2, 2 / 3], [6.95, 1]], // 段の始まり（車体の中央から）と、高さの割合
   height: 4.9,
@@ -137,15 +138,14 @@ function stationTrainClasses() {
         step.position.set(end * (from + to) / 2, floor * rate / 2, 0);
         this.add(step);
       }
-      // LCD。客室の両端の、出入口の手前に、通路へ向けて吊る
+      // LCD。4つの扉の上に、車内へ向けて付ける
       this.lcd = stationTrainLcd();
       this.lcdTime = 0;
-      for (const end of [-1, 1]) {
+      for (const x of doors) for (const side of [-1, 1]) {
         const screen = this.lcd.panel();
-        screen.position.set(end * 6.6, 2.32, 0);
-        screen.rotation.set(0, -end * Math.PI / 2, 0);
-        room.add(screen);
-        for (const z of [-0.4, 0.4]) part(room, new THREE.CylinderGeometry(0.012, 0.012, 0.6, 10), steel(), end * 6.6, 2.75, z);
+        screen.position.set(x, STATION_TRAIN.lcd, side * 1.42);
+        screen.rotation.set(0, side > 0 ? Math.PI : 0, 0);
+        this.add(screen);
       }
       this.tubes = new THREE.MeshStandardMaterial({ color: 0xf4efe0, emissive: 0xfff0cf, emissiveIntensity: 1.2 });
       for (const x of [-4.5, -1.5, 1.5, 4.5]) part(room, new THREE.BoxGeometry(1.2, 0.05, 0.16), this.tubes, x, 2.5, 0);
