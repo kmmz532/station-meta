@@ -2,7 +2,7 @@
 function pluginStation() {
   return {
     id: 'station',
-    requires: ['daylight'],
+    requires: ['daylight', 'multiplayer'],
     setup(context) {
       const platform = stationBuildPlatform(context);
       stationBuildPlatformDecor(context);
@@ -29,7 +29,11 @@ function pluginStation() {
       stationTicketRoomDecor(context);
       stationBuildTicketMachines(context);
       stationBuildOutside(context);
+      stationBuildPhones(context);
+      stationBuildEnding(context);
+      stationBuildRestart(context);
       context.render.scene.add(context.plugin('daylight').createSky({ radius: 110 }));
+      stationStartSaving(context); // すべての物を置いた後
     }
   };
 }

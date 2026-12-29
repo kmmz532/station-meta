@@ -9,10 +9,8 @@ function stationBuildWaitingProps(context) {
   bench([1.6, 0, -3.45], 0);
   bench([3.0, 0, 3.45], Math.PI);
 
-  // 黒電話（形だけ。ヒントは後の段階）
+  // 黒電話の台（電話は phone-hints.js）
   o.addBox({ size: [0.6, 0.7, 0.5], position: [-3.9, 0.35, -3.3], surface: 'wood', color: 0x5b3b22 });
-  o.addBox({ size: [0.22, 0.08, 0.18], position: [-3.9, 0.74, -3.3], surface: 'plaster', color: 0x1d1d1f, collider: false });
-  o.addBox({ size: [0.24, 0.05, 0.05], position: [-3.9, 0.81, -3.3], surface: 'plaster', color: 0x1d1d1f, collider: false });
 
   // 傘立て
   o.addCylinder({ radius: 0.16, height: 0.5, position: [4.3, 0.25, 3.5], surface: 'steel', color: 0x3c4046 });

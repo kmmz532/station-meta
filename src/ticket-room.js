@@ -34,10 +34,8 @@ function stationTicketRoomDecor(context) {
     return turnstile;
   });
 
-  // 電話台（木の台。上に電話と100円ではなく50円玉）
+  // 電話台（上に50円玉。電話は phone-hints.js）
   o.addBox({ size: [0.6, 0.7, 0.5], position: [-3.6, 0.35, -9.0], surface: 'wood', color: 0x5b3b22 });
-  o.addBox({ size: [0.22, 0.08, 0.18], position: [-3.8, 0.74, -9.0], surface: 'plaster', color: 0x1d1d1f });
-  o.addBox({ size: [0.24, 0.05, 0.05], position: [-3.8, 0.81, -9.0], surface: 'plaster', color: 0x1d1d1f });
 
   // ごみ箱
   o.addCylinder({ radius: 0.17, height: 0.55, position: [-2.8, 0.275, -5.2], surface: 'steel', color: 0x4b5057 });
