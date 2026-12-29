@@ -20,6 +20,7 @@ function stationProgressClasses() {
       if (!this.state.lighting && this.world.object('machine.panel')?.state.power) this.state.lighting = true;
       if (!this.state.lost && this.world.object('lost.cubby')?.state.solved) this.state.lost = true;
       if (!this.state.broadcast && this.world.object('broadcast.desk')?.state.done) this.state.broadcast = true;
+      if (!this.state.signal && this.world.object('signal.board')?.state.solved) this.state.signal = true;
     }
     done() {
       return STATION_PROGRESS_ROWS.filter((row) => this.state[row.key]).length;
