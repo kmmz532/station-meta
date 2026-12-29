@@ -189,3 +189,15 @@ go:8,-34.2
 go:8,-35.3
 go:8,-38
 save:tools/play/state/departed.json
+go:8,-40;8,-44
+look:west:0
+use:札1を回す
+use:札1を回す
+use:札1を回す
+use:札2を回す
+use:札3を回す
+use:札3を回す
+use:札4を回す
+use:札4を回す
+wait:2500
+save:tools/play/state/pictures.json
