@@ -30,8 +30,8 @@ function stationTrainX({ phase, t }) {
 }
 
 function stationTrainClasses() {
-  const { THREE, EntityObject, ObjectView, detachParts, surfaceMesh } = Metaroom;
-  const { doors, z, base, floor, steps, height, near, lead, arrive, leave } = STATION_TRAIN;
+  const { THREE, EntityObject, Holdable, ObjectView, detachParts, surfaceMesh } = Metaroom;
+  const { x: stopX, doors, z, base, floor, steps, height, near, lead, arrive, leave } = STATION_TRAIN;
 
   class StationTrain extends EntityObject {
     static state = { phase: 'away', t: 0 };
@@ -64,6 +64,14 @@ function stationTrainClasses() {
     begin(phase) {
       this.state.phase = phase;
       this.state.t = 0;
+      if (phase === 'leaving') this.returnBelongings();
+    }
+
+    // 車内に置いたままの持ち物を、東の扉の前のホームへ移す（電車が去った後に、宙に残らないようにする）
+    returnBelongings() {
+      const left = this.world.components(Holdable).filter((part) => !part.state.heldBy).map((part) => part.object)
+        .filter(({ position }) => Math.abs(position.x - stopX) < 9.4 && Math.abs(position.z - z) < 1.8);
+      left.forEach((object, k) => { object.position = { x: stopX + doors[1] - 0.8 + k * 0.4, y: 0, z: -34.4 }; });
     }
   }
 

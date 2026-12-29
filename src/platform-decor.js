@@ -74,7 +74,7 @@ function stationBuildPlatformDecor(context) {
 
   // 線路の向こうの壁。下は汚れた腰壁、中央に大きな駅名標、両脇に広告
   for (const [x0, x1] of [[-side, 6.3], [9.7, side]]) {
-    flat([x1 - x0, 1.9, 0.04], [(x0 + x1) / 2, 0.25, north + 0.02], 'tile', 0xb9b6aa);
+    flat([x1 - x0, 2.3, 0.04], [(x0 + x1) / 2, 0.05, north + 0.02], 'tile', 0xb9b6aa);
     flat([x1 - x0, 0.1, 0.06], [(x0 + x1) / 2, 1.25, north + 0.03], 'tile', green);
   }
   stationNameBoard(context, [0, 2.5, north], 0, 1.35);

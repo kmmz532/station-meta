@@ -11,7 +11,7 @@ const STATION_EXIT = Object.freeze({
   door: [8, 0, -45.1],                           // 扉の床の中央（通路をふさぐ壁の開口）
   board: { x: 9.4, y: 1.45, z: -44.2, w: 1.3, h: 0.85 } // 東の壁の、駅長の言葉の板
 });
-const STATION_EXIT_WORDS = ['私の一日は、', '灯りをともし、進路を開き、', '旋律を鳴らし、忘れ物を預かって', '終わる。　　駅長'];
+const STATION_EXIT_WORDS = ['私の一日を、判子の絵で並べよ', '１　灯りをともし', '２　進路を開き', '３　旋律を鳴らし', '４　忘れ物を預かる　　駅長'];
 
 // 札の絵柄（判子と同じ赤い絵柄を、クリーム色の地に描く）
 function stationExitPaint(tex, value) {
@@ -104,6 +104,9 @@ function stationExitClasses() {
         stationExitPaint(tex[0], value);
         stationExitPaint(tex[1], (value + 1) % STATION_EXIT.kinds.length); // 裏には次の絵を描いておく
         this.button(faces[0], `flip${k}`, null, { label: `札${k + 1}を回す`, sound: 'audio/switch' });
+        // 札の番号。駅長の言葉の番号と対応する
+        const number = new Metaroom.TextObject(String(k + 1), { position: [wallX + 0.012, cardY - 0.31, z], rotationY: Math.PI / 2, width: 0.11, height: 0.11, fontSize: 760, color: '#2a1d12', background: '#efe6cf' });
+        this.add(number.mesh);
         this.cards.push({ group, tex, value, angle: 0, target: 0, flipping: false });
       });
       // 駅長の言葉の板（東の壁、-X を向く）
@@ -113,8 +116,8 @@ function stationExitClasses() {
         g.fillStyle = '#2a1d12';
         // 一番長い行が板の幅に収まるように、字の大きさを決める
         const longest = Math.max(...STATION_EXIT_WORDS.map((line) => [...line].length));
-        g.font = `${Math.round(Math.min(H * 0.12, (W * 0.86) / longest))}px sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
-        STATION_EXIT_WORDS.forEach((line, i) => g.fillText(line, W * 0.07, H * (0.16 + i * 0.23)));
+        g.font = `${Math.round(Math.min(H * 0.115, (W * 0.86) / longest))}px sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+        STATION_EXIT_WORDS.forEach((line, i) => g.fillText(line, W * 0.07, H * (0.14 + i * 0.18)));
       }, 1024, board.w, board.h);
       const wordsFace = new THREE.Mesh(new THREE.PlaneGeometry(board.w, board.h), new THREE.MeshStandardMaterial({ map: words, emissiveMap: words, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.7 }));
       wordsFace.rotation.y = -Math.PI / 2;

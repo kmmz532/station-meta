@@ -80,6 +80,8 @@ function stationBuildTunnel(context) {
     o.addBox({ size: [w, 0.2, z1 - z0], position: [cx, height + 0.1, (z0 + z1) / 2], surface: 'concrete', color: 0x4c4b48 });
   });
   stationPlatformStairs(o, 'up');
+  // 階段の両脇。通路の壁は床の高さから始まるため、線路の床までを埋める
+  for (const x of [6.4, 9.6]) o.addBox({ size: [0.2, 1.2, 2.88], position: [x, -0.6, -42.04], surface: 'concrete', color: 0x6a6862 });
 
   // 壁。各矩形の4辺を0.5 mごとに調べ、外側が別の矩形の内側ではなく、開口でもない所だけ作る。連続する区間は1枚にまとめる
   const WALL = 0.2, step = 0.5;
@@ -96,11 +98,11 @@ function stationBuildTunnel(context) {
         if (!run) return;
         const len = run.end - run.start;
         const mid = (run.start + run.end) / 2;
-        // 角で壁が重ならないよう、横の壁は両端を0.1 m短くする。縦の壁は長さのままにする
+        // 壁は線の端から端まで作る。角では、端の面が相手の壁の中に入る。上の面が重ならないよう、片方を天井の中へ 2 cm 入れる
         if (side.axis === 'z') {
-          o.addBox({ size: [len - WALL, height, WALL], position: [mid, height / 2, side.line], surface: 'concrete', color: 0x6a6862 });
+          o.addBox({ size: [len, height, WALL], position: [mid, height / 2, side.line], surface: 'concrete', color: 0x6a6862 });
         } else {
-          o.addBox({ size: [WALL, height, len], position: [side.line, height / 2, mid], surface: 'concrete', color: 0x6a6862 });
+          o.addBox({ size: [WALL, height + 0.02, len], position: [side.line, height / 2 + 0.01, mid], surface: 'concrete', color: 0x6a6862 });
         }
         run = null;
       };

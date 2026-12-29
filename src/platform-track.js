@@ -36,6 +36,10 @@ function stationBuildPlatformTrack(context) {
     [mouthZ0 - 0.1, mouthZ1 + 0.1].forEach((z) => {
       o.addBox({ size: [len, wallH, 0.2], position: [cx, bed + wallH / 2, z], surface: 'concrete', color: 0x8d8b84 });
     });
+    // 道床と南の側壁の間。ホームの床がなくなる口の外で、道床を側壁まで広げる
+    o.addBox({ size: [endX - mouthX, 1.2, mouthZ1 - edge], position: [side * (mouthX + endX) / 2, bed - 0.6, (edge + mouthZ1) / 2], surface: 'gravel', color: 0x6f6c66 });
+    // 口の北の縁の下。ホームの壁は床の高さから始まるため、道床までを埋める
+    o.addBox({ size: [wallT, -bed, 0.4], position: [side * (mouthX + 0.1), bed / 2, mouthZ0 - 0.2], surface: 'concrete', color: 0x8d8b84 });
     // 天井。側壁の内側に収める
     o.addBox({ size: [len, 0.2, zIn], position: [cx, mouthTop + 0.1, trackZ], surface: 'ceiling', color: 0x77756f });
     // 奥の黒い壁。背景が透けないよう、通路を閉じる
