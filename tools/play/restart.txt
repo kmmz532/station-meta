@@ -1,0 +1,19 @@
+go:-3.9,-2.3
+use:受話器を取る
+who:2
+expect:app.entities.get('station.record').state.calls === 1
+expect:app.entities.get('station.record').state.people === 2
+go:-2.6,-1.5
+eval:localStorage.getItem('station-meta:1')?.length ?? 0
+who:1
+go:1.5,2.6
+use:最初からやり直す
+wait:7000
+expect:app.entities.get('restart.waiting').state.until === 0
+use:最初からやり直す
+use:最初からやり直す
+expect:app.entities.get('station.record').state.round === 1
+expect:Math.hypot(player.group.position.x, player.group.position.z) < 0.6
+who:2
+expect:app.entities.get('station.record').state.round === 1 && app.entities.get('station.record').state.calls === 0
+expect:Math.hypot(player.group.position.x, player.group.position.z) < 0.6

@@ -207,3 +207,6 @@ go:8,-44;8,-46.6
 go:3,-46.6;3,-52.6;-9.5,-52.6
 go:-24,-52.6
 expect:player.group.position.y > 5
+expect:app.entities.get('station.record').state.seconds > 60
+go:-26.4,-52.6
+use:駅長の手紙
