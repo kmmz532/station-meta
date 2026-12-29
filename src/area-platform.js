@@ -75,9 +75,9 @@ function stationBuildTunnel(context) {
     const w = x1 - x0, cx = (x0 + x1) / 2;
     // 非常口の入口（P0）は、線路からの階段（z -40.6〜-41.6）の先で床を止める
     const fz1 = (x0 === 6.5 && z0 === -45.1) ? -43.4 : z1;
-    o.addBox({ size: [w, 0.2, fz1 - z0], position: [cx, -0.1, (z0 + fz1) / 2], surface: 'concrete', color: 0x8d8b84 });
-    // 天井は壁の内側に収め、壁の上端と面が重ならないようにする
-    o.addBox({ size: [w - 0.2, 0.2, (z1 - z0) - 0.2], position: [cx, height + 0.1, (z0 + z1) / 2], surface: 'ceiling', color: 0xb8b5ac });
+    o.addBox({ size: [w, 0.2, fz1 - z0], position: [cx, -0.1, (z0 + fz1) / 2], surface: 'concrete', color: 0x5f5d58 });
+    // 隣の矩形の天井とすき間なくつなぐ
+    o.addBox({ size: [w, 0.2, z1 - z0], position: [cx, height + 0.1, (z0 + z1) / 2], surface: 'concrete', color: 0x4c4b48 });
   });
   stationPlatformStairs(o, 'up');
 
@@ -98,9 +98,9 @@ function stationBuildTunnel(context) {
         const mid = (run.start + run.end) / 2;
         // 角で壁が重ならないよう、横の壁は両端を0.1 m短くする。縦の壁は長さのままにする
         if (side.axis === 'z') {
-          o.addBox({ size: [len - WALL, height, WALL], position: [mid, height / 2, side.line], surface: 'plaster', color: 0xe2ded2 });
+          o.addBox({ size: [len - WALL, height, WALL], position: [mid, height / 2, side.line], surface: 'concrete', color: 0x6a6862 });
         } else {
-          o.addBox({ size: [WALL, height, len], position: [side.line, height / 2, mid], surface: 'plaster', color: 0xe2ded2 });
+          o.addBox({ size: [WALL, height, len], position: [side.line, height / 2, mid], surface: 'concrete', color: 0x6a6862 });
         }
         run = null;
       };
@@ -122,13 +122,24 @@ function stationBuildTunnel(context) {
     });
   });
 
-  // 通路の照明（行き先が分かる程度の明るさ）
+  // 入口だけに、弱い明かりを置く。奥は合図灯の明かりで進む
   stationLamp(context, [8, tunnelHeight, -43.6], { size: [0.5, 0.08, 0.3], color: 0xffe2a8, intensity: 0.8, distance: 7 });
-  stationLamp(context, [-3, tunnelHeight, -51.6], { size: [0.5, 0.08, 0.3], color: 0xffe2a8, intensity: 0.8, distance: 7 });
-  // 階段（地下通路の終わりから地上へ。12 cm刻みの段を積む）
-  const steps = 25, run = 0.28, rise = 0.12;
-  for (let k = 1; k <= steps; k += 1) {
-    const top = rise * k, xEnd = -10 - run * (k - 1), xStart = xEnd - run;
-    o.addBox({ size: [run, top, 3], position: [(xStart + xEnd) / 2, top / 2, -52.6], surface: 'concrete', color: 0x9a9891 });
+
+  // 地上への階段（x -10 から西へ上る）。両側の壁は地面の下まで、手前の天井は地面の板が兼ねる
+  const { stairs, rise, run, top, x: stairX, z: stairZ } = STATION_SURFACE;
+  for (let k = 1; k <= stairs; k += 1) {
+    o.addBox({ size: [run, rise * k, 3], position: [stairX - run * (k - 0.5), (rise * k) / 2, stairZ], surface: 'concrete', color: 0x8b8982 });
   }
+  const length = stairs * run;
+  for (const side of [-1, 1]) {
+    o.addBox({ size: [length - 0.02, top - 0.2, 0.2], position: [stairX - length / 2, (top - 0.2) / 2, stairZ + side * 1.5], surface: 'tile', color: 0xcfcabb });
+    const slope = Math.atan2(rise, run);
+    const { THREE } = Metaroom;
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, Math.hypot(length, top) - 0.4, 16), new THREE.MeshStandardMaterial({ color: 0xc6cacd, metalness: 0.7, roughness: 0.3 }));
+    rail.rotation.z = Math.PI / 2 - slope;
+    rail.position.set(stairX - length / 2, top / 2 + 0.9, stairZ + side * 1.32);
+    context.render.scene.add(rail);
+    for (let k = 3; k < stairs; k += 8) o.addBox({ size: [0.03, 0.03, 0.12], position: [stairX - run * (k - 0.5), rise * (k - 0.5) + 0.9, stairZ + side * 1.36], surface: 'steel', color: 0xb9bdb8, collider: false });
+  }
+  o.addBox({ size: [0.2, top - 0.2 - height, 2.8], position: [stairX - 0.11, (top - 0.2 + height) / 2, stairZ], surface: 'tile', color: 0xcfcabb });
 }

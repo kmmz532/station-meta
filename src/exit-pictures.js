@@ -17,9 +17,13 @@ const STATION_EXIT_WORDS = ['私の一日は、', '灯りをともし、進路�
 function stationExitPaint(tex, value) {
   const g = tex.image.getContext('2d');
   const W = tex.image.width, H = tex.image.height;
-  g.fillStyle = '#f2ead8';
+  g.fillStyle = '#6b4526'; // 木の縁
   g.fillRect(0, 0, W, H);
-  stationDrawStamp(g, STATION_EXIT.kinds[value], W / 2, H / 2, W * 0.36);
+  g.fillStyle = '#c49a52'; // 真鍮の細い線
+  g.fillRect(W * 0.055, H * 0.055, W * 0.89, H * 0.89);
+  g.fillStyle = '#efe4c8';
+  g.fillRect(W * 0.075, H * 0.075, W * 0.85, H * 0.85);
+  stationDrawStamp(g, STATION_EXIT.kinds[value], W / 2, H / 2, W * 0.33);
   tex.needsUpdate = true;
 }
 
@@ -74,17 +78,25 @@ function stationExitClasses() {
       const { wallX, cardY, zs, board } = STATION_EXIT;
       // 受け枠（壁に付ける）。解けると緑に光る
       this.glowMat = new THREE.MeshStandardMaterial({ color: 0x8b9188, metalness: 0.5, roughness: 0.4, emissive: 0x3ddc84, emissiveIntensity: 0 });
-      box(this, 0.05, 0.42, 1.55, this.glowMat, wallX + 0.025, cardY, (zs[0] + zs[3]) / 2);
+      const middle = (zs[0] + zs[3]) / 2;
+      box(this, 0.03, 0.44, 1.58, new THREE.MeshStandardMaterial({ color: 0x2b2f2c, metalness: 0.4, roughness: 0.6 }), wallX + 0.015, cardY, middle);
+      for (const side of [-1, 1]) {
+        box(this, 0.09, 0.03, 1.6, this.glowMat, wallX + 0.045, cardY + side * 0.215, middle);
+        box(this, 0.09, 0.4, 0.03, this.glowMat, wallX + 0.045, cardY, middle + side * 0.785);
+      }
+      const wood = new THREE.MeshStandardMaterial({ color: 0x6b4526, roughness: 0.7 });
       this.cards = [];
       zs.forEach((z, k) => {
         const group = new THREE.Group();
         group.position.set(wallX + 0.08, cardY, z);
         this.add(group);
+        box(group, 0.024, 0.3, 0.3, wood, 0, 0, 0);
+        box(this, 0.01, 0.402, 0.01, this.glowMat, wallX + 0.08, cardY, z); // 札を回す軸
         const tex = [0, 1].map(() => stationCanvasTexture(() => {}, 512, 0.3, 0.3));
         const faces = tex.map((t, side) => {
           const face = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.6 }));
           face.rotation.y = side === 0 ? Math.PI / 2 : -Math.PI / 2;
-          // 表と裏は同じ面に置き、手前からは表だけが見える（板の厚みで面が重ならないようにする）
+          face.position.x = side === 0 ? 0.016 : -0.016;
           group.add(face);
           return face;
         });
@@ -95,7 +107,7 @@ function stationExitClasses() {
         this.cards.push({ group, tex, value, angle: 0, target: 0, flipping: false });
       });
       // 駅長の言葉の板（東の壁、-X を向く）
-      box(this, 0.04, board.h, board.w, new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.7 }), board.x - 0.02, board.y, board.z);
+      box(this, 0.04, board.h + 0.1, board.w + 0.1, new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.7 }), board.x - 0.02, board.y, board.z);
       const words = stationCanvasTexture((g, W, H) => {
         g.fillStyle = '#efe6cf'; g.fillRect(0, 0, W, H);
         g.fillStyle = '#2a1d12';

@@ -201,3 +201,9 @@ use:札4を回す
 use:札4を回す
 wait:2500
 save:tools/play/state/pictures.json
+# 謎12。緑の光で浮かぶ矢印に従う（左・右・左）。階段を上がって駅前へ
+expect:app.entities.get('exit.door').state.open === true
+go:8,-44;8,-46.6
+go:3,-46.6;3,-52.6;-9.5,-52.6
+go:-24,-52.6
+expect:player.group.position.y > 5

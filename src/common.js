@@ -12,6 +12,9 @@ const STATION_SIZE = Object.freeze({
   doorHeight: 2.4
 });
 
+// 地上への階段と、地面の高さ。地面は、ホームの天井（5.2）と線路のトンネル（4.8）より高くする
+const STATION_SURFACE = Object.freeze({ x: -10, z: -52.6, stairs: 44, rise: 0.12, run: 0.28, top: 5.28, west: -22.32 });
+
 // 照明器具。天井に付く発光する板と、その下の光源（光源は全体で16個まで）
 function stationLamp(context, [x, y, z], options = {}) {
   const { THREE } = Metaroom;
