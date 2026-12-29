@@ -184,6 +184,6 @@ function stationBuildExitPictures(context) {
   };
   const sign = stationCanvasTexture(draw, 512, 0.6, 0.2);
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.2), new THREE.MeshStandardMaterial({ map: sign, emissiveMap: sign, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.6 }));
-  panel.position.set(8, 2.4, -45.005); // 扉の上、踊り場側の壁の面の少し前（5 mm 以上離す）
+  panel.position.set(8, 2.4, -44.99); // 扉の上、踊り場側の壁の面の少し前（5 mm 以上離す）
   context.render.scene.add(panel);
 }
