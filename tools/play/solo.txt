@@ -153,10 +153,10 @@ go:4,-37.6
 expect:player.group.position.y > 0.2
 save:tools/play/state/train.json
 go:12.1,-37.6
-press:train.destination/回す
-press:train.destination/決定
-press:train.destination/回す
-press:train.destination/決定
+press:train.destination/行先の取っ手
+press:train.destination/行先
+press:train.destination/行先の取っ手
+press:train.destination/行先
 expect:app.entities.get('train.destination').state.chosen === 2
 expect:app.entities.get('train.locker').state.open === true
 use:合図灯

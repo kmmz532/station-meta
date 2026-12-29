@@ -15,8 +15,7 @@ function trainStopped(world) {
 }
 
 function stationDestinationClasses() {
-  const { EntityObject, Holdable, DoorView, ObjectView } = Metaroom;
-  const { THREE } = Metaroom;
+  const { THREE, EntityObject, Holdable, ObjectView, surfaceMesh } = Metaroom;
 
   class TrainDestination extends EntityObject {
     static state = { pointed: 0, chosen: null, message: '' };
@@ -48,26 +47,22 @@ function stationDestinationClasses() {
     }
   }
 
-  // 物入れの戸。行先が決まると、自分で開く（操作はしない）。戸は当たり判定を持たず、台の当たり判定が前を塞ぐ
+  // 物入れの戸。行先が決まると、自分で開く（操作はしない）
   class TrainLocker extends EntityObject {
     static state = { open: false };
-    constructor() {
-      super();
-      Object.assign(this, { width: 1.6, height: 0.7, thickness: 0.1 }); // DoorView が寸法を読む
-    }
 
     awake() {
       return !this.state.open;
     }
 
     tick() {
-      if (!this.state.open && this.world.object("train.destination")?.state.chosen === STATION_DEST.correct) this.state.open = true;
+      if (this.world.object('train.destination')?.state.chosen === STATION_DEST.correct) this.state.open = true;
     }
   }
 
   // 合図灯。持っている間だけ色を変えられる
   class TrainLantern extends EntityObject {
-    components = { holdable: new Holdable() };
+    components = { holdable: new Holdable({ offset: { up: -0.07 } }) }; // 下の握りを持つ。灯は手の上に出る
     static state = { color: 0 };
     static actions = {
       recolor: { label: '色を変える', when: (lantern, player) => lantern.component(Holdable)?.state.heldBy === player.id }
@@ -79,7 +74,7 @@ function stationDestinationClasses() {
     }
   }
 
-  const matte = (color, roughness = 0.6) => new THREE.MeshStandardMaterial({ color, roughness });
+  const matte = (color, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const add = (parent, geometry, material, x, y, z) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
@@ -87,96 +82,110 @@ function stationDestinationClasses() {
     return mesh;
   };
   const box = (parent, w, h, d, material, x, y, z) => add(parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
+  // 文字の板。lines は [文, 高さの割合] の並び
+  const plate = (parent, [w, h], [x, y, z], pixels, draw) => {
+    const map = stationCanvasTexture(draw, pixels, w, h);
+    return add(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.7 }), x, y, z);
+  };
 
-  // 台。原点は台の中央の床。台の上は y 0.92、x は -0.25〜0.25（東の壁へ）、z は -1〜1（南北）
+  // 運転台の形の操作台。向きは、+Z が立つ人の側、+X が立つ人から見て右。原点は台の中央の床
+  // 下は左右の袖と物入れ、上は手前へ傾けた操作盤（左から、書き置き・取っ手・表示板と決定）
   class DestinationView extends ObjectView {
     constructor(dest) {
       super(dest);
-      const body = matte(0x3f4650, 0.5);
-      const top = matte(0x8a8f96, 0.4);
-      // 物入れ（前の面は x -0.18。物入れの戸が付く）
-      box(this, 0.43, 0.88, 0.03, body, 0.035, 0.44, -0.985);
-      box(this, 0.43, 0.88, 0.03, body, 0.035, 0.44, 0.985);
-      box(this, 0.03, 0.88, 1.94, body, 0.235, 0.44, 0);
-      box(this, 0.38, 0.02, 1.94, body, 0.06, 0.01, 0);
-      box(this, 0.04, 0.18, 1.94, body, -0.18, 0.79, 0);
-      // 天板
-      box(this, 0.5, 0.04, 2.0, top, 0, 0.9, 0);
-      // 取っ手。台の座（円柱）と、回す棒（台座の上で、向きを変える）
-      this.base = add(this, new THREE.CylinderGeometry(0.05, 0.05, 0.03, 28), matte(0x2b2f35, 0.4), 0, 0.935, -0.35);
-      this.arm = new THREE.Group();
-      this.arm.position.set(0, 0.95, -0.35);
-      box(this.arm, 0.03, 0.03, 0.2, matte(0xc0392b, 0.35), 0, 0.015, 0.1);
-      this.add(this.arm);
-      // 取っ手の周りの札（M01〜M04）。取っ手の向きの先に来る
-      const pos = (k) => [Math.sin((k * Math.PI) / 2) * 0.2, -0.35 + Math.cos((k * Math.PI) / 2) * 0.2];
-      [0, 1, 2, 3].forEach((k) => {
-        const [px, pz] = pos(k);
-        const tex = stationCanvasTexture((g, W, H) => {
-          g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, W, H);
-          g.fillStyle = '#1d1d1f'; g.font = `bold ${Math.round(H * 0.6)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.fillText(`M0${k + 1}`, W / 2, H / 2);
-        }, 256, 0.12, 0.07);
-        const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
-        plate.rotation.x = -Math.PI / 2;
-        plate.position.set(px, 0.9201, pz);
-        this.add(plate);
-      });
-      // 決定のボタン（手前の側）
-      this.decideButton = add(this, new THREE.CylinderGeometry(0.035, 0.035, 0.02, 24), matte(0xb83232, 0.4), -0.12, 0.93, 0.5);
-      // 書き置き（左＝北の側に、立てて置く）。字は大きく、立ったまま読める大きさ
-      const noteTex = stationCanvasTexture((g, W, H) => {
+      const steel = { color: 0x55625c };
+      const shell = (w, h, d, x, y, z) => {
+        const mesh = surfaceMesh(new THREE.BoxGeometry(w, h, d), 'steel', steel);
+        mesh.position.set(x, y, z);
+        this.add(mesh);
+      };
+      for (const side of [-1, 1]) shell(0.5, 0.78, 0.42, side * 0.7, 0.39, -0.02);
+      shell(0.9, 0.1, 0.4, 0, 0.05, -0.03);
+      shell(0.9, 0.68, 0.03, 0, 0.44, -0.215);
+      // 操作盤の胴。横から見た形を、台の幅だけ押し出す
+      const side = new THREE.Shape([[-0.23, 0.78], [0.24, 0.78], [0.24, 0.86], [-0.02, 1.5], [-0.23, 1.5]].map(([z, y]) => new THREE.Vector2(-z, y)));
+      const hood = add(this, new THREE.ExtrudeGeometry(side, { depth: 1.9, bevelEnabled: false }), matte(0x4a5650, 0.5, 0.3), -0.95, 0, 0);
+      hood.rotation.y = Math.PI / 2;
+      // 盤の面。ここから先は、面の上の位置（x・y）と、面からの高さ（z）で置く
+      const face = new THREE.Group();
+      face.position.set(0, 1.18, 0.11);
+      face.rotation.x = -Math.atan2(0.26, 0.64);
+      this.add(face);
+      box(face, 1.8, 0.6, 0.012, matte(0x22282a, 0.45, 0.2), 0, 0, 0.004);
+      const trim = matte(0xb9bdb8, 0.3, 0.7);
+      for (const y of [-0.305, 0.305]) box(face, 1.84, 0.014, 0.024, trim, 0, y, 0.006);
+      for (const x of [-0.913, 0.913]) box(face, 0.014, 0.624, 0.024, trim, x, 0, 0.006);
+
+      // 書き置き
+      plate(face, [0.56, 0.46], [-0.58, 0, 0.013], 1024, (g, W, H) => {
         g.fillStyle = '#f7f3e6'; g.fillRect(0, 0, W, H);
-        g.fillStyle = '#1d1d1f'; g.font = `${Math.round(H * 0.075)}px sans-serif`; g.textBaseline = 'top';
-        STATION_DEST.note.forEach((line, i) => g.fillText(line, W * 0.08, H * 0.1 + i * H * 0.15));
-      }, 1024, 0.4, 0.3);
-      const note = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshStandardMaterial({ map: noteTex, roughness: 0.8 }));
-      note.rotation.y = -Math.PI / 2;
-      note.position.set(0, 1.07, -0.8);
-      this.add(note);
-      // 表示板（小さく、決定のすぐ奥）。文は state.message から描く
-      this.boardTex = stationCanvasTexture(() => {}, 512, 0.22, 0.1);
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.1), new THREE.MeshStandardMaterial({ map: this.boardTex, emissiveMap: this.boardTex, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.7 }));
-      board.rotation.y = -Math.PI / 2;
-      board.position.set(0.1, 0.97, 0.5);
-      this.add(board);
-      this.board = board;
+        g.fillStyle = '#1d1d1f'; g.textBaseline = 'middle';
+        g.font = `${Math.round(W * 0.06)}px "Yu Mincho", serif`;
+        STATION_DEST.note.forEach((line, i) => g.fillText(line, W * 0.05, H * (0.15 + i * 0.175)));
+      });
+      for (const x of [-0.82, -0.34]) add(face, new THREE.SphereGeometry(0.011, 16, 10), matte(0xb5342a, 0.35), x, 0.205, 0.016);
+
+      // 取っ手と、向きの先の番号（上から右回りに M01〜M04）
+      add(face, new THREE.CylinderGeometry(0.15, 0.155, 0.018, 48), trim, 0, 0, 0.018).rotation.x = Math.PI / 2;
+      this.dial = new THREE.Group();
+      this.dial.position.set(0, 0, 0.027);
+      add(this.dial, new THREE.CylinderGeometry(0.105, 0.115, 0.03, 48), matte(0x15181a, 0.4), 0, 0, 0.015).rotation.x = Math.PI / 2;
+      box(this.dial, 0.045, 0.19, 0.045, matte(0x8f2b22, 0.35), 0, 0, 0.05);
+      box(this.dial, 0.012, 0.075, 0.004, matte(0xf4f1e8), 0, 0.055, 0.0745); // 向きの印
+      face.add(this.dial);
+      [[0, 0.22], [0.225, 0], [0, -0.22], [-0.225, 0]].forEach(([x, y], k) => plate(face, [0.13, 0.07], [x, y, 0.013], 256, (g, W, H) => {
+        g.fillStyle = '#1d4e79'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#ffffff'; g.font = `bold ${Math.round(H * 0.68)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(`M0${k + 1}`, W / 2, H * 0.54);
+      }));
+
+      // 表示板と、決定のボタン
+      box(face, 0.54, 0.24, 0.02, matte(0x101312, 0.4), 0.6, 0.14, 0.012);
+      this.board = plate(face, [0.5, 0.2], [0.6, 0.14, 0.0235], 768, () => {});
+      add(face, new THREE.CylinderGeometry(0.075, 0.08, 0.016, 40), trim, 0.6, -0.12, 0.016).rotation.x = Math.PI / 2;
+      this.key = new THREE.Group();
+      this.key.position.set(0.6, -0.12, 0.024);
+      add(this.key, new THREE.CylinderGeometry(0.055, 0.058, 0.03, 40), matte(0xc0392b, 0.35), 0, 0, 0.012).rotation.x = Math.PI / 2;
+      face.add(this.key);
+      plate(face, [0.14, 0.055], [0.6, -0.245, 0.013], 256, (g, W, H) => {
+        g.fillStyle = '#e9e4d6'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#1d1d1f'; g.font = `bold ${Math.round(H * 0.72)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('決定', W / 2, H * 0.55);
+      });
+
       this.pointed = dest.state.pointed;
-      this.target = this.angle = dest.state.pointed * (Math.PI / 2);
-      this.message = null;
-      this.button(this.base, 'turn', null, { label: '回す', sound: 'audio/switch' });
-      this.button(this.decideButton, 'decide', null, { label: '決定', sound: 'audio/switch' });
-      this.paintBoard('');
+      this.target = this.angle = dest.state.pointed;
+      this.button(this.dial, 'turn', null, { label: '行先の取っ手', sound: 'audio/switch' });
+      this.button(this.key, 'decide', null, { label: '行先' });
     }
 
     paintBoard(text) {
-      const tex = this.boardTex;
-      const g = tex.image.getContext('2d');
-      const W = tex.image.width, H = tex.image.height;
-      g.fillStyle = '#17241c'; g.fillRect(0, 0, W, H);
-      if (text) {
-        g.fillStyle = '#ffb347'; g.font = `${Math.round(H * 0.2)}px sans-serif`; g.textBaseline = 'middle';
-        text.split('\n').forEach((line, i) => g.fillText(line, W * 0.06, H * (0.35 + i * 0.3)));
-      }
-      tex.needsUpdate = true;
+      const { map } = this.board.material;
+      const { width: W, height: H } = map.image;
+      const g = map.image.getContext('2d');
+      g.fillStyle = '#10201a'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#ffb347'; g.font = `bold ${Math.round(H * 0.17)}px sans-serif`; g.textBaseline = 'middle';
+      const lines = text.split('\n');
+      lines.forEach((line, i) => g.fillText(line, W * 0.05, H * (0.5 + (i - (lines.length - 1) / 2) * 0.27)));
+      map.needsUpdate = true;
     }
 
     update(dt = 0) {
-      const dest = this.object;
-      this.visible = trainStopped(dest.world);
-      const { pointed, message } = dest.state;
-      // 取っ手は、1段ごとに90度ずつ、なめらかに回る（3から0へは続けて回す）
+      const { world, state: { pointed, message, chosen } } = this.object;
+      this.visible = trainStopped(world);
+      // 取っ手は1回に90度ずつ回る（M04 から M01 へは、続けて回す）
       if (pointed !== this.pointed) {
-        this.target += (((pointed - this.pointed) % 4) + 4) % 4 * (Math.PI / 2);
+        this.target += (pointed - this.pointed + 4) % 4;
         this.pointed = pointed;
       }
       this.angle += (this.target - this.angle) * Math.min(1, dt * 10);
       if (Math.abs(this.target - this.angle) < 1e-3) this.angle = this.target;
-      this.arm.rotation.y = this.angle;
-      if (message !== this.message) {
-        this.message = message;
-        this.paintBoard(message);
-      }
+      this.dial.rotation.z = -this.angle * Math.PI / 2;
+      const text = chosen !== null ? '行先  岬公園\n下の物入れを開けました。' : message || '行先を合わせて\n決定を押してください。';
+      if (text === this.text) return;
+      if (this.text !== undefined && chosen !== null) this.playSound('audio/complete');
+      this.text = text;
+      this.paintBoard(text);
     }
 
     animating() {
@@ -184,43 +193,64 @@ function stationDestinationClasses() {
     }
   }
 
-  // 物入れの戸の見た目。電車が止まっている間だけ見える
-  class LockerView extends DoorView {
+  // 物入れの両開きの戸
+  class LockerView extends ObjectView {
+    constructor(locker) {
+      super(locker);
+      this.open = Number(locker.state.open);
+      this.leaves = [-1, 1].map((side) => {
+        const leaf = new THREE.Group();
+        leaf.position.set(side * 0.445, 0.44, 0.185);
+        const board = surfaceMesh(new THREE.BoxGeometry(0.44, 0.66, 0.022), 'steel', { color: 0x6d7a73 });
+        board.position.x = -side * 0.222;
+        leaf.add(board);
+        box(leaf, 0.016, 0.12, 0.022, matte(0xc6cacd, 0.3, 0.7), -side * 0.39, 0, 0.022);
+        this.add(leaf);
+        return { leaf, side };
+      });
+    }
+
     update(dt = 0) {
       this.visible = trainStopped(this.object.world);
-      super.update(dt);
+      if (this.object.state.open) this.open = Math.min(1, this.open + dt / 0.9);
+      const turn = this.open * this.open * (3 - 2 * this.open);
+      for (const { leaf, side } of this.leaves) leaf.rotation.y = side * turn * 1.9;
+    }
+
+    animating() {
+      return this.object.state.open && this.open < 1;
     }
   }
 
-  // 合図灯。ガラスと光は、state.color の色になる。持っている間か、物入れを開けて停車している間だけ見える
+  // 合図灯。ガラスと光は、state.color の色になる。物入れが開いてから見える
   class LanternView extends ObjectView {
     constructor(lantern) {
       super(lantern);
-      const metal = matte(0x9aa0a6, 0.3);
-      box(this, 0.1, 0.02, 0.1, metal, 0, 0.01, 0);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(this, 0.012, 0.2, 0.012, metal, sx * 0.044, 0.12, sz * 0.044);
-      this.glass = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.2, transparent: true, opacity: 0.55, roughness: 0.1 });
-      box(this, 0.064, 0.2, 0.004, this.glass, 0, 0.12, 0.044);
-      box(this, 0.064, 0.2, 0.004, this.glass, 0, 0.12, -0.044);
-      box(this, 0.004, 0.2, 0.064, this.glass, 0.044, 0.12, 0);
-      box(this, 0.004, 0.2, 0.064, this.glass, -0.044, 0.12, 0);
-      box(this, 0.1, 0.02, 0.1, metal, 0, 0.23, 0);
-      add(this, new THREE.TorusGeometry(0.03, 0.005, 10, 24), metal, 0, 0.26, 0).rotation.x = Math.PI / 2;
-      this.light = new THREE.PointLight(0xffffff, 3, 5, 2);
-      this.light.position.set(0, 0.12, 0);
+      const metal = matte(0x2f3a36, 0.4, 0.6);
+      const brass = matte(0xb8924a, 0.3, 0.8);
+      const ring = (r0, r1, h, y, material) => add(this, new THREE.CylinderGeometry(r0, r1, h, 32), material, 0, y, 0);
+      // 下から、足・握り・受け皿・灯室・笠
+      ring(0.03, 0.036, 0.014, 0.007, metal);
+      ring(0.015, 0.018, 0.112, 0.07, matte(0x3a2417, 0.6));
+      ring(0.034, 0.018, 0.018, 0.135, brass);
+      this.glass = new THREE.MeshStandardMaterial({ emissiveIntensity: 1.1, transparent: true, opacity: 0.85, roughness: 0.15 });
+      ring(0.028, 0.028, 0.08, 0.184, this.glass);
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + k * Math.PI / 2;
+        add(this, new THREE.CylinderGeometry(0.0025, 0.0025, 0.082, 8), metal, Math.cos(a) * 0.032, 0.184, Math.sin(a) * 0.032);
+      }
+      ring(0.034, 0.034, 0.006, 0.227, brass);
+      ring(0.013, 0.04, 0.028, 0.244, metal);
+      ring(0.01, 0.01, 0.012, 0.264, brass);
+      this.light = new THREE.PointLight(0xffffff, 1.2, 5, 2);
+      this.light.position.set(0, 0.184, 0);
       this.add(this.light);
     }
 
     update() {
-      const lantern = this.object;
-      const world = lantern.world;
-      const held = Boolean(lantern.component(Holdable)?.state.heldBy);
-      const locker = world?.object('train.locker');
-      this.visible = held || Boolean(locker?.state.open && trainStopped(world));
-      const color = STATION_DEST.colors[lantern.state.color];
-      this.glass.color.setHex(color);
-      this.glass.emissive.setHex(color);
-      this.light.color.setHex(color);
+      const { world, state } = this.object;
+      this.visible = Boolean(world?.object('train.locker')?.state.open);
+      for (const color of [this.glass.color, this.glass.emissive, this.light.color]) color.setHex(STATION_DEST.colors[state.color]);
     }
   }
 
@@ -228,38 +258,41 @@ function stationDestinationClasses() {
 }
 
 function stationBuildTrainDestination(context) {
-  const { colliderFromObject } = Metaroom;
-  const { THREE } = Metaroom;
+  const { THREE, colliderFromObject } = Metaroom;
   const { TrainDestination, TrainLocker, TrainLantern, DestinationView, LockerView, LanternView } = stationDestinationClasses();
-  const at = STATION_DEST.at;
+  const [x, , z] = STATION_DEST.at;
+  const yaw = -Math.PI / 2; // 立つ人は台の西側
 
   const dest = new TrainDestination();
+  const desk = new DestinationView(dest);
   context.entities.place('train.destination', dest, {
-    position: at,
-    view: new DestinationView(dest),
+    position: STATION_DEST.at, yaw,
+    view: desk,
     label: '操作台',
     prompts: () => trainStopped(dest.world) && dest.state.chosen === null // 決まった後は、操作を出さない
   });
   const locker = new TrainLocker();
-  context.entities.place('train.locker', locker, {
-    position: [at[0] - 0.18, 0, at[2]],
-    yaw: Math.PI / 2,
-    view: new LockerView(locker, { style: 'swing', surface: 'steel', color: 0x4a525b, wall: 0.08 }),
-    label: '物入れ',
-    prompts: false
-  });
+  const doors = new LockerView(locker);
+  context.entities.place('train.locker', locker, { position: STATION_DEST.at, yaw, view: doors, label: '物入れ', prompts: false });
   const lantern = new TrainLantern();
-  context.entities.place('train.lantern', lantern, {
-    position: [at[0] - 0.05, 0.02, at[2]],
-    view: new LanternView(lantern),
-    label: '合図灯',
-    prompts: () => locker.state.open
+  context.entities.place('train.lantern', lantern, { position: [x - 0.05, 0.1, z], view: new LanternView(lantern), label: '合図灯', prompts: () => locker.state.open });
+
+  // 3人称のカメラが車体の外（台の裏）にある間は、人を隠さないよう台を消す
+  context.hooks.on('frame', (dt, camera) => {
+    const front = camera.position.x < x + 0.25;
+    for (const child of [...desk.children, ...doors.children]) child.visible = front;
   });
 
-  // 止まっている間の当たり判定（台の前・後・両端）。取っ手をふさがないよう、前は当たり判定を置かない（物入れの前は歩いて入れる）
-  const { x: ax, z: az } = { x: at[0], z: at[2] };
-  const piece = (x0, x1, y0, y1, z0, z1) => colliderFromObject(new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), new THREE.MeshBasicMaterial())
-    .translateX((x0 + x1) / 2 + 0).translateY((y0 + y1) / 2).translateZ(az + (z0 + z1) / 2), { top: false });
-  const desks = [piece(ax + 0.22, ax + 0.25, 0, 0.92, -1, 1), piece(ax - 0.25, ax + 0.25, 0, 0.92, -1, -0.97), piece(ax - 0.25, ax + 0.25, 0, 0.92, 0.97, 1)];
-  context.hooks.filter("player:colliders", (list) => (trainStopped(dest.world) ? [...list, ...desks] : list));
+  // 止まっている間だけ、台をすり抜けられなくする。物入れは、戸が開くと口が空く（塞いだままでは、中の合図灯に手が届かない）
+  const block = (w, h, y, along) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, h, w));
+    mesh.position.set(x + 0.03, y, z + along);
+    return colliderFromObject(mesh, { top: false });
+  };
+  const solid = [block(0.5, 0.78, 0.39, -0.7), block(0.5, 0.78, 0.39, 0.7), block(1.9, 0.72, 1.14, 0)];
+  const shut = block(0.9, 0.78, 0.39, 0);
+  context.hooks.filter('player:colliders', (list) => {
+    if (!trainStopped(dest.world)) return list;
+    return locker.state.open ? [...list, ...solid] : [...list, ...solid, shut];
+  });
 }

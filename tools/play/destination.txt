@@ -1,10 +1,10 @@
 # 最後の行先（謎9）。終電の車内で、間違い→断られる→正しい行先→合図灯を拾う→色を変える。
 load:tools/play/state/train.json
 go:12.1,-37.6
-press:train.destination/回す
-press:train.destination/決定
-press:train.destination/回す
-press:train.destination/決定
+press:train.destination/行先の取っ手
+press:train.destination/行先
+press:train.destination/行先の取っ手
+press:train.destination/行先
 expect:app.entities.get('train.destination').state.chosen === 2
 expect:app.entities.get('train.locker').state.open === true
 use:合図灯
