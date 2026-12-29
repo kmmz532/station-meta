@@ -162,3 +162,30 @@ expect:app.entities.get('train.locker').state.open === true
 use:合図灯
 eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
 save:tools/play/state/lantern.json
+go:12.1,-35.0
+go:12.1,-31.0
+go:-10.5,-31.0
+go:-10.5,-33.6
+use:合図を出す
+expect:app.entities.get('platform.signal').state.message.includes('白い丸')
+go:-11.5,-33.6
+eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
+use:合図を出す
+expect:app.entities.get('platform.signal').state.message.includes('発車の合図ではありません')
+eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
+use:合図を出す
+expect:app.entities.get('platform.signal').state.message.includes('発車の合図ではありません')
+eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
+use:合図を出す
+expect:app.entities.get('platform.signal').state.message.includes('待て')
+eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
+use:合図を出す
+expect:app.entities.get('platform.signal').state.given === true
+wait:6000
+expect:app.entities.get('platform.train').state.phase === 'gone'
+expect:app.entities.get('platform.gate.stairs').state.open === true
+go:8,-31.5
+go:8,-34.2
+go:8,-35.3
+go:8,-38
+save:tools/play/state/departed.json
