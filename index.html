@@ -14,7 +14,8 @@
 <script src="src/common.js?v=1"></script>
 <script src="src/area-platform.js?v=6"></script>
 <script src="src/train-lcd.js?v=1"></script>
-<script src="src/train.js?v=1"></script>
+<script src="src/train.js?v=2"></script>
+<script src="src/train-destination.js?v=7"></script>
 <script src="src/platform-track.js?v=3"></script>
 <script src="src/area-concourse.js?v=2"></script>
 <script src="src/area-gate.js?v=1"></script>
@@ -40,7 +41,10 @@
     assets: MetaroomAssets,
     plugins: [Metaroom.daylightPlugin({ now: () => new Date(2026, 11, 28, 5, 30) }), pluginStation()]
   });
-  const player = Metaroom.createPlayer(app, { spawn: [0, 0, 0] });
+  const player = Metaroom.createPlayer(app, {
+    spawn: [0, 0, 0],
+    avatar: { defaultModels: MetaroomDefaultAvatars.DEFAULT_AVATAR_MODELS.filter(({ id }) => id === 'pixel' || id === 'voxel') }
+  });
   app.start();
 </script>
 </body>

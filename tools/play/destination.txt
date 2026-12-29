@@ -1,0 +1,12 @@
+# 最後の行先（謎9）。終電の車内で、間違い→断られる→正しい行先→合図灯を拾う→色を変える。
+load:tools/play/state/train.json
+go:12.1,-37.6
+press:train.destination/回す
+press:train.destination/決定
+press:train.destination/回す
+press:train.destination/決定
+expect:app.entities.get('train.destination').state.chosen === 2
+expect:app.entities.get('train.locker').state.open === true
+use:合図灯
+eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
+save:tools/play/state/lantern.json
