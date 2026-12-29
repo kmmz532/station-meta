@@ -117,8 +117,8 @@ function stationSignalClasses() {
         return mesh;
       };
       // 台（床から立つ）と、脚（四隅）
-      frame([0.6, 0.95, 2.4], [12.9, 0.475, -14.6], 0x6b5b44, 'wood');
-      [[12.7, -15.7], [13.05, -15.7], [12.7, -13.5], [13.05, -13.5]].forEach(([x, z]) => frame([0.1, 0.06, 0.1], [x, 0.03, z], 0x2a2a2a));
+      frame([0.9, 0.95, 2.4], [12.75, 0.475, -14.6], 0x6b5b44, 'wood');
+      [[12.35, -15.7], [13.05, -15.7], [12.35, -13.5], [13.05, -13.5]].forEach(([x, z]) => frame([0.1, 0.06, 0.1], [x, 0.03, z], 0x2a2a2a));
       // 盤面（台の上に立つ）と、枠
       const panelMaterials = [0, 1, 2, 3, 4, 5].map((i) => (i === 1 ? new THREE.MeshStandardMaterial({ map: this.texture, emissiveMap: this.texture, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.5 })));
       this.panel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 2.4), panelMaterials);
@@ -126,23 +126,20 @@ function stationSignalClasses() {
       this.add(this.panel);
       frame([0.08, 0.04, 2.5], [12.52, 1.87, -14.6], 0x3a3f46);
       frame([0.08, 0.04, 2.5], [12.52, 0.97, -14.6], 0x3a3f46);
-      [-15.9, -13.3].forEach((z) => frame([0.08, 0.94, 0.04], [12.52, 1.42, z], 0x3a3f46));
+      [-15.81, -13.39].forEach((z) => frame([0.08, 0.94, 0.04], [12.52, 1.42, z], 0x3a3f46));
       // てこ（軸・握り）。下は手前に倒れ、上は起きる
       STATION_SIGNAL_LEVERS.forEach((lever) => {
         const pivot = new THREE.Group();
-        pivot.position.set(12.5, 1.1, lever.z);
-        const rod = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.035), new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.7, roughness: 0.3 }));
-        rod.position.set(-0.13, 0, 0);
+        pivot.position.set(12.32, 0.95, lever.z); // 台の上に立つ（下から支えられる）
+        const rod = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.3, 0.035), new THREE.MeshStandardMaterial({ color: 0xc23b22, metalness: 0.3, roughness: 0.4 })); // 棒そのものが握り（赤）
+        rod.position.set(0, 0.15, 0);
         pivot.add(rod);
-        const grip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc23b22, roughness: 0.4 }));
-        grip.position.set(-0.28, 0, 0);
-        pivot.add(grip);
         this.add(pivot);
         this.levers[lever.id] = pivot;
-        this.button(grip, 'pull', lever.id, { label: lever.label });
+        this.button(rod, 'pull', lever.id, { label: lever.label });
       });
       // 進路を開く（台の正面の押しボタン）
-      const open = frame([0.05, 0.07, 0.14], [12.57, 0.72, -14.0], 0x2e7d32, 'plaster');
+      const open = frame([0.05, 0.07, 0.14], [12.27, 0.72, -14.0], 0x2e7d32, 'plaster');
       this.button(open, 'open', undefined, { label: '進路を開く' });
       // 作業札（台の上、北寄り）
       this.cardCanvas = document.createElement('canvas');
@@ -255,7 +252,7 @@ function stationSignalClasses() {
 
     update() {
       const s = this.object.state;
-      Object.entries(this.levers).forEach(([id, pivot]) => { pivot.rotation.z = s.levers[id] ? -0.5 : 0.5; });
+      Object.entries(this.levers).forEach(([id, pivot]) => { pivot.rotation.z = s.levers[id] ? 0.5 : 0; });
       const key = `${JSON.stringify(s.levers)}|${s.running ? Math.floor(s.progress * 10) : 'x'}|${s.stopped}|${s.runs}`;
       if (key !== this.lastKey) {
         this.lastKey = key;
