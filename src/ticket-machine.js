@@ -231,7 +231,8 @@ function stationBuildTicketMachines(context) {
   context.entities.place('ticket.gate', gate, {
     position: [0, 0, -10.2],
     view: new DoorView(gate, { style: 'double', surface: 'metal', color: 0x8a9096 }),
-    label: '改札の扉'
+    label: '改札の扉',
+    prompts: () => !gate.state.open // 切符で開き、以後は開いたまま
   });
 }
 

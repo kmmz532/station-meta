@@ -1,0 +1,149 @@
+# 2人で、手分けして第2章まで進める。node tools/play-world.mjs index.html --people 2 @tools/play/two.txt
+go:-3.6,-1.8
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/長針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+press:waiting.clock/短針
+expect:app.entities.get('waiting.clock').state.solved
+expect:app.entities.get('waiting.door').state.open
+go:-3.6,0.2
+press:ticket.coin.bench/拾う
+go:0,-2
+go:0,-7
+go:-2.8,-8.4
+press:ticket.coin.phone/拾う
+go:2.8,-7.2
+go:2.8,-8.5
+press:ticket.coin.slot/拾う
+press:ticket.machine/250円
+expect:app.entities.get('ticket.machine').state.issued === true
+press:ticket.card/取る
+expect:app.entities.get('ticket.gate').state.open === true
+go:2.8,-7.2
+go:0,-7
+go:0,-9.6
+go:0,-11.5
+go:0,-14
+# 2人目が後から改札を通る
+who:2
+expect:app.entities.get('ticket.gate').state.open === true
+go:0,-7
+go:0,-9.6
+go:0,-11.5
+go:-5,-13.6
+go:-7.6,-13.6
+# 1人目は照明
+who:1
+expect:player.group.position.z < -12
+go:5,-13.6
+go:7.6,-13.6
+go:8.8,-15.2
+look:north:-20
+use:青の鍵
+go:7.6,-13.6
+go:5,-13.6
+go:5,-18
+go:5,-23.6
+go:6.2,-23.6
+look:east:0
+use:機械室の扉
+go:11.8,-24.8
+press:machine.panel/改札20
+press:machine.panel/放送10
+go:11.8,-23.3
+press:machine.panel/ホーム25
+press:machine.panel/換気5
+press:machine.panel/主開閉器
+expect:app.entities.get('machine.panel').state.power === true
+expect:app.entities.get('concourse.progress').state.lighting === true
+# 2人目は忘れ物と放送
+who:2
+expect:app.entities.get('concourse.progress').state.lighting === true
+go:-7.6,-13.6
+go:-11.6,-15.0
+look:west:0/-20
+use:傘
+go:-11.2,-14.2
+look:north:0
+press:lost.cubby/火
+go:-11.6,-14.0
+look:west:0
+use:写真機
+go:-10.2,-14.2
+look:north:0
+press:lost.cubby/水
+go:-11.6,-13.0
+look:west:-5
+use:帽子
+go:-8.8,-14.2
+look:north:0
+press:lost.cubby/木
+go:-11.6,-15.0
+look:west:0/-20
+use:人形
+go:-11.2,-14.2
+look:north:0
+press:lost.cubby/月
+expect:app.entities.get('lost.cubby').state.solved === true
+expect:app.entities.get('concourse.progress').state.lost === true
+use:放送室の鍵
+expect:app.entities.get('key.broadcast').component(Metaroom.Holdable).state.heldBy !== null
+go:-7.6,-13.6
+go:-5,-13.6
+go:-5,-18
+go:-5,-23.6
+go:-6.4,-23.6
+look:east:0
+use:放送室の扉
+go:-8.6,-23.6
+go:-10.5,-24.9
+press:broadcast.desk/再生
+expect:app.entities.get('broadcast.desk').state.playing === 1
+wait:2000
+go:-11.6,-23.8
+press:broadcast.desk/緑板 黄板 赤板
+expect:app.entities.get('broadcast.desk').state.stage === 2
+press:broadcast.desk/緑板 黄板 赤板 青板
+expect:app.entities.get('broadcast.desk').state.stage === 3
+press:broadcast.desk/赤板 黄板 緑板 青板 緑板 黄板
+expect:app.entities.get('broadcast.desk').state.done === true
+expect:app.entities.get('concourse.progress').state.broadcast === true
+# 1人目は信号
+who:1
+expect:app.entities.get('concourse.progress').state.lost === true
+expect:app.entities.get('concourse.progress').state.broadcast === true
+go:6.2,-23.6
+go:5,-23.6
+go:5,-18
+go:5,-13.6
+go:7.6,-13.6
+go:11.4,-14.6
+look:east:-5
+press:signal.board/分岐A
+press:signal.board/分岐D
+press:signal.board/進路を開く
+expect:app.entities.get('signal.board').state.running === false
+expect:app.entities.get('signal.board').state.solved === true
+expect:app.entities.get('concourse.progress').state.signal === true
+# 2人目からも、開いたシャッターの先へ進める
+who:2
+expect:app.entities.get('concourse.progress').state.signal === true
+expect:app.entities.get('concourse.shutter').state.open === true
+go:-8.6,-23.6
+go:-6.4,-23.6
+go:-3,-24.5
+go:0,-25
+go:0,-29

@@ -117,7 +117,8 @@ function stationBuildConcourseDecor(context, concourse) {
   context.entities.place('concourse.shutter', shutter, {
     position: [0, 0, cz - 8.1],
     view: new DoorView(shutter, { style: 'shutter', surface: 'metal', color: 0x9aa0a6 }),
-    label: 'シャッター'
+    label: 'シャッター',
+    prompts: () => !shutter.state.open // 判子がそろうと自動で開き、以後は開いたまま
   });
 
   // 床の行き先の線（改札からシャッターへ）

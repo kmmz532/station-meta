@@ -174,6 +174,7 @@ function stationBuildClockAndDoor(context) {
   context.entities.place('waiting.door', door, {
     position: [0, 0, -4],
     view: new DoorView(door, { style: 'slide', surface: 'wood', color: 0x6b4426 }),
-    label: '引き戸'
+    label: '引き戸',
+    prompts: () => !door.state.open // 時計が合うと開き、以後は開いたまま
   });
 }
