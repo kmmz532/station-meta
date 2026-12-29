@@ -120,3 +120,19 @@ press:broadcast.desk/赤板 黄板 緑板 青板 緑板 黄板
 expect:app.entities.get('broadcast.desk').state.done === true
 expect:app.entities.get('concourse.progress').state.broadcast === true
 save:tools/play/state/broadcast.json
+go:-8.6,-23.6
+go:-6.4,-23.6
+go:-5,-23.6
+go:-5,-18
+go:-5,-13.6
+go:5,-13.6
+go:7.6,-13.6
+go:11.4,-14.6
+look:east:-5
+press:signal.board/分岐A
+press:signal.board/分岐D
+press:signal.board/進路を開く
+expect:app.entities.get('signal.board').state.running === false
+expect:app.entities.get('signal.board').state.solved === true
+expect:app.entities.get('concourse.progress').state.signal === true
+save:tools/play/state/signal.json

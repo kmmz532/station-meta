@@ -115,3 +115,24 @@ press:broadcast.desk/緑板 青板 黄板
 expect:app.entities.get('broadcast.desk').state.stage === 1
 expect:app.entities.get('broadcast.desk').state.judgeOk === false
 expect:app.entities.get('broadcast.desk').state.input.length === 0
+load:tools/play/state/broadcast.json
+go:-6.4,-23.6
+go:-5,-23.6
+go:-5,-18
+go:-5,-13.6
+go:5,-13.6
+go:7.6,-13.6
+go:11.4,-14.6
+look:east:-5
+press:signal.board/進路を開く
+expect:app.entities.get('signal.board').state.running === false
+expect:app.entities.get('signal.board').state.reason.includes('使用禁止')
+press:signal.board/分岐A
+press:signal.board/進路を開く
+expect:app.entities.get('signal.board').state.running === false
+expect:app.entities.get('signal.board').state.reason.includes('1番線')
+press:signal.board/分岐C
+press:signal.board/進路を開く
+expect:app.entities.get('signal.board').state.running === false
+expect:app.entities.get('signal.board').state.reason.includes('工事区間')
+expect:app.entities.get('signal.board').state.solved === false
