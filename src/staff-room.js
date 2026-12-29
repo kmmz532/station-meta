@@ -23,7 +23,7 @@ function stationStaffClasses() {
 
   // 鍵。持つ・置くは Holdable の部品が受け持つ
   class StationKey extends EntityObject {
-    components = { holdable: new Holdable() };
+    components = { holdable: new Holdable({ offset: { up: 0.12 } }) }; // 先を握り、色札と輪が手の上に出る
   }
 
   class StationKeyView extends ObjectView {

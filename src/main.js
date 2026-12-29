@@ -20,6 +20,7 @@ function pluginStation() {
       stationBuildLostRoom(context, rooms.lost);
       stationBuildBroadcastRoom(context, rooms.broadcast, concourse);
       stationBuildConcourseDecor(context, concourse);
+      stationBuildConcourseWalls(context);
       const ticket = stationBuildTicket(context, concourse);
       const waiting = stationBuildWaiting(context, ticket);
       stationWaitingTrim(context);
