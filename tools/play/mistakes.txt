@@ -101,3 +101,17 @@ press:lost.cubby/月
 expect:app.entities.get('lost.cubby').state.mon === 'lost.umbrella'
 expect:app.entities.get('lost.cubby').state.solved === false
 expect:app.entities.get('concourse.progress').state.lost === false
+load:tools/play/state/lost.json
+go:-7.6,-13.6
+go:-5,-13.6
+go:-5,-18
+go:-5,-23.6
+go:-6.4,-23.6
+look:east:0
+use:放送室の扉
+go:-8.6,-23.6
+go:-11.2,-23.6
+press:broadcast.desk/緑板 青板 黄板
+expect:app.entities.get('broadcast.desk').state.stage === 1
+expect:app.entities.get('broadcast.desk').state.judgeOk === false
+expect:app.entities.get('broadcast.desk').state.input.length === 0

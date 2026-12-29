@@ -91,8 +91,8 @@ function stationBroadcastDeskClasses() {
       });
       // ばち（台の上）
       const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 10), new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: 0.7 }));
-      stick.rotation.z = Math.PI / 2;
-      stick.position.set(-11.7, 0.99, -24.6);
+      stick.rotation.x = Math.PI / 2;
+      stick.position.set(-12.95, 0.99, -23.7); // 板の列の西（視線をさえぎらない）
       this.add(stick);
 
       // 放送卓（録音機を載せる台）と、録音機
@@ -121,7 +121,23 @@ function stationBroadcastDeskClasses() {
       this.add(head);
 
       // 放送中の札（扉の上・東の壁）。旋律が流れる間だけ点く
-      this.sign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.72), new THREE.MeshStandardMaterial({ color: 0xa3160f, emissive: 0xff2a1a, emissiveIntensity: 0 }));
+      // 面は、部屋の側（-x）に「放送中」の字を描く。ほかの面は赤い地
+      const signCanvas = document.createElement('canvas');
+      signCanvas.width = 256;
+      signCanvas.height = 88;
+      const sg = signCanvas.getContext('2d');
+      sg.fillStyle = '#a3160f';
+      sg.fillRect(0, 0, 256, 88);
+      sg.fillStyle = '#fff6e8';
+      sg.textAlign = 'center';
+      sg.font = 'bold 52px sans-serif';
+      sg.fillText('放送中', 128, 64);
+      const signTexture = new THREE.CanvasTexture(signCanvas);
+      signTexture.colorSpace = THREE.SRGBColorSpace;
+      const plain = new THREE.MeshStandardMaterial({ color: 0xa3160f, emissive: 0xff2a1a, emissiveIntensity: 0 });
+      const lettered = new THREE.MeshStandardMaterial({ map: signTexture, emissiveMap: signTexture, emissive: 0xff2a1a, emissiveIntensity: 0 });
+      this.signMaterials = [plain, lettered, plain, plain, plain, plain];
+      this.sign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.72), this.signMaterials);
       this.sign.position.set(-7.22, 2.45, -23.6); // 東の壁の内側
       this.add(this.sign);
 
@@ -185,7 +201,7 @@ function stationBroadcastDeskClasses() {
         bar.material.emissiveIntensity = this.flash[i] > 0 ? 0.9 : 0;
       });
       (this.reels || []).forEach((reel) => { if (playing) reel.rotation.y += step * 4; });
-      this.sign.material.emissiveIntensity = playing || s.done ? 1.2 : 0;
+      this.signMaterials.forEach((m) => { m.emissiveIntensity = playing || s.done ? 1.2 : 0; });
     }
   }
 
