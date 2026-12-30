@@ -284,3 +284,44 @@ function stationCurtain(parent, [w, h], at, color, yaw = 0, folds = 14) {
   geometry.computeVertexNormals();
   return stationMesh(parent, geometry, at, 'velvet', color, [0, yaw, 0]);
 }
+
+// 色と大きさの違う箱を、1回の描画で済むようにまとめて置く。項目は { size, at, color, turn }
+function stationBoxes(parent, items, options = {}) {
+  const { THREE } = Metaroom;
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.82, ...options }), items.length);
+  const dummy = new THREE.Object3D(), color = new THREE.Color();
+  items.forEach((item, i) => {
+    dummy.position.set(...item.at);
+    dummy.rotation.set(...(item.turn ?? [0, 0, 0]), 'YXZ');
+    dummy.scale.set(...item.size);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    mesh.setColorAt(i, color.set(item.color));
+  });
+  mesh.userData.floating = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+// 動かない形を1つの形にまとめる
+function stationMerge(geometries) {
+  const { THREE } = Metaroom;
+  const flat = geometries.map((geometry) => (geometry.index ? geometry.toNonIndexed() : geometry));
+  const merged = new THREE.BufferGeometry();
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+    const data = new Float32Array(flat.reduce((sum, geometry) => sum + geometry.attributes[name].array.length, 0));
+    let offset = 0;
+    for (const geometry of flat) { data.set(geometry.attributes[name].array, offset); offset += geometry.attributes[name].array.length; }
+    merged.setAttribute(name, new THREE.BufferAttribute(data, size));
+  }
+  return merged;
+}
+
+// 2点を結ぶ丸棒の形
+function stationLimb(from, to, r0, r1, sides = 12) {
+  const { THREE } = Metaroom;
+  const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+  const geometry = new THREE.CylinderGeometry(r1, r0, a.distanceTo(b), sides);
+  const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  return geometry.applyQuaternion(turn).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+}

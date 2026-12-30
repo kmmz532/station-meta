@@ -29,6 +29,8 @@ function stationBuildTunnelArrows(context) {
     return mesh;
   };
 
+  stationTunnelFittings(scene);
+
   // 入口の札
   const sign = stationCanvasTexture((g, W, H) => {
     g.fillStyle = '#20302a'; g.fillRect(0, 0, W, H);
@@ -82,6 +84,35 @@ function stationBuildTunnelArrows(context) {
     context.objects.addBox({ size: flat ? [0.04, 1.02, 1.32] : [1.32, 1.02, 0.04], position: [x + nx * 0.02, y, z + nz * 0.02], surface: 'wood', color: 0x4a2f1c, collider: false });
     board({ at: [x + nx * 0.046, y, z + nz * 0.046], yaw: photo.yaw }, 1.2, 0.9, new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.5 }));
   });
+}
+
+// 通路の壁の細部。型枠の継ぎ目と固定具の跡、床際の巾木、天井際の電線管と留め金
+function stationTunnelFittings(scene) {
+  // 壁の面 [軸, 面の位置, 始点, 終点, 部屋の側の向き]。軸 x は x の向きに延びる壁
+  const walls = [
+    ['z', 6.6, -45, -43.4, 1], ['z', 9.4, -45, -43.4, -1], ['x', -48, 4.4, 12.4, 1], ['z', 12.4, -48, -45.2, -1], ['x', -45.2, 4.4, 12.4, -1, [7.25, 8.75]],
+    ['z', 1.6, -51.2, -42.2, 1], ['z', 4.4, -45.2, -42.2, -1], ['x', -42.2, 1.6, 4.4, -1], ['z', 4.4, -51.2, -48, -1],
+    ['x', -54, -10, 7.4, 1], ['x', -51.2, -10, 1.6, -1], ['x', -51.2, 4.4, 7.4, -1], ['z', 7.4, -54, -51.2, -1]
+  ];
+  const items = [];
+  for (const [axis, face, from, to, side, gap] of walls) {
+    const put = (along, y, length, h, depth, color, off = 0) => items.push({
+      size: axis === 'x' ? [length, h, depth] : [depth, h, length],
+      at: axis === 'x' ? [along, y, face + side * (off + depth / 2)] : [face + side * (off + depth / 2), y, along], color
+    });
+    const span = to - from, middle = (from + to) / 2;
+    for (const [a, b] of stationCut(from, to, gap ? [gap] : [])) put((a + b) / 2, 0.06, b - a, 0.12, 0.03, 0x3a3936);
+    if (!gap) put(middle, 1.98, span, 0.008, 0.003, 0x2f2e2b);
+    const panels = Math.max(1, Math.round(span / 1.8));
+    for (let k = 1; k < panels; k++) {
+      const at = from + span * k / panels;
+      if (gap && at > gap[0] - 0.2 && at < gap[1] + 0.2) continue;
+      put(at, 1.3, 0.008, 2.36, 0.003, 0x2f2e2b);
+    }
+    for (const y of [2.42, 2.49]) put(middle, y, span, 0.032, 0.032, y < 2.45 ? 0x6e726f : 0x4b4f4d, 0.02);
+    for (let at = from + 0.4; at < to; at += 1.2) put(at, 2.455, 0.04, 0.15, 0.06, 0x8a8d88);
+  }
+  stationBoxes(scene, items);
 }
 
 // 昔の写真（セピア）。下の余白に説明を書く

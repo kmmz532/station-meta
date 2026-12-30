@@ -107,6 +107,7 @@ function stationExitClasses() {
         // 札の番号。駅長の言葉の番号と対応する
         const number = new Metaroom.TextObject(String(k + 1), { position: [wallX + 0.012, cardY - 0.31, z], rotationY: Math.PI / 2, width: 0.11, height: 0.11, fontSize: 760, color: '#2a1d12', background: '#efe6cf' });
         this.add(number.mesh);
+        stationPart(this, [0.01, 0.126, 0.126], [wallX + 0.005, cardY - 0.31, z], 'brass', 0xa9803c);
         this.cards.push({ group, tex, value, angle: 0, target: 0, flipping: false });
       });
       // 駅長の言葉の板（東の壁、-X を向く）
@@ -123,6 +124,10 @@ function stationExitClasses() {
       wordsFace.rotation.y = -Math.PI / 2;
       wordsFace.position.set(board.x - 0.045, board.y, board.z);
       this.add(wordsFace);
+      stationFrame(null, { parent: this.trim = new THREE.Group(), at: [0, 0, 0], size: [board.w - 0.01, board.h - 0.01], bar: 0.05, depth: 0.04, kind: 'wood', color: 0x5a3a22 });
+      this.trim.position.set(board.x - 0.035, board.y, board.z);
+      this.trim.rotation.y = -Math.PI / 2;
+      this.add(this.trim);
       this.solved = false;
       stationAnchorView(this, [8, 0, -44.1]); // 子は絶対座標のまま、原点を立つ位置に置く
     }
@@ -179,14 +184,23 @@ function stationBuildExitPictures(context) {
     prompts: false
   });
   context.entities.place('exit.pictures', pics, { position: [8, 0, -44.1], view: new PicturesView(pics), label: '札', prompts: () => !pics.state.solved });
-  // 扉の上の緑の誘導灯「非常口」（幅 0.6、高さ 0.2。発光する面）
+  // 扉の上の緑の誘導灯「非常口」。箱形の灯具で、面が発光する
   const draw = (g, W, H) => {
     g.fillStyle = '#1e8a4c'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#ffffff'; g.font = `bold ${Math.round(H * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('非常口', W / 2, H / 2);
+    g.fillText('非常口', W * 0.64, H * 0.53);
+    // 出口へ走る人
+    g.fillRect(W * 0.05, H * 0.12, W * 0.2, H * 0.76);
+    g.fillStyle = '#1e8a4c'; g.strokeStyle = '#1e8a4c'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = H * 0.09;
+    g.beginPath(); g.arc(W * 0.165, H * 0.25, H * 0.075, 0, 7); g.fill();
+    for (const line of [[[0.155, 0.38], [0.135, 0.58]], [[0.135, 0.58], [0.17, 0.68], [0.16, 0.82]], [[0.135, 0.58], [0.11, 0.7], [0.075, 0.7]], [[0.155, 0.4], [0.195, 0.5], [0.22, 0.46]], [[0.15, 0.4], [0.105, 0.42], [0.09, 0.53]]]) {
+      g.beginPath(); line.forEach(([px, py], i) => g[i ? 'lineTo' : 'moveTo'](W * px, H * py)); g.stroke();
+    }
   };
-  const sign = stationCanvasTexture(draw, 512, 0.6, 0.2);
+  const sign = stationCanvasTexture(draw, 1024, 0.6, 0.2);
+  const lamp = stationGroup(context, [8, 2.4, -45], 0);
+  stationPart(lamp, [0.66, 0.25, 0.07], [0, 0, 0.035], 'paint', 0xd9d8d0);
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.2), new THREE.MeshStandardMaterial({ map: sign, emissiveMap: sign, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.6 }));
-  panel.position.set(8, 2.4, -44.99); // 扉の上、踊り場側の壁の面の少し前（5 mm 以上離す）
-  context.render.scene.add(panel);
+  panel.position.set(0, 0, 0.074);
+  lamp.add(panel);
 }

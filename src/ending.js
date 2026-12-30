@@ -51,7 +51,13 @@ function stationBuildEnding(context) {
       const box = (size, at, color, surface = 'wood') => { const mesh = surfaceMesh(new THREE.BoxGeometry(...size), surface, { color }); mesh.position.set(...at); this.add(mesh); };
       for (const x of [-0.81, 0.81]) box([0.07, 2.0, 0.07], [x, 1.0, 0], 0x4a2f1c);
       box([1.55, 1.12, 0.05], [0, 1.4, 0], wood);
-      box([1.75, 0.06, 0.3], [0, 2.03, 0.02], 0x3a4a45, 'steel');
+      // 小屋根・柱の根元・紙の枠・裏の桟と筋交い
+      for (const s of [-1, 1]) { box([1.86, 0.035, 0.24], [0, 2.055, s * 0.105], 0x3a4a45, 'steel'); this.children.at(-1).rotation.x = s * 0.36; }
+      box([1.8, 0.07, 0.05], [0, 2.02, 0], 0x4a2f1c);
+      for (const x of [-0.81, 0.81]) { box([0.2, 0.1, 0.2], [x, 0.05, 0], 0x8f8b80, 'concrete'); box([0.05, 0.05, 0.62], [x, 0.36, -0.2], 0x4a2f1c); this.children.at(-1).rotation.x = -0.9; }
+      for (const s of [-1, 1]) { box([1.5, 0.04, 0.03], [0, 1.4 + s * 0.515, 0.036], 0x4a2f1c); box([0.04, 1.07, 0.03], [s * 0.73, 1.4, 0.036], 0x4a2f1c); }
+      for (const y of [1.0, 1.4, 1.8]) box([1.55, 0.09, 0.03], [0, y, -0.04], 0x4a2f1c);
+      for (const x of [-0.5, 0, 0.5]) box([0.07, 1.12, 0.02], [x, 1.4, -0.064], 0x5a3a22);
       this.map = stationCanvasTexture(() => {}, 1100, 1.42, 0.99);
       const face = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.99), new THREE.MeshStandardMaterial({ map: this.map, emissiveMap: this.map, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.75 }));
       face.position.set(0, 1.4, 0.031);
