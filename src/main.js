@@ -9,6 +9,7 @@ function pluginStation() {
       stationBuildTunnel(context);
       stationBuildTrain(context);
       stationBuildTrainDestination(context);
+      stationBuildTrainTrial(context);
       stationBuildPlatformSignal(context);
       stationBuildExitPictures(context);
       stationBuildTunnelArrows(context);

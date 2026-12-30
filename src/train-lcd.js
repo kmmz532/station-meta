@@ -84,6 +84,12 @@ function stationTrainLcd() {
     g.fillStyle = '#12486b'; g.fillRect(530, 196, 190, 80);
     text(no, 625, 238, 56, '#ffffff');
   };
+  // 試運転の案内。大きい文と、その下の小さい文
+  const drawTrial = ([title, large, small]) => {
+    header(title, '試運転');
+    text(large, W / 2, 156, 64, '#c33d1b');
+    text(small, W / 2, 252, 38, '#10212b');
+  };
   const drawBound = ({ no, name, spot }) => {
     header('この電車の行先', '終電');
     text(`${name} 行き`, W / 2, 166, 96, '#c33d1b');
@@ -91,12 +97,14 @@ function stationTrainLcd() {
   };
 
   let shown = null;
-  // time は流し始めてからの秒数、chosen は決まった行先の番号（決まっていなければ null）
-  const show = (time, chosen = null) => {
-    const page = chosen === null ? Math.floor(time / STATION_LCD_SECONDS) % (STATION_LINE_STOPS.length + 1) : `bound${chosen}`;
+  // time は流し始めてからの秒数、chosen は決まった行先の番号（決まっていなければ null）、train は電車の状態
+  const show = (time, chosen = null, train = {}) => {
+    const trial = chosen !== null && !train.tested && (train.phase === 'testing' ? (train.leg === 'home' && !train.passed ? 'back' : train.leg) : 'ready');
+    const page = trial ? `trial/${trial}` : chosen === null ? Math.floor(time / STATION_LCD_SECONDS) % (STATION_LINE_STOPS.length + 1) : `bound${chosen}`;
     if (page === shown) return;
     shown = page;
-    if (chosen !== null) drawBound(STATION_LINE_STOPS[chosen]);
+    if (trial) drawTrial(STATION_TRIAL.lcd[trial]);
+    else if (chosen !== null) drawBound(STATION_LINE_STOPS[chosen]);
     else if (page === 0) drawLine();
     else drawSpot(STATION_LINE_STOPS[page - 1]);
     texture.needsUpdate = true;

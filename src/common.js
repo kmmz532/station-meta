@@ -125,6 +125,16 @@ function stationDrawStamp(g, kind, cx, cy, r) {
   g.restore();
 }
 
+// 物の見た目に、見えない当たり判定の箱を加える。物と一緒に動く。visible を false にすると通り抜けられる
+function stationSolid(view, size, position, top = false) {
+  const { THREE } = Metaroom;
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ visible: false }));
+  mesh.position.set(...position);
+  mesh.raycast = () => {}; // 奥の部品を押せるようにする
+  view.add(view.solid(mesh, { top }));
+  return mesh;
+}
+
 // 見た目の部品を、物の位置に付け直す。物は位置（操作の距離）を持ち、部品は世界の絶対座標のまま置けるようにする。
 // 物を position に置き、部品の座標は絶対座標で作った後にこの関数で包む。
 function stationAnchorView(view, position, shift = [0, 0, 0]) {

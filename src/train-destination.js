@@ -1,5 +1,5 @@
 // 最後の行先（謎9）。終電の車内の操作台（回す取っ手・決定・書き置き・表示板）と、物入れの合図灯。
-// 台と物入れは、電車が止まっている間だけ見えて操作できる。chosen が 2 になると、車内のLCD（train-lcd.js）が「岬公園 行き」に変わる。
+// 台と物入れは、電車と一緒に動く。操作できるのは、電車が止まっている間とする。chosen が 2 になると、車内のLCD（train-lcd.js）が「岬公園 行き」に変わる。
 // 合図灯は手に持つ物。電車が出ても、持っている間は見える。
 
 const STATION_DEST = Object.freeze({
@@ -12,6 +12,11 @@ const STATION_DEST = Object.freeze({
 
 function trainStopped(world) {
   return world?.object('platform.train')?.state.phase === 'stopped';
+}
+
+// 電車が見えていて、乗っていられる間
+function trainHere(world) {
+  return ['stopped', 'testing'].includes(world?.object('platform.train')?.state.phase);
 }
 
 function stationDestinationClasses() {
@@ -47,7 +52,7 @@ function stationDestinationClasses() {
     }
   }
 
-  // 物入れの戸。行先が決まると、自分で開く（操作はしない）
+  // 物入れの戸。試運転が済むと、自分で開く（操作はしない）
   class TrainLocker extends EntityObject {
     static state = { open: false };
 
@@ -56,7 +61,7 @@ function stationDestinationClasses() {
     }
 
     tick() {
-      if (this.world.object('train.destination')?.state.chosen === STATION_DEST.correct) this.state.open = true;
+      if (this.world.object('platform.train')?.state.tested) this.state.open = true;
     }
   }
 
@@ -155,6 +160,10 @@ function stationDestinationClasses() {
 
       this.pointed = dest.state.pointed;
       this.target = this.angle = dest.state.pointed;
+      // すり抜けられない所。中央の下は、物入れの口（LockerView）
+      for (const side of [-1, 1]) stationSolid(this, [0.5, 0.78, 0.4], [side * 0.7, 0.39, -0.03]);
+      stationSolid(this, [1.9, 0.72, 0.4], [0, 1.14, -0.03]);
+
       this.button(this.dial, 'turn', null, { label: '行先の取っ手', sound: 'audio/switch' });
       this.button(this.key, 'decide', null, { label: '行先' });
     }
@@ -172,7 +181,7 @@ function stationDestinationClasses() {
 
     update(dt = 0) {
       const { world, state: { pointed, message, chosen } } = this.object;
-      this.visible = trainStopped(world);
+      this.visible = trainHere(world);
       // 取っ手は1回に90度ずつ回る（M04 から M01 へは、続けて回す）
       if (pointed !== this.pointed) {
         this.target += (pointed - this.pointed + 4) % 4;
@@ -181,7 +190,8 @@ function stationDestinationClasses() {
       this.angle += (this.target - this.angle) * Math.min(1, dt * 10);
       if (Math.abs(this.target - this.angle) < 1e-3) this.angle = this.target;
       this.dial.rotation.z = -this.angle * Math.PI / 2;
-      const text = chosen !== null ? '行先  岬公園\n下の物入れを開けました。' : message || '行先を合わせて\n決定を押してください。';
+      const tested = world?.object('platform.train')?.state.tested;
+      const text = chosen !== null ? tested ? '行先  岬公園\n下の物入れを開けました。' : '行先  岬公園\n後ろの点検盤で、試運転へ。' : message || '行先を合わせて\n決定を押してください。';
       if (text === this.text) return;
       if (this.text !== undefined && chosen !== null) this.playSound('audio/complete');
       this.text = text;
@@ -198,6 +208,7 @@ function stationDestinationClasses() {
     constructor(locker) {
       super(locker);
       this.open = Number(locker.state.open);
+      this.shut = stationSolid(this, [0.9, 0.78, 0.4], [0, 0.39, -0.03]);
       this.leaves = [-1, 1].map((side) => {
         const leaf = new THREE.Group();
         leaf.position.set(side * 0.445, 0.44, 0.185);
@@ -211,7 +222,8 @@ function stationDestinationClasses() {
     }
 
     update(dt = 0) {
-      this.visible = trainStopped(this.object.world);
+      this.visible = trainHere(this.object.world);
+      this.shut.visible = !this.object.state.open; // 戸が開くと口が空く（塞いだままでは、中の合図灯に手が届かない）
       if (this.object.state.open) this.open = Math.min(1, this.open + dt / 0.9);
       const turn = this.open * this.open * (3 - 2 * this.open);
       for (const { leaf, side } of this.leaves) leaf.rotation.y = side * turn * 1.9;
@@ -258,7 +270,6 @@ function stationDestinationClasses() {
 }
 
 function stationBuildTrainDestination(context) {
-  const { THREE, colliderFromObject } = Metaroom;
   const { TrainDestination, TrainLocker, TrainLantern, DestinationView, LockerView, LanternView } = stationDestinationClasses();
   const [x, , z] = STATION_DEST.at;
   const yaw = -Math.PI / 2; // 立つ人は台の西側
@@ -279,20 +290,7 @@ function stationBuildTrainDestination(context) {
 
   // 3人称のカメラが車体の外（台の裏）にある間は、人を隠さないよう台を消す
   context.hooks.on('frame', (dt, camera) => {
-    const front = camera.position.x < x + 0.25;
-    for (const child of [...desk.children, ...doors.children]) child.visible = front;
-  });
-
-  // 止まっている間だけ、台をすり抜けられなくする。物入れは、戸が開くと口が空く（塞いだままでは、中の合図灯に手が届かない）
-  const block = (w, h, y, along) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, h, w));
-    mesh.position.set(x + 0.03, y, z + along);
-    return colliderFromObject(mesh, { top: false });
-  };
-  const solid = [block(0.5, 0.78, 0.39, -0.7), block(0.5, 0.78, 0.39, 0.7), block(1.9, 0.72, 1.14, 0)];
-  const shut = block(0.9, 0.78, 0.39, 0);
-  context.hooks.filter('player:colliders', (list) => {
-    if (!trainStopped(dest.world)) return list;
-    return locker.state.open ? [...list, ...solid] : [...list, ...solid, shut];
+    const front = camera.position.x < desk.position.x + 0.25;
+    for (const view of [desk, doors]) for (const child of view.children) if (!view.solids.has(child)) child.visible = front;
   });
 }

@@ -6,7 +6,8 @@ const PLATFORM_TRACK = Object.freeze({
   trackZ: -37.6,    // 線路の中心
   bed: -1.1,        // 道床の上面
   mouthX: 15,       // トンネルの口（ホームの東西の壁）
-  endX: 46,         // 奥の黒い壁
+  westX: 46,        // 西の奥の黒い壁
+  eastX: 150,       // 東の奥の黒い壁。試運転で走る（train-trial.js）
   mouthZ0: -40.2,   // 口の北の縁
   mouthZ1: -35.0,   // 口の南の縁
   mouthTop: 4.4     // 口の上の縁
@@ -14,22 +15,26 @@ const PLATFORM_TRACK = Object.freeze({
 
 function stationBuildPlatformTrack(context) {
   const o = context.objects;
-  const { edge, trackZ, bed, mouthX, endX, mouthZ0, mouthZ1, mouthTop } = PLATFORM_TRACK;
-  const span = endX * 2; // 東西 92 m の線路
+  const { edge, trackZ, bed, mouthX, westX, eastX, mouthZ0, mouthZ1, mouthTop } = PLATFORM_TRACK;
+  const span = westX + eastX, middle = (eastX - westX) / 2;
 
   // 道床（砂利）。ホームの縁の外、東西とも奥の黒い壁まで
-  o.addBox({ size: [span, 1.2, 4.85], position: [0, bed - 0.6, (edge - 40.6) / 2], surface: 'gravel', color: 0x6f6c66 });
+  o.addBox({ size: [span, 1.2, 4.85], position: [middle, bed - 0.6, (edge - 40.6) / 2], surface: 'gravel', color: 0x6f6c66 });
   // レールと枕木。レールの上面は、電車の車輪の下（src/train.js の base）に合わせる
   [-0.75, 0.75].forEach((dz) => {
-    o.addBox({ size: [span, 0.15, 0.1], position: [0, -0.915, trackZ + dz], surface: 'steel', color: 0xb8bcc0, collider: false });
+    o.addBox({ size: [span, 0.15, 0.1], position: [middle, -0.915, trackZ + dz], surface: 'steel', color: 0xb8bcc0, collider: false });
   });
-  for (let x = -endX + 0.5; x < endX; x += 1) {
-    o.addBox({ size: [0.22, 0.12, 2.6], position: [x, -1.05, trackZ], surface: 'wood', color: 0xa07a52, collider: false });
-  }
+  // 枕木は1 mごと。数が多いため、まとめて描く
+  const { THREE, surfaceMesh } = Metaroom;
+  const tie = surfaceMesh(new THREE.BoxGeometry(0.22, 0.12, 2.6), 'wood', { color: 0xa07a52 });
+  const ties = new THREE.InstancedMesh(tie.geometry, tie.material, span);
+  for (let k = 0; k < span; k += 1) ties.setMatrixAt(k, new THREE.Matrix4().setPosition(-westX + 0.5 + k, -1.05, trackZ));
+  context.render.scene.add(ties);
 
-  // トンネルの口（東西）。床・壁・天井のある通路を、口の外へ 31 m 続ける。ホームの壁（厚み 0.2 m）の外から始め、面を重ねない
+  // トンネルの口（東西）。床・壁・天井のある通路を、口の外へ続ける。ホームの壁（厚み 0.2 m）の外から始め、面を重ねない
   const wallT = 0.2, zIn = mouthZ1 - mouthZ0; // 口の幅 5.2 m
   for (const side of [-1, 1]) {
+    const endX = side < 0 ? westX : eastX;
     const x0 = mouthX + wallT, len = endX - x0, cx = side * (x0 + endX) / 2;
     const wallH = mouthTop + 0.2 - bed; // 壁の上端は天井の上面まで
     // 側壁。内側の面が口の縁と揃う

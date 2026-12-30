@@ -39,12 +39,16 @@ const STATION_STEPS = [
     '駅員室の配線盤です。横の作業札に、通れない所が書いてあります。',
     '分岐Bと工事区間を避け、2番線へ着く道を作ってください。',
     'Aを下、Cを上、Dを下にして、「進路を開く」を押してください。'] },
-  { id: 'arrival', title: '終電', done: (w) => ['stopped', 'departing', 'gone'].includes(stationStateOf(w, 'platform.train').phase), hints: [
+  { id: 'arrival', title: '終電', done: (w) => ['stopped', 'testing', 'leaving', 'gone'].includes(stationStateOf(w, 'platform.train').phase), hints: [
     '終業の仕事は終わりました。シャッターの先のホームで、終電を迎えてください。'] },
-  { id: 'destination', title: '最後の行先', done: (w) => stationStateOf(w, 'train.locker').open, hints: [
+  { id: 'destination', title: '最後の行先', done: (w) => stationStateOf(w, 'train.destination').chosen !== null, hints: [
     '電車の運転台の手前に、行先の取っ手と、駅長の書き置きがあります。',
     '待合室の絵は、岬の灯台です。扉の上の画面で、灯台の駅番号を確かめてください。',
     '取っ手をM03に合わせて、決めてください。'] },
+  { id: 'trial', title: '試運転', done: (w) => stationStateOf(w, 'train.locker').open, hints: [
+    '運転台と反対の端に、点検盤があります。「出発」を押すと、お客様を乗せる前の試運転に出ます。',
+    'トンネルの壁に、1から6の点検灯があります。奇数は進行方向の左、偶数は右の窓から見えます。',
+    '消えているのは2番と5番です。電車が止まったら、点検盤で2と5を消灯にして、「報告」を押してください。'] },
   { id: 'departure', title: '出発の合図', done: (w) => stationStateOf(w, 'platform.signal').given, hints: [
     '電車の物入れの合図灯を持ち、ホームの西の端にある合図の表を読んでください。',
     '白い丸の中に立って合図します。灯の色は変えられます。車内に人がいると発車できません。',
