@@ -130,7 +130,7 @@ function stationCityDoorway(parent, glowing, [x, y, back], top) {
   glowing([w, top - h, 0.2], [x, (top + h) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
   // 両側と上を巻く枠。通路を狭めないよう、内側へは12 mmだけ出す
   for (const side of [-1, 1]) {
-    glowing([0.012, h, 0.26], [x + side * (w / 2 - 0.006), h / 2, back + 0.1], 'steel', steel, 0.16, thin);
+    glowing([0.012, h, 0.23], [x + side * (w / 2 - 0.006), h / 2, back + 0.085], 'steel', steel, 0.16, thin);
     glowing([0.12, h + 0.12, 0.045], [x + side * (w / 2 + 0.06), (h + 0.12) / 2, back - 0.02], 'steel', steel, 0.2, thin);
   }
   glowing([w, 0.012, 0.26], [x, h - 0.006, back + 0.1], 'steel', steel, 0.16, thin);

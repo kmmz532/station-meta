@@ -271,7 +271,7 @@ function stationCityExitRoof(context, city) {
   o.addBox({ size: [width, 1, t], position: [x, 0.5, z0 - t / 2], surface: 'tile', color: stone, parent: city });
   // 地面の穴の縁の見切り石、腰壁の根元の石、笠木
   for (const side of [-1, 1]) {
-    bar([0.03, 0.26, long], [x + side * (half - 0.013), -0.09, middle], 0x8d8893);
+    bar([0.03, 0.26, long - 0.02], [x + side * (half - 0.013), -0.09, middle - 0.01], 0x8d8893);
     bar([0.04, 0.16, long + t], [x + side * (half + t + 0.018), 0.08, middle - t / 2], 0x77727c);
     bar([t + 0.08, 0.05, long + t + 0.06], [x + side * (half + t / 2), 1.024, middle - t / 2]);
   }
@@ -312,7 +312,6 @@ function stationCityExitRoof(context, city) {
   bar([wide, 0.26, 0.06], [x, eaves + 0.12, r1]);
   const slats = Math.floor(deep / 0.16);
   for (let k = 0; k < slats; k += 1) bar([wide - 0.1, 0.018, 0.135], [x, eaves + 0.004, r0 + 0.1 + k * (deep - 0.2) / (slats - 1)], k % 3 ? 0xa8794c : 0x9c6e43);
-  stationBoxes(city, items, { roughness: 0.55, metalness: 0.1 });
   // 軒下の灯
   const lamps = [];
   for (const z of [z0 + 1.2, middle, z1 - 1.2, z1 + 0.6]) lamps.push({ size: [1.1, 0.04, 0.12], at: [x, eaves - 0.022, z], color: 0xf4efe2 });
@@ -325,14 +324,17 @@ function stationCityExitRoof(context, city) {
     const faces = places.map(([at, yaw]) => new THREE.PlaneGeometry(bw, bh).rotateY(yaw).translate(...at));
     city.add(new THREE.Mesh(stationMerge(faces), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.4 })));
   };
-  const backs = [];
   for (const [z, out] of [[r1 - 0.02, 1], [r0 + 0.02, -1]]) {
-    backs.push({ size: [w + 0.1, h + 0.1, 0.12], at: [x, up, z - out * 0.06], color: frame });
-    for (const dx of [-1.2, 1.2]) backs.push({ size: [0.06, 0.06, 0.6], at: [x + dx, up - 0.1, z - out * 0.4], color: 0x5b5665 }, { size: [0.06, h, 0.06], at: [x + dx, up - 0.05, z - out * 0.68], color: 0x5b5665 });
+    items.push({ size: [w + 0.1, h + 0.1, 0.12], at: [x, up, z - out * 0.06], color: frame });
+    for (const dx of [-1.2, 1.2]) items.push({ size: [0.06, 0.06, 0.6], at: [x + dx, up - 0.1, z - out * 0.4], color: 0x5b5665 }, { size: [0.06, h, 0.06], at: [x + dx, up - 0.05, z - out * 0.68], color: 0x5b5665 });
   }
-  backs.push({ size: [1.9, 0.36, 0.08], at: [x, 2.52, z1 - 0.06], color: frame });
-  for (const dx of [-0.8, 0.8]) backs.push({ size: [0.03, 0.26, 0.03], at: [x + dx, 2.82, z1 - 0.06], color: frame });
-  stationBoxes(city, backs, { roughness: 0.5, metalness: 0.2 });
+  items.push({ size: [1.9, 0.36, 0.08], at: [x, 2.52, z1 - 0.06], color: frame });
+  for (const dx of [-0.8, 0.8]) items.push({ size: [0.03, 0.26, 0.03], at: [x + dx, 2.82, z1 - 0.06], color: frame });
+  // 骨組みと看板の箱は、色を頂点に持たせて1つの形にまとめる
+  const shape = stationMerge(items.map(({ size, at }) => new THREE.BoxGeometry(...size).translate(...at)));
+  const tint = new THREE.Color(), colors = items.flatMap(({ color }) => Array(36).fill(tint.set(color).toArray()).flat());
+  shape.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  city.add(new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 })));
   board((g, W, H) => {
     g.fillStyle = '#f7f6f0'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#5b4f7d'; g.fillRect(0, 0, H * 1.15, H);
