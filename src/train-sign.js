@@ -1,5 +1,5 @@
 // 行先幕。車体の正面と側面に付く、巻いて切り替わる幕。運転台で「決定」した行先が、どの幕にも同じように出る。
-// 1本の幕の絵（上から 終電・M01〜M04）を全部の面で共有し、窓の位置を動かして巻く。
+// 1本の幕の絵（上から 終電・M01〜M04・米田）を全部の面で共有し、窓の位置を動かして巻く。
 
 const STATION_SIGN = Object.freeze({
   roman: ['Kawabata', 'Meta Onsen', 'Misaki-koen', 'Shiyakusho-mae'],
@@ -14,7 +14,7 @@ const STATION_SIGN = Object.freeze({
 
 function stationTrainSign() {
   const { THREE } = Metaroom;
-  const rows = [['終　電', 'Last Train', ''], ...STATION_LINE_STOPS.map(({ no, name }, k) => [`${name} 行き`, STATION_SIGN.roman[k], no])];
+  const rows = [['終　電', 'Last Train', ''], ...STATION_LINE_STOPS.map(({ no, name }, k) => [`${name} 行き`, STATION_SIGN.roman[k], no]), ['米田 行き', 'Meta', '']];
   const W = 1024, H = 256;
   const map = stationCanvasTexture((g) => rows.forEach(([name, roman, no], k) => {
     const y = k * H;
@@ -49,10 +49,10 @@ function stationTrainSign() {
     group.add(face);
   }
 
-  let at = null; // 今、窓に出ている所（0 が終電、1〜4 が M01〜M04）
+  let at = null; // 今、窓に出ている所（0 が終電、1〜4 が M01〜M04、5 が米田）
   return {
     group,
-    // chosen は選んだ行先（0〜3。まだなら null）。巻き始めたときに true を返す
+    // chosen は選んだ行先（0〜3、米田は4。まだなら null）。巻き始めたときに true を返す
     show(chosen, dt) {
       const goal = chosen === null ? 0 : chosen + 1, before = at;
       at ??= goal; // 途中から見る人には、巻き終わった幕を見せる

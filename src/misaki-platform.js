@@ -5,7 +5,7 @@
 const STATION_MISAKI_PLATFORM = Object.freeze({
   trackZ: -37.6,           // 線路の中心
   bedTop: -1.1,            // 道床の上面
-  mouthX: 296,             // 東の口
+  mouthX: STATION_MISAKI.mouth, // 東の口
   mouthZ: [-40.2, -35.0],  // 口の北の縁と南の縁
   mouthTop: 4.4,           // 口の上の縁
   doors: [321.94, 338.06], // 電車の扉の中心（北の柵を空ける）
@@ -27,7 +27,7 @@ function stationMisakiPlatform(context, group) {
   box([width, 0.02, 0.5], [cx, 0.01, z0 + 0.25], 'tactileBars', 0xe3b21c, { collider: false });
 
   // 線路の続き。道床（砂利）・レール・枕木は、東の口から東の車止めまで
-  const eastX = 380, spanX = eastX - mouthX, midX = (eastX + mouthX) / 2;
+  const eastX = stationMisakiMirror(mouthX), spanX = eastX - mouthX, midX = (eastX + mouthX) / 2;
   box([spanX, 1.2, 4.65], [midX, bedTop - 0.6, trackZ - 0.475], 'gravel', 0x6f6c66); // z -40.4〜-35.75
   for (const dz of [-0.75, 0.75]) box([spanX, 0.15, 0.1], [midX, -0.915, trackZ + dz], 'steel', 0xb8bcc0, { collider: false });
   const tie = surfaceMesh(new THREE.BoxGeometry(0.22, 0.12, 2.6), 'wood', { color: 0xa07a52 });
@@ -37,46 +37,40 @@ function stationMisakiPlatform(context, group) {
   group.add(ties);
 
   // 線路の北の護岸（低いコンクリートの壁）。上面は道床より少し高く、その先は海
-  const revX0 = mouthX + 1.6, revLen = eastX - revX0, revX = (eastX + revX0) / 2; // 東の口の壁の先から
+  const revX0 = 294, revX1 = stationMisakiMirror(revX0), revLen = revX1 - revX0, revX = (revX1 + revX0) / 2; // 東西の掘割の、北の壁の間
+  // 掘割の中の道床を、両側の壁まで広げる
+  for (const place of [(x) => x, stationMisakiMirror]) {
+    box([STATION_MISAKI.cut - mouthX, 1.2, 1.15], [place((STATION_MISAKI.cut + mouthX) / 2), bedTop - 0.6, -35.175], 'gravel', 0x6f6c66);
+    box([296 - mouthX, 1.2, 0.4], [place((296 + mouthX) / 2), bedTop - 0.6, -40.6], 'gravel', 0x6f6c66);
+  }
   box([revLen, 1.6, 0.8], [revX, -1.4, -40.8], 'concrete', 0x8d8b84); // z -41.2〜-40.4、上面 -0.6
   box([revLen, 0.08, 1.0], [revX, -0.56, -40.8], 'concrete', 0xa9a79e, { collider: false });
 
-  // 車止め。レールの終わりに、コンクリートの台と赤い帯
-  box([0.9, 0.9, 4.2], [eastX - 0.55, -0.65, trackZ], 'concrete', 0xd8d4c8);
-  box([0.06, 0.5, 4.2], [eastX - 0.09, -0.6, trackZ], 'steel', 0xc0392b, { collider: false });
-
-  stationMisakiPortal(context, group);
+  stationMisakiPortal(context, group, mouthX);
+  stationMisakiPortal(context, group, eastX - 1.6);
+  // 市役所前へ続く、東のトンネルの暗がり
+  const dark = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ color: 0x050506 }));
+  dark.position.set(eastX - 0.1, 1.7, trackZ);
+  dark.rotation.y = -Math.PI / 2;
+  group.add(dark);
   stationMisakiFence(context, group);
 
-  // 草地。ホームより低く、ホームの南と東西の外側に広がる
-  const grassBox = (xa, xb, za, zb) => box([xb - xa, 1.0, zb - za], [(xa + xb) / 2, grass - 0.5, (za + zb) / 2], 'soil', 0x56703f, { collider: false });
-  grassBox(mouthX + 1.6, x0, z0, -6);
-  grassBox(x1, 420, z0, -6);
-  grassBox(x0, x1, z1, -6);
-
+  stationMisakiLand(context, group);
   stationMisakiShelter(context, group);
   stationMisakiStreet(context, group);
 }
 
-// 東の口（坑門）。壁の厚み 1.6 m。口の両脇の柱と、上の横木。上の山は、壁の上から西へ上る斜面
-function stationMisakiPortal(context, group) {
+// 東の口（坑門）。壁の厚み 1.6 m。口の両脇の柱と、上の横木
+function stationMisakiPortal(context, group, x) {
   const { THREE, surfaceMesh } = Metaroom;
-  const { mouthX, mouthZ, mouthTop, bedTop } = STATION_MISAKI_PLATFORM;
+  const { mouthZ, mouthTop, bedTop } = STATION_MISAKI_PLATFORM;
   const box = (size, position, surface, color, extra = {}) => context.objects.addBox({ size, position, surface, color, parent: group, ...extra });
-  const thick = 1.6, cx = mouthX + thick / 2, h = mouthTop - bedTop, cy = (bedTop + mouthTop) / 2;
+  const thick = 1.6, cx = x + thick / 2, h = mouthTop - bedTop, cy = (bedTop + mouthTop) / 2;
   box([thick, h, 1.0], [cx, cy, (-41.2 + mouthZ[0]) / 2], 'concrete', 0x77756f);
   box([thick, h, 0.8], [cx, cy, (mouthZ[1] + -34.2) / 2], 'concrete', 0x77756f);
   box([thick, 1.2, 7.0], [cx, mouthTop + 0.6, -37.7], 'concrete', 0x77756f);
   box([thick + 0.1, 0.12, 7.2], [cx, mouthTop + 1.26, -37.7], 'steel', 0x3f4648, { collider: false });
 
-  // 山の斜面。東の下の角は地面（y 0）、上の面は口の上の縁（y 5.7）から西へ上がる。下の土台は地面まで
-  const slope = surfaceMesh(new THREE.BoxGeometry(12, 6.5, 12), 'soil', { color: 0x4d5e3c });
-  slope.position.set(290.8, 5.73, -37.7);
-  slope.rotation.z = -0.5;
-  group.add(slope);
-  const base = surfaceMesh(new THREE.BoxGeometry(16, 7.0, 12.5), 'soil', { color: 0x4d5e3c });
-  base.position.set(mouthX - 8.2, 2.3, -37.25);
-  group.add(base);
 }
 
 // 線路側（北）と南と東西の柵。北は電車の扉の前だけ空ける。柵は横の棒と縦の棒（25 cm おき）
@@ -133,12 +127,12 @@ function stationMisakiShelter(context, group) {
     group.add(roof);
   }
   box([31, 0.2, 0.22], [330, 3.94, -32.2], 'steel', 0x3c4d47, { collider: false });
-  // ベンチ。背もたれを壁のない側（北）へ向ける。座れる
-  context.objects.addModel('models/bench', { width: 1.6, position: [322.6, 0, -31.0], rotationY: 0, seat: true, parent: group });
-  context.objects.addModel('models/bench', { width: 1.6, position: [337.4, 0, -31.0], rotationY: 0, seat: true, parent: group });
+  // ベンチ。海の側を向いて座る
+  context.objects.addModel('models/bench', { width: 1.6, position: [322.6, 0, -31.0], rotationY: Math.PI, seat: true, parent: group });
+  context.objects.addModel('models/bench', { width: 1.6, position: [337.4, 0, -31.0], rotationY: Math.PI, seat: true, parent: group });
 }
 
-// 駅名標（米田←）と時刻表、街灯、松の木
+// 駅名標、お知らせ、街灯、木
 function stationMisakiStreet(context, group) {
   const { THREE } = Metaroom;
   const box = (size, position, surface, color, extra = {}) => context.objects.addBox({ size, position, surface, color, parent: group, ...extra });
@@ -151,26 +145,26 @@ function stationMisakiStreet(context, group) {
     return mesh;
   };
 
-  // 駅名標。ホームの西側に立つ。板は北（線路側）を向き、ホームへ降りる人から読める
-  box([0.08, 2.0, 0.08], [317.6, 1.0, -29.4], 'steel', 0x4a4f52, { collider: false });
-  board(0.9, 1.1, [317.6, 1.9, -29.42], (g, W, H) => {
-    g.fillStyle = '#20453c'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#f4f1e6'; g.fillRect(W * 0.04, H * 0.04, W * 0.92, H * 0.92);
-    g.fillStyle = '#20453c'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `700 ${Math.round(H * 0.2)}px "Yu Gothic", sans-serif`; g.fillText('岬公園', W / 2, H * 0.27);
-    g.font = `700 ${Math.round(H * 0.14)}px sans-serif`; g.fillText('M03', W / 2, H * 0.55);
-    g.font = `600 ${Math.round(H * 0.14)}px "Yu Gothic", sans-serif`; g.fillText('米田←', W / 2, H * 0.8);
-  }, 1024, 0.25);
+  // 駅名標。電車の窓からも読める、柱2本の横長の板
+  for (const dx of [-1.42, 1.42]) box([0.09, 2.3, 0.09], [330 + dx, 1.15, -29.3], 'steel', 0x4a4f52, { collider: false });
+  box([2.76, 0.94, 0.06], [330, 1.78, -29.3], 'steel', 0x8b9294, { collider: false });
+  const name = stationNameFace(2, 'south', 2.7, 0.5);
+  name.position.set(330, 1.78, -29.334);
+  name.rotation.y = Math.PI;
+  group.add(name);
 
-  // 時刻表。上屋の東の柱の横の板
-  box([0.06, 1.4, 0.6], [341.0, 1.6, -29.35], 'wood', 0x5b3b22, { collider: false });
-  board(0.6, 0.85, [340.95, 1.6, -29.38], (g, W, H) => {
-    g.fillStyle = '#eee9d8'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#20453c'; g.textAlign = 'left'; g.textBaseline = 'top';
-    g.font = `700 ${Math.round(H * 0.1)}px "Yu Gothic", sans-serif`; g.fillText('時刻表', W * 0.06, H * 0.05);
-    g.font = `${Math.round(H * 0.075)}px "Yu Gothic", sans-serif`;
-    ['5:20　米田行', '5:48　米田行', '6:15　米田行', '6:40　米田行'].forEach((row, i) => g.fillText(row, W * 0.06, H * (0.28 + i * 0.16)));
-  }, 768, 0.2);
+  // お知らせ
+  for (const dx of [-0.36, 0.36]) box([0.07, 2.0, 0.07], [325 + dx, 1.0, -29.3], 'wood', 0x5b3b22, { collider: false });
+  box([0.72, 1.0, 0.05], [325, 1.45, -29.3], 'wood', 0x5b3b22, { collider: false });
+  board(0.66, 0.92, [325, 1.45, -29.328], (g, W, H) => {
+    g.fillStyle = '#f1ecdb'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#20453c'; g.fillRect(0, 0, W, H * 0.17);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `700 ${Math.round(H * 0.085)}px "Yu Gothic", sans-serif`; g.fillText('お知らせ', W / 2, H * 0.09);
+    g.fillStyle = '#2b2520'; g.textAlign = 'left'; g.font = `600 ${Math.round(H * 0.052)}px "Yu Gothic", sans-serif`;
+    ['米田線は、本日の終電を', 'もちまして、運転を終了', 'いたしました。', '', '合図灯は、備品箱に', 'お預かりしています。'].forEach((row, i) => g.fillText(row, W * 0.08, H * (0.28 + i * 0.105)));
+    g.textAlign = 'right'; g.fillText('米田駅長', W * 0.92, H * 0.92);
+  }, 900, 0.35);
 
   // 街灯。ホームの南の外側に立つ。球は発光する材質で表す
   const pole = new THREE.MeshStandardMaterial({ color: 0x2f3a36, metalness: 0.5, roughness: 0.45 });
@@ -186,23 +180,86 @@ function stationMisakiStreet(context, group) {
     group.add(lamp);
   }
 
-  // 松。草地に点在させる。幹と3段の葉
-  for (const [x, z, s] of [[300, -22, 1.1], [307, -12, 0.9], [318, -8, 1.2], [364, -18, 1.0], [372, -8, 1.3], [392, -23, 1.2], [405, -12, 1.0], [352, -7, 0.85]]) stationMisakiPine(group, [x, z], s);
+  // 木。草地に点在させる
+  for (const [x, z, s] of [[274, -26, 1.2], [286, -29, 1.0], [294, -22, 1.25], [277, -47, 1.0], [303, -24, 1.3], [309, -14, 1.1], [319, -21, 1.0], [327, -11, 1.35], [339, -19, 1.1], [351, -13, 1.3], [358, -27, 1.0], [371, -17, 1.4]])
+    stationTree(context, [x, (z < -41 ? stationMisakiCut(x, 'north') - 1 : stationMisakiGround(x, z)) - 0.05, z], s, { parent: group, planter: false });
 }
 
-function stationMisakiPine(group, [x, z], s) {
-  const { THREE } = Metaroom;
-  const bark = new THREE.MeshStandardMaterial({ color: 0x5c4836, roughness: 0.95 });
-  const needle = new THREE.MeshStandardMaterial({ color: 0x2f4a33, roughness: 0.9 });
-  const tree = new THREE.Group();
-  tree.position.set(x, -0.5, z);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.18 * s, 3.6 * s, 10), bark);
-  trunk.position.y = 1.8 * s;
-  tree.add(trunk);
-  [[1.2, 2.2, 1.3], [2.4, 1.7, 0.95], [3.4, 1.2, 0.6]].forEach(([y, r, h]) => {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(r * s, h * 1.6 * s, 14), needle);
-    cone.position.y = y * s + (h * 0.8 * s);
-    tree.add(cone);
-  });
-  group.add(tree);
+// 東の掘割とトンネル（市役所前の方向）は、西の掘割と左右対称に作る
+const stationMisakiMirror = (x) => 662 - x;
+
+// 掘割の壁の上の高さ。トンネルの口から東へ下がり、cut で地面の高さになる。北（海の側）は早く下がり、先に海が見える
+function stationMisakiCut(x, side) {
+  const { mouth, cut } = STATION_MISAKI, end = side === 'north' ? 294 : cut;
+  return STATION_MISAKI_PLATFORM.grass + 6.6 * (1 - Metaroom.THREE.MathUtils.smoothstep(Math.min(x, stationMisakiMirror(x)), mouth + 3, end));
+}
+
+// 南の草地の高さ。ホームのまわりは平らで、西は掘割の壁の高さに合わせ、南へ離れるほど丘になる
+function stationMisakiGround(x, z) {
+  const { smoothstep } = Metaroom.THREE.MathUtils;
+  const south = smoothstep(z, -24, 24), away = smoothstep(z, -33, -14);
+  const ripple = 0.5 * Math.sin(x * 0.17 + 1.3) * Math.cos(z * 0.21) + 0.22 * Math.sin(x * 0.49 + z * 0.37);
+  return stationMisakiCut(x, 'south') + south * (4.2 + ripple * 2) + ripple * 0.8 * away;
+}
+
+// 草地、掘割の両側の壁、トンネルの上の山、海へ下る北の斜面
+function stationMisakiLand(context, group) {
+  const { THREE, surfaceMesh } = Metaroom;
+  const { smoothstep } = THREE.MathUtils;
+  const { z1, x0, x1 } = STATION_MISAKI.platform;
+  const { mouth, cut } = STATION_MISAKI, { grass: flat, bedTop } = STATION_MISAKI_PLATFORM;
+  // 高さの関数から、四角い範囲の地面を作る
+  const land = ([xa, xb], [za, zb], step, height) => {
+    const nx = Math.max(1, Math.round((xb - xa) / step)), nz = Math.max(1, Math.round((zb - za) / step));
+    const geometry = new THREE.PlaneGeometry(xb - xa, zb - za, nx, nz).rotateX(-Math.PI / 2).translate((xa + xb) / 2, 0, (za + zb) / 2);
+    const { position } = geometry.attributes, colors = new Float32Array(position.count * 3), color = new THREE.Color();
+    for (let k = 0; k < position.count; k += 1) {
+      const x = position.getX(k), z = position.getZ(k);
+      position.setY(k, height(x, z));
+      const patch = 0.5 + 0.3 * Math.sin(x * 0.31 + z * 0.13) + 0.2 * Math.sin(z * 0.47 - x * 0.11);
+      color.setHex(0x4d6a38).lerp(new THREE.Color(0x7c8450), patch * 0.55).toArray(colors, k * 3);
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    const mesh = surfaceMesh(geometry, 'soil', { color: 0xffffff });
+    mesh.material = mesh.material.clone();
+    mesh.material.vertexColors = true;
+    group.add(mesh);
+  };
+  const front = mouth + 1.6, noise = (x, z) => 0.7 * Math.sin(x * 0.3) * Math.cos(z * 0.23);
+  const toSea = (z) => smoothstep(-z, 43, 58);
+  const far = stationMisakiMirror(front);
+  land([front, x0], [-34.4, z1], 1, stationMisakiGround);
+  land([x1, far], [-34.4, z1], 1, stationMisakiGround);
+  for (const range of [[cut, x0], [x1, stationMisakiMirror(cut)]]) land(range, [-35.75, -34.4], 1, () => flat);
+  land([front, far], [z1, 60], 1.6, stationMisakiGround);
+  const mountain = (x, z) => {
+    const top = 6.1 + (front - x) * 0.3 * smoothstep(front - x, 0, 12) + noise(x, z) * smoothstep(front - x, 0, 8) + smoothstep(z, -24, 24) * 4.2;
+    return top + (-3.5 - top) * toSea(z);
+  };
+  const shore = (x, z) => {
+    const top = stationMisakiCut(x, 'north') + noise(x, z) * 0.6 * smoothstep(-z, 41.5, 45);
+    return top + (-3.5 - top) * toSea(z);
+  };
+  land([190, front], [-62, 60], 2.4, mountain);
+  land([far, 472], [-62, 60], 2.4, (x, z) => mountain(stationMisakiMirror(x), z));
+  land([front, 296], [-62, -41], 1.4, shore);
+  land([stationMisakiMirror(296), far], [-62, -41], 1.4, shore);
+
+  // 掘割の壁。上の縁は地面より少し高い。一定の間隔で、控えの柱を付ける
+  for (const place of [(x) => x, stationMisakiMirror]) for (const [side, z, end] of [['south', -34.6, cut], ['north', -41, 296]]) {
+    const line = Array.from({ length: 29 }, (_, k) => front + (end - front) * k / 28);
+    const outline = [[front, bedTop], ...line.map((x) => [x, stationMisakiCut(x, side) + 0.25]), [end, bedTop]];
+    const make = (points, depth, at, color) => {
+      const wall = surfaceMesh(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(place(x), y))), { depth, bevelEnabled: false }), 'concrete', { color });
+      wall.position.z = at;
+      group.add(wall);
+    };
+    make(outline, 0.4, z, 0x85827a);
+    make([...line.map((x) => [x, stationMisakiCut(x, side) + 0.25]), ...line.toReversed().map((x) => [x, stationMisakiCut(x, side) + 0.42])], 0.56, z - 0.08, 0xa9a79e); // 笠木
+    for (let x = front + 4; x < end - 4; x += 5) {
+      const top = stationMisakiCut(x + 0.25, side) + 0.2;
+      make([[x, bedTop], [x + 0.5, bedTop], [x + 0.5, top], [x, top]], 0.14, side === 'south' ? z - 0.14 : z + 0.4, 0x77756f);
+    }
+  }
 }

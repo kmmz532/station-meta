@@ -7,7 +7,7 @@ const PLATFORM_TRACK = Object.freeze({
   bed: -1.1,        // 道床の上面
   mouthX: 15,       // トンネルの口（ホームの東西の壁）
   westX: 46,        // 西の奥の黒い壁
-  eastX: 150,       // 東の奥の黒い壁。試運転で走る（train-trial.js）
+  eastX: STATION_MISAKI.mouth, // 東の口。岬公園駅へ続く
   mouthZ0: -40.2,   // 口の北の縁
   mouthZ1: -35.0,   // 口の南の縁
   mouthTop: 4.4     // 口の上の縁
@@ -38,9 +38,11 @@ function stationBuildPlatformTrack(context) {
     const x0 = mouthX + wallT, len = endX - x0, cx = side * (x0 + endX) / 2;
     const wallH = mouthTop + 0.2 - bed; // 壁の上端は天井の上面まで
     // 側壁。内側の面が口の縁と揃う
-    [mouthZ0 - 0.1, mouthZ1 + 0.1].forEach((z) => {
-      o.addBox({ size: [len, wallH, 0.2], position: [cx, bed + wallH / 2, z], surface: 'concrete', color: 0x8d8b84 });
-    });
+    // 東の南側は、通過する駅のホームの所を空ける（passing-stations.js）
+    const wall = (from, to, z) => o.addBox({ size: [to - from, wallH, 0.2], position: [(from + to) / 2, bed + wallH / 2, z], surface: 'concrete', color: 0x8d8b84 });
+    wall(cx - len / 2, cx + len / 2, mouthZ0 - 0.1);
+    const gaps = side > 0 ? stationPassingGaps() : [];
+    [cx - len / 2, ...gaps.flat(), cx + len / 2].forEach((from, k, line) => { if (k % 2 === 0) wall(from, line[k + 1], mouthZ1 + 0.1); });
     // 道床と南の側壁の間。ホームの床がなくなる口の外で、道床を側壁まで広げる
     o.addBox({ size: [endX - mouthX, 1.2, mouthZ1 - edge], position: [side * (mouthX + endX) / 2, bed - 0.6, (edge + mouthZ1) / 2], surface: 'gravel', color: 0x6f6c66 });
     // 口の北の縁の下。ホームの壁は床の高さから始まるため、道床までを埋める
@@ -48,7 +50,7 @@ function stationBuildPlatformTrack(context) {
     // 天井。側壁の内側に収める
     o.addBox({ size: [len, 0.2, zIn], position: [cx, mouthTop + 0.1, trackZ], surface: 'ceiling', color: 0x77756f });
     // 奥の黒い壁。背景が透けないよう、通路を閉じる
-    o.addBox({ size: [0.2, wallH, zIn + 0.4], position: [side * (endX + 0.1), bed + wallH / 2, trackZ], surface: 'plaster', color: 0x111113 });
+    if (side < 0) o.addBox({ size: [0.2, wallH, zIn + 0.4], position: [side * (endX + 0.1), bed + wallH / 2, trackZ], surface: 'plaster', color: 0x111113 });
     // 口の枠。壁の口の縁に沿う柱と、上の横木
     const frameX = side * (mouthX + 0.1);
     [mouthZ0 + 0.1, mouthZ1 - 0.1].forEach((z) => {
@@ -87,33 +89,35 @@ function stationBuildPlatformFence(context) {
 
   // 可動柵。電車の動きに合わせて自動で開閉する。閉じている間は通れない。hold を付けた柵は、電車がいないときも手で開く
   const { PlatformGate, PlatformGateView } = stationPlatformGateClasses();
-  const place = (id, { width, position, opensAt, hold = 0, locked, label }) => {
+  const place = (id, { width, position, opens, hold = 0, locked, label }) => {
     const gate = new PlatformGate({ width, height: 1.1, thickness: 0.1, locked: () => locked });
-    Object.assign(gate, { opensAt, hold });
+    Object.assign(gate, { opens, hold });
     context.entities.place(id, gate, { position, view: new PlatformGateView(gate), label, prompts: () => !gate.state.open });
   };
-  place('platform.gate.west', { width: 1.6, position: [-4.2, 0, z], opensAt: 'stopped', hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
-  place('platform.gate.east', { width: 1.6, position: [12.2, 0, z], opensAt: 'stopped', hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
-  place('platform.gate.stairs', { width: 3, position: [8, 0, -33.5], opensAt: 'gone', locked: '電車が出るまで、線路には下りられません', label: '階段の柵' });
+  place('platform.gate.west', { width: 1.6, position: [-4.2, 0, z], opens: trainStopped, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
+  place('platform.gate.east', { width: 1.6, position: [12.2, 0, z], opens: trainStopped, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
+  // 階段の柵。地上に出た後は、電車が岬公園駅にいる間も開ける
+  const clear = (world) => ['gone', ...(stationCleared(world) ? ['visiting'] : [])].includes(world?.object('platform.train')?.state.phase);
+  place('platform.gate.stairs', { width: 3, position: [8, 0, -33.5], opens: clear, locked: '電車が出るまで、線路には下りられません', label: '階段の柵' });
 }
 
 function stationPlatformGateClasses() {
   const { THREE, Door, ObjectView, surfaceMesh } = Metaroom;
 
-  // opensAt は、開いている電車の段階（src/train.js の phase）。hold は、手で開けたときに閉まるまでの秒数（0 なら手では開かない）
+  // opens(world) は、自動で開いている間か。hold は、手で開けたときに閉まるまでの秒数（0 なら手では開かない）
   class PlatformGate extends Door {
     static state = { left: 0 };
 
     get train() { return this.world?.object('platform.train')?.state.phase; }
 
     toggle() {
-      if (!this.hold || !['away', 'gone', 'testing'].includes(this.train)) return super.toggle();
+      if (!this.hold || !['away', 'gone', 'testing', 'visiting'].includes(this.train)) return super.toggle();
       this.state.left = this.hold;
     }
 
     tick(dt) {
       if (this.state.left > 0) this.state.left = ['arriving', 'leaving'].includes(this.train) ? 0 : Math.max(0, this.state.left - dt);
-      const open = this.train === this.opensAt || this.state.left > 0;
+      const open = this.opens(this.world) || this.state.left > 0;
       if (this.state.open !== open) this.state.open = open;
     }
   }
@@ -163,7 +167,7 @@ function stationPlatformGateClasses() {
 
     update(dt = 0) {
       const goal = Number(this.object.state.open);
-      if (this.edge) this.edge.visible = this.object.train !== this.object.opensAt;
+      if (this.edge) this.edge.visible = !this.object.opens(this.object.world);
       if (this.amount === null) this.amount = goal;
       else if (this.amount !== goal) {
         if (this.amount === 1 - goal) {

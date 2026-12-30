@@ -10,7 +10,7 @@ const STATION_TRAIN = Object.freeze({
   floor: 0.29,        // 客室の床。出入口から3段で上がる（1段で上れるのは0.12 mまで）
   steps: [[7.45, 1 / 3], [7.2, 2 / 3], [6.95, 1]], // 段の始まり（車体の中央から）と、高さの割合
   height: 4.9,
-  from: -34, to: 42,  // 待っている所と、去った後の所（どちらもトンネルの中）
+  from: -34, to: 42,  // 待っている所と、去るときに見えなくなる所（どちらもトンネルの中）
   doors: [-8.06, 8.06], // 扉の中心（車体の中央から）
   near: -28.2,        // ホームのここまで人が来ると始まる
   lead: 3.5,          // 灯が見えてから動き出すまで（秒）
@@ -18,10 +18,12 @@ const STATION_TRAIN = Object.freeze({
   leave: 9            // 扉が閉まってから見えなくなるまで（秒）
 });
 
-// 進みの段階。away（来ていない）→ arriving（入ってくる）→ stopped（停車。扉が開く）⇄ testing（試運転）→ leaving（出る）→ gone（去った）
+// 進みの段階。away（来ていない）→ arriving（入ってくる）→ stopped（米田駅に停車）⇄ testing（人を乗せて走る）⇄ visiting（岬公園駅に停車）
+// stopped → leaving（合図で出る）→ gone（去った。呼び直すと arriving）
 function stationTrainX(state) {
   const { phase, t } = state;
   if (phase === 'testing') return stationTrialX(state);
+  if (phase === 'visiting') return STATION_MISAKI.x;
   const { x, from, to, lead, arrive, leave } = STATION_TRAIN;
   if (phase === 'away') return from;
   if (phase === 'arriving') {
@@ -29,7 +31,7 @@ function stationTrainX(state) {
     return x - (x - from) * left ** 2; // 一定の強さで減速する
   }
   if (phase === 'leaving') return x + (to - x) * Math.min(1, Math.max(0, t - 2) / (leave - 2)) ** 2; // 扉が閉まる2秒の後に動く
-  return phase === 'gone' ? to : x;
+  return phase === 'gone' ? from : x; // 去った後は、次に来るときの所で待つ
 }
 
 function stationTrainClasses() {
@@ -38,7 +40,7 @@ function stationTrainClasses() {
 
   class StationTrain extends EntityObject {
     components = { cargo: new Carrier({ size: [18.6, 2.4, 3], at: [0, -0.05, 0] }) }; // 車内に置いた物も、一緒に走る
-    // leg・from・passed・empty は試運転（testing）の進み。tested は、試運転が済んだか
+    // leg・from・empty は走っている間（testing）の進み。passed は点検が済んだか、tested は合図灯を持ち帰ったか
     static state = { phase: 'away', t: 0, leg: null, from: 0, passed: false, empty: 0, tested: false };
 
     get moving() {
@@ -47,7 +49,7 @@ function stationTrainClasses() {
     }
 
     awake() {
-      if (this.moving || this.state.phase === 'testing') return true;
+      if (this.moving || ['testing', 'visiting'].includes(this.state.phase)) return true;
       if (this.state.phase === 'away') return Boolean(this.world.object('concourse.shutter')?.state.open);
       return this.state.phase === 'stopped' && Boolean(this.world.object('platform.signal')?.state.given);
     }
@@ -60,6 +62,9 @@ function stationTrainClasses() {
         if (this.world.object('platform.signal')?.state.given) this.begin('leaving');
       } else if (state.phase === 'testing') {
         this.trial(dt);
+      } else if (state.phase === 'visiting') {
+        // 岬公園駅に誰もいなくなったら、米田駅へ戻す
+        if (this.idle(dt, this.world.players.some(({ position: p }) => p && p.x > STATION_MISAKI.border))) this.depart('home');
       } else if (this.moving) {
         state.t += dt;
         if (state.phase === 'arriving' && state.t >= lead + arrive) this.begin('stopped');
@@ -67,51 +72,60 @@ function stationTrainClasses() {
       }
       const x = stationTrainX(state);
       if (this.position.x !== x) this.position.x = x;
+      // トンネルの中で部屋を切り替える。車内の物と、乗っている人も一緒に移る
+      const room = stationRoomAt(x);
+      if (this.room !== room) this.room = room;
     }
 
     begin(phase) {
       this.state.phase = phase;
       this.state.t = 0;
       this.position.x = stationTrainX(this.state);
-      if (phase === 'stopped') this.board();
+      this.state.empty = 0;
+      if (phase === 'stopped' || phase === 'visiting') this.board();
       if (phase === 'leaving') this.returnBelongings();
     }
 
-    // 車内の操作台・物入れ・点検盤・合図灯と、置いてある持ち物を、電車と一緒に動くようにする
+    // 車内の操作台・点検盤と、置いてある持ち物を、電車と一緒に動くようにする
     board() {
-      const fixed = ['train.destination', 'train.locker', 'train.trial'];
-      if (!this.world.object('train.locker')?.state.open) fixed.push('train.lantern');
-      for (const id of fixed) {
+      for (const id of ['train.destination', 'train.trial']) {
         const object = this.world.object(id);
         if (object && !object.parent && !object.following) object.attachTo(this);
       }
       for (const { object, state } of this.world.components(Holdable)) if (!state.heldBy && !object.parent) Carrier.load(object);
     }
 
-    // 試運転に出る。戻るまで扉は開かない
-    depart() {
+    // 人を乗せて走り出す。着くまで扉は開かない
+    depart(leg) {
       this.board();
-      Object.assign(this.state, { phase: 'testing', t: -2, leg: 'out', from: stopX, passed: false, empty: 0 }); // 扉が閉まる2秒の後に動く
+      Object.assign(this.state, { phase: 'testing', t: -2, leg, from: this.position.x, empty: 0 }); // 扉が閉まる2秒の後に動く
     }
 
     go(leg) {
       Object.assign(this.state, { leg, t: -1, from: this.position.x });
     }
 
+    // 誰もいない状態が続いたか
+    idle(dt, occupied) {
+      this.state.empty = occupied ? 0 : this.state.empty + dt;
+      return this.state.empty > STATION_TRIAL.empty;
+    }
+
     trial(dt) {
       const { state } = this;
       if (state.leg === 'halt') {
         // 乗っていた人が全員いなくなったら、駅へ戻す（ホームの人が続きをできるように）
-        state.empty = this.riders.length ? 0 : state.empty + dt;
-        if (state.empty > STATION_TRIAL.empty) this.go('home');
+        if (this.idle(dt, this.riders.length > 0)) this.go('home');
         return;
       }
       state.t += dt;
       if (state.t < stationTrialSeconds(state)) return;
       if (state.leg === 'out') { state.leg = 'halt'; state.empty = 0; }
       else if (state.leg === 'again') this.go('out');
+      else if (state.leg === 'onward') this.begin('visiting');
       else {
-        if (state.passed) state.tested = true;
+        const lantern = this.world.object('train.lantern');
+        if (state.passed && lantern && stationRoomAt(lantern.position.x) === 'station') state.tested = true;
         this.begin('stopped');
       }
     }
@@ -138,7 +152,7 @@ function stationTrainClasses() {
     constructor(train, objects) {
       super(train);
       this.objects = objects;
-      this.open = train.state.phase === 'stopped' ? 1 : 0; // 途中から参加した人には、開いた扉を見せる
+      this.open = Number(this.doorsOpen); // 途中から参加した人には、開いた扉を見せる
       this.last = { phase: train.state.phase, x: stationTrainX(train.state) };
       this.leaves = [];
       this.model = objects.addModel('models/train', { height, rotationY: Math.PI / 2, position: [0, base, 0], collider: false, parent: this });
@@ -266,7 +280,7 @@ function stationTrainClasses() {
     }
 
     get doorsOpen() {
-      return this.object.state.phase === 'stopped';
+      return ['stopped', 'visiting'].includes(this.object.state.phase);
     }
 
     animating() {
@@ -274,7 +288,7 @@ function stationTrainClasses() {
     }
 
     update(dt = 0) {
-      const { phase, t } = this.object.state;
+      const { phase, leg, t } = this.object.state;
       const here = phase !== 'away' && phase !== 'gone';
       this.visible = here;
       this.head.emissiveIntensity = phase === 'arriving' ? Math.min(1, t / 2) * 3 : here ? 1.2 : 0;
@@ -283,7 +297,8 @@ function stationTrainClasses() {
       this.inside.intensity = here ? 9 : 0;
       for (const door of this.shut) door.visible = !this.doorsOpen;
       if (this.doorsOpen || phase === 'testing') this.lcd.show(this.lcdTime += dt, this.object.world?.object('train.destination')?.state.chosen ?? null, this.object.state);
-      if (this.sign.show(this.object.world?.object('train.destination')?.state.sign ?? null, dt)) this.playSound('audio/switch', { range: 20 });
+      const returning = phase === 'visiting' || (phase === 'testing' && leg === 'home');
+      if (this.sign.show(returning ? STATION_LINE_STOPS.length : this.object.world?.object('train.destination')?.state.sign ?? null, dt)) this.playSound('audio/switch', { range: 20 });
       // 扉
       const goal = Number(this.doorsOpen);
       if (this.open !== goal) {
@@ -297,7 +312,7 @@ function stationTrainClasses() {
       stationTrainSound(this, this.object.state);
       if (phase !== this.last.phase) {
         if (phase !== 'arriving' && phase !== 'gone') this.playSound('audio/door', { range: 25 });
-        if (phase === 'stopped') this.playSound('audio/hiss', { range: 30 });
+        if (this.doorsOpen) this.playSound('audio/hiss', { range: 30 });
         if (phase === 'arriving' || phase === 'testing') this.playSound('audio/chime', { range: 60 });
       }
       this.last = { phase, x };
@@ -312,5 +327,5 @@ function stationBuildTrain(context) {
   const { z, from } = STATION_TRAIN;
   const train = new StationTrain();
   const view = new StationTrainView(train, context.objects);
-  context.entities.place('platform.train', train, { position: [from, 0, z], view, prompts: false });
+  context.entities.place('platform.train', train, { position: [from, 0, z], room: 'station', view, prompts: false });
 }

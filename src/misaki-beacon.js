@@ -48,8 +48,9 @@ function stationMisakiBeaconClasses() {
       for (const [w, h, x, y] of [[0.84, 0.05, 0, 0.925], [0.84, 0.05, 0, 0.025], [0.03, 0.85, -0.425, 0.475], [0.03, 0.85, 0.425, 0.475]]) {
         put(this, new THREE.BoxGeometry(w, h, 0.04), matte(0x4a3420, 0.7), x, y, -0.25);
       }
-      this.inner = new THREE.MeshStandardMaterial({ color: 0x1d2a27, emissive: 0x7fe0c0, emissiveIntensity: 0.3, roughness: 0.9 });
-      put(this, new THREE.PlaneGeometry(0.84, 0.88), this.inner, 0, 0.475, 0.2, [0, Math.PI, 0]);
+      const inner = new THREE.MeshStandardMaterial({ color: 0x8a6a48, emissive: 0xffc98a, emissiveIntensity: 0.22, roughness: 0.9 });
+      put(this, new THREE.BoxGeometry(0.84, 0.92, 0.01), inner, 0, 0.5, 0.21);
+      put(this, new THREE.BoxGeometry(0.84, 0.025, 0.4), inner, 0, 0.4675, 0.02); // 合図灯を置く棚
 
       // 扉。左の蝶番を軸に開く（開くと、中の灯が見える）
       this.pivot = new THREE.Group();
@@ -61,45 +62,60 @@ function stationMisakiBeaconClasses() {
       put(this.pivot, new THREE.CylinderGeometry(0.012, 0.012, 0.1, 10), matte(0xc4c9ce, 0.35, 0.8), 0.7, 0, -0.03, [Math.PI / 2, 0, 0]);
       put(this.pivot, new THREE.BoxGeometry(0.05, 0.28, 0.02), matte(0xc4c9ce, 0.35, 0.8), 0.7, 0, -0.03);
 
-      // 台。木の上に金属の天板を載せ、その上に2つの押しボタンと、押した順の灯5つ
-      put(this, new THREE.BoxGeometry(1.0, 0.04, 0.7), matte(0x6e7b78, 0.4, 0.5), 0, 1.02, 0);
-      const buttonMat = (color) => matte(color, 0.35, 0.1);
+      // 台。木の上に、手前へ傾けた操作盤を載せる。上から、押した順の灯5つ・押しボタン・札
+      const body = new THREE.Shape([[-0.33, 1.0], [0.33, 1.0], [0.33, 1.34], [0.2, 1.34], [-0.33, 1.08]].map(([z, y]) => new THREE.Vector2(-z, y)));
+      const hood = put(this, new THREE.ExtrudeGeometry(body, { depth: 1.0, bevelEnabled: false }), matte(0x3f4d49, 0.45, 0.4), -0.5, 0, 0, [0, Math.PI / 2, 0]);
+      hood.castShadow = false;
+      const panel = new THREE.Group(); // +X が立つ人から見て右、+Y が上、+Z が面から手前
+      panel.position.set(0, 1.21, -0.065);
+      panel.rotation.set(-(Math.PI / 2 - Math.atan2(0.26, 0.53)), Math.PI, 0, 'YXZ');
+      this.add(panel);
+      put(panel, new THREE.BoxGeometry(0.94, 0.54, 0.012), matte(0x20282a, 0.5, 0.2), 0, 0, 0.004);
+      const ring = matte(0xb9bdb8, 0.3, 0.7);
       this.lamps = [0, 1, 2, 3, 4].map((i) => {
-        const lamp = put(this, new THREE.BoxGeometry(0.09, 0.03, 0.09), new THREE.MeshStandardMaterial({ color: 0x55534c, emissive: 0xffb347, emissiveIntensity: 0.05 }), -0.36 + i * 0.18, 1.045, 0.2);
-        return lamp.material;
+        const x = -0.32 + i * 0.16;
+        put(panel, new THREE.CylinderGeometry(0.043, 0.046, 0.016, 32), ring, x, 0.17, 0.014, [Math.PI / 2, 0, 0]);
+        return put(panel, new THREE.SphereGeometry(0.034, 28, 14), new THREE.MeshStandardMaterial({ color: 0x55534c, emissive: 0xffb347, emissiveIntensity: 0.05, roughness: 0.3 }), x, 0.17, 0.02).material;
       });
-      for (const [x, label] of [[-0.2, '長'], [0.2, '短']]) {
-        const key = put(this, new THREE.CylinderGeometry(0.06, 0.07, 0.07, 28), buttonMat(label === '長' ? 0xc0392b : 0x2f6fb0), x, 1.075, -0.1);
+      for (const [x, label, color] of [[-0.2, '長', 0xc0392b], [0.2, '短', 0x2f6fb0]]) {
+        put(panel, new THREE.CylinderGeometry(0.085, 0.09, 0.018, 40), ring, x, 0.01, 0.016, [Math.PI / 2, 0, 0]);
+        const key = put(panel, new THREE.CylinderGeometry(0.066, 0.07, 0.05, 40), matte(color, 0.35, 0.1), x, 0.01, 0.036, [Math.PI / 2, 0, 0]);
         this.button(key, 'press', label, { label, sound: 'audio/switch' });
-        const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), new THREE.MeshStandardMaterial({ map: stationCanvasTexture((g, W, H) => { g.fillStyle = '#e9e4d6'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d1d1f'; g.font = `bold ${Math.round(H * 0.7)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, W / 2, H * 0.55); }, 256, 0.14, 0.14), roughness: 0.6 }));
-        tag.rotation.x = -Math.PI / 2;
-        tag.position.set(x, 1.0415, 0.12);
-        this.add(tag);
+        const map = stationCanvasTexture((g, W, H) => { g.fillStyle = '#e9e4d6'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d1d1f'; g.font = `bold ${Math.round(H * 0.8)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, W / 2, H * 0.55); }, 256, 0.16, 0.1);
+        put(panel, new THREE.PlaneGeometry(0.16, 0.1), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.6 }), x, -0.16, 0.0125);
       }
 
-      // 手掛かりの札。台の北の縁に立てる
+      // 手掛かりの札
       const cardMap = stationCanvasTexture((g, W, H) => {
         g.fillStyle = '#f6f2e4'; g.fillRect(0, 0, W, H);
         g.strokeStyle = '#2f2a24'; g.lineWidth = 8; g.strokeRect(14, 14, W - 28, H - 28);
         g.fillStyle = '#2f2a24'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = `bold ${Math.round(H * 0.2)}px "Yu Gothic", sans-serif`; g.fillText('返信灯', W / 2, H * 0.22);
-        g.font = `${Math.round(H * 0.13)}px "Yu Gothic", sans-serif`;
-        g.fillText('灯台の光と同じ順に、', W / 2, H * 0.47);
-        g.fillText('長・短を送り返すこと。', W / 2, H * 0.65);
-        g.fillText('返事が合えば、備品箱が開く。', W / 2, H * 0.83);
-      }, 1300, 1.3, 0.42);
-      // 札は箱の西側に立て、ボタンへの見通しを遮らないようにする
-      put(this, new THREE.BoxGeometry(0.05, 1.0, 0.05), matte(0x4f5a57, 0.4, 0.6), -0.95, 0.5, 0.1);
-      put(this, new THREE.PlaneGeometry(0.9, 0.29), new THREE.MeshStandardMaterial({ map: cardMap, roughness: 0.7 }), -0.95, 1.2, -0.1, [0, Math.PI, 0]);
+        g.font = `bold ${Math.round(H * 0.17)}px "Yu Gothic", sans-serif`; g.fillText('返信灯', W / 2, H * 0.18);
+        g.font = `600 ${Math.round(H * 0.105)}px "Yu Gothic", sans-serif`;
+        g.fillText('灯台の光は、五つで一巡り。', W / 2, H * 0.38);
+        g.fillText('長く休んだ後の光から数え、', W / 2, H * 0.54);
+        g.fillText('同じ順に、長・短を送り返すこと。', W / 2, H * 0.7);
+        g.fillText('合えば、備品箱が開く。', W / 2, H * 0.86);
+      }, 1300, 1.0, 0.56);
+      // 札は箱の横に立て、ボタンへの見通しを遮らないようにする
+      put(this, new THREE.BoxGeometry(0.05, 1.0, 0.05), matte(0x4f5a57, 0.4, 0.6), -1.15, 0.5, 0.1);
+      put(this, new THREE.BoxGeometry(1.04, 0.6, 0.03), matte(0x4a3420, 0.7), -1.15, 1.28, 0.1);
+      put(this, new THREE.PlaneGeometry(1.0, 0.56), new THREE.MeshStandardMaterial({ map: cardMap, emissiveMap: cardMap, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.7 }), -1.15, 1.28, 0.083, [0, Math.PI, 0]);
 
-      // 海へ向いた投光器（北向き）。柱の上に傾けず載せ、レンズは発光する材質で光らせる
-      put(this, new THREE.BoxGeometry(0.08, 0.3, 0.08), matte(0x4f5a57, 0.4, 0.6), 0, 1.18, 0.32);
-      put(this, new THREE.CylinderGeometry(0.11, 0.13, 0.32, 24), matte(0x2c3236, 0.4, 0.6), 0, 1.38, 0.1, [Math.PI / 2, 0, 0]);
+      // 海へ向いた投光器。台の右に立て、光の筋を海へ伸ばす
+      put(this, new THREE.CylinderGeometry(0.03, 0.04, 1.5, 20), matte(0x4f5a57, 0.4, 0.6), 0.72, 0.75, 0.1);
+      put(this, new THREE.CylinderGeometry(0.15, 0.11, 0.3, 32), matte(0x2c3236, 0.4, 0.6), 0.72, 1.6, 0.12, [Math.PI / 2, 0, 0]);
+      put(this, new THREE.TorusGeometry(0.15, 0.014, 12, 36), ring, 0.72, 1.6, 0.27);
       this.lens = new THREE.MeshStandardMaterial({ color: 0x3a3f42, emissive: 0xfff0c0, emissiveIntensity: 0, roughness: 0.2 });
-      put(this, new THREE.CircleGeometry(0.1, 24), this.lens, 0, 1.38, -0.07, [0, Math.PI, 0]);
+      put(this, new THREE.CircleGeometry(0.14, 32), this.lens, 0.72, 1.6, 0.275);
+      this.beam = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      put(this, new THREE.CylinderGeometry(1.1, 0.13, 16, 40, 1, true), this.beam, 0.72, 1.6, 8.3, [Math.PI / 2, 0, 0]);
 
-      // 箱の床から台まで、通り抜けられないようにする（扉の中は見えるが、人は入れない）
-      stationSolid(this, [1.0, 1.05, 0.7], [0, 0.525, 0], false);
+      // 通り抜けられない所。前は、扉が開くと空く（塞いだままでは、中の合図灯に手が届かない）
+      stationSolid(this, [1.0, 1.05, 0.12], [0, 0.525, 0.29]);
+      for (const side of [-1, 1]) stationSolid(this, [0.08, 1.05, 0.55], [side * 0.46, 0.525, 0]);
+      stationSolid(this, [1.0, 0.1, 0.66], [0, 1.02, 0]);
+      this.shut = stationSolid(this, [0.84, 0.95, 0.08], [0, 0.48, -0.25]);
     }
 
     animating() { return this.alarm > 0 || this.flash > 0 || this.open !== this.target(); }
@@ -143,7 +159,9 @@ function stationMisakiBeaconClasses() {
         material.emissive.setHex(alarm ? 0xff3b2e : 0xffb347);
         material.emissiveIntensity = alarm ? 1.4 : lit ? 1.4 : 0.05;
       });
+      this.shut.visible = !accepted;
       this.lens.emissiveIntensity = this.flash > 0 ? 3 : 0;
+      this.beam.opacity = this.flash > 0 ? 0.12 : 0;
     }
   }
 
@@ -155,6 +173,7 @@ function stationMisakiBeacon(context, group) {
   const beacon = new MisakiBeacon({ code: STATION_MISAKI.pattern, keys: [['長', '短']] });
   context.entities.place('misaki.beacon', beacon, {
     position: STATION_MISAKI.box,
+    yaw: Math.PI,
     room: STATION_MISAKI.room,
     parent: group,
     view: new MisakiBeaconView(beacon),

@@ -1,6 +1,7 @@
 // 出発の合図（謎10）。白い丸の中に立ち、緑の合図灯を持って「合図を出す」。
 // 合うと given が true になり、電車が扉を閉めて発車する（train.js）。去った後に階段の柵が開く（platform-track.js）。
 // 断る理由は、白い丸・色・車内の順に判定し、表示板に出す。
+// 地上に出た後は、合図灯なしで、いつでも電車を呼び、送り出せる。
 
 const STATION_SIGNAL = Object.freeze({
   circle: [-11.5, -33.6],    // 白い丸の中心（床）
@@ -27,19 +28,43 @@ function stationPlatformSignalClasses() {
   class PlatformSignal extends EntityObject {
     static state = { given: false, message: '' };
     static actions = {
-      give: { label: '合図を出す', reach: 3.5, when: (signal, player) => signal.holdsLantern(player) }
+      give: { label: '合図を出す', reach: 3.5, when: (signal, player) => signal.free || signal.holdsLantern(player) }
     };
 
     holdsLantern(player) {
       return this.world.object('train.lantern')?.component(Holdable)?.state.heldBy === player.id;
     }
 
+    get free() { return stationCleared(this.world); }
+
     // 電車が止まり、合図灯を持つ人がいる間だけ操作を出す
     get available() {
+      if (this.free) return ['stopped', 'gone'].includes(this.world.object('platform.train').state.phase);
       return trainStopped(this.world) && !this.state.given && Boolean(this.world.object('train.lantern')?.component(Holdable)?.state.heldBy);
     }
 
+    // 自由運転。来ていなければ呼び、止まっていれば送り出す
+    dispatch() {
+      const train = this.world.object('platform.train');
+      if (train.state.phase === 'gone') {
+        if (stationOnTrack(this.world)) return this.refuse('線路に人がいます');
+        this.state.given = false;
+        train.begin('arriving');
+      } else if (trainStopped(this.world)) {
+        if (this.world.players.some((p) => stationPlatformSignalInCar(p.position))) return this.refuse('車内にお客様がいます');
+        this.state.given = true;
+      } else return this.refuse('電車は運転中です');
+    }
+
+    // 表の下の表示
+    get notice() {
+      if (!this.free) return this.state.message || STATION_SIGNAL.idle;
+      const { phase } = this.world.object('platform.train').state;
+      return { gone: '合図を出すと、電車が来ます。', stopped: '合図を出すと、電車が発車します。' }[phase] ?? '電車は運転中です。';
+    }
+
     give(player) {
+      if (this.free) return this.dispatch();
       const at = this.world.player(player.id)?.position;
       const [cx, cz] = STATION_SIGNAL.circle;
       if (!at || Math.hypot(at.x - cx, at.z - cz) > STATION_SIGNAL.circleR) {
@@ -129,24 +154,21 @@ function stationPlatformSignalClasses() {
       boardFace.position.set(sx + 0.026, 0.89, sz);
       this.add(boardFace);
       this.button(board, 'give', null, { label: '合図を出す', sound: 'audio/switch' });
-      this.message = null;
       this.given = this.object.state.given;
-      this.paintBoard(this.object.state.message);
     }
 
-    paintBoard(text) {
+    paintBoard(line) {
       const tex = this.boardTex;
       const g = tex.image.getContext('2d');
       const W = tex.image.width, H = tex.image.height;
       g.fillStyle = '#1c2a22'; g.fillRect(0, 0, W, H);
-      const line = text || STATION_SIGNAL.idle;
       g.fillStyle = "#ffa43a"; g.font = `${Math.round(Math.min(H * 0.32, (W * 0.92) / line.length))}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText(line, W / 2, H / 2);
       tex.needsUpdate = true;
     }
 
     update() {
-      const { given, message } = this.object.state;
+      const { given } = this.object.state, message = this.object.notice;
       this.visible = true;
       if (message !== this.message) {
         this.message = message;

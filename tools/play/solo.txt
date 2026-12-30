@@ -173,13 +173,43 @@ press:train.trial/2番の点検灯
 press:train.trial/5番の点検灯
 press:train.trial/報告
 expect:app.entities.get('platform.train').state.passed === true
+# 岬公園駅。灯台の光（長・短・短・長・短）に返信灯で答え、合図灯を受け取って、点検盤の「出発」で戻る
 wait:9000
 wait:9000
 wait:9000
-expect:app.entities.get('platform.train').state.phase === 'stopped' && app.entities.get('platform.train').state.tested
-go:12.1,-37.6
-expect:app.entities.get('train.locker').state.open === true
+wait:4000
+expect:app.entities.get('platform.train').state.phase === 'visiting'
+expect:player.rooms.currentId() === 'misaki'
+wait:1500
+go:330,-37.6;338,-37.6;338,-34;345.4,-33.5
+look:north:-20
+press:misaki.beacon/短
+press:misaki.beacon/短
+press:misaki.beacon/短
+press:misaki.beacon/短
+press:misaki.beacon/短
+expect:app.entities.get('misaki.beacon').state.mistakes === 1
+press:misaki.beacon/長
+press:misaki.beacon/短
+press:misaki.beacon/短
+press:misaki.beacon/長
+press:misaki.beacon/短
+expect:app.entities.get('misaki.beacon').state.accepted
+wait:1500
+look:north:-30
 use:合図灯
+go:338,-34;338,-37.6;330,-37.6;322.6,-37.6
+press:train.trial/出発
+expect:app.entities.get('platform.train').state.leg === 'home'
+wait:9000
+wait:9000
+wait:9000
+wait:9000
+wait:8000
+expect:app.entities.get('platform.train').state.phase === 'stopped' && app.entities.get('platform.train').state.tested
+expect:player.rooms.currentId() === 'station'
+wait:1500
+go:12.1,-37.6
 eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
 save:tools/play/state/lantern.json
 go:12.1,-35.0

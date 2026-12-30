@@ -1,7 +1,7 @@
 // 自動保存と、「最初からやり直す」操作盤（2回押す）。
 // 保存するのは、1人で遊ぶ人と、部屋の作成者のブラウザーだけとする。参加者の画面では保存しない。
 
-const STATION_SAVE_KEY = 'station-meta:1';
+const STATION_SAVE_KEY = 'station-meta:2';
 
 function stationBuildRestart(context) {
   const { THREE, EntityObject, ObjectView, surfaceMesh } = Metaroom;

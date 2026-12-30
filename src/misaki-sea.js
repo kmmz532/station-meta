@@ -116,27 +116,47 @@ function stationMisakiLighthouseClasses() {
   return { MisakiLighthouse, MisakiLighthouseView };
 }
 
+// さざ波の面の向き（法線マップ）。上下左右がつながる
+function stationMisakiRipple() {
+  const { THREE } = Metaroom, n = 128, data = new Uint8Array(n * n * 4), turn = Math.PI * 2 / n;
+  const waves = [[3, 2, 0.5, 0.3], [-2, 5, 0.42, 1.7], [7, -3, 0.26, 4.1], [5, 9, 0.2, 2.6], [-11, 6, 0.13, 0.9]];
+  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) {
+    let dx = 0, dy = 0;
+    for (const [u, v, size, phase] of waves) {
+      const slope = size * Math.cos((u * i + v * j) * turn + phase), length = Math.hypot(u, v);
+      dx += slope * u / length;
+      dy += slope * v / length;
+    }
+    const scale = 1 / Math.hypot(dx, dy, 1);
+    data.set([dx * scale, dy * scale, scale].map((value) => Math.round((value * 0.5 + 0.5) * 255)), (j * n + i) * 4);
+    data[(j * n + i) * 4 + 3] = 255;
+  }
+  const texture = new THREE.DataTexture(data, n, n);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function stationMisakiSea(context, group) {
   const { THREE, surfaceMesh } = Metaroom;
   const { level, base } = STATION_MISAKI_SEA;
 
-  // 海。ホームの北の護岸から先へ広がり、波は時間で少しずつ動く（見た目だけで、規則には関係しない）
-  const water = new THREE.PlaneGeometry(160, 158.8, 64, 40);
-  const waterMesh = new THREE.Mesh(water, new THREE.MeshStandardMaterial({ color: 0x2d6e7e, roughness: 0.22, metalness: 0.1 }));
+  // 海。さざ波の向きの絵を流し、灯台の光と空の明るさを散らす。部屋にいる間だけ動かす
+  const ripple = stationMisakiRipple();
+  ripple.repeat.set(26, 26);
+  const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(260, 220), new THREE.MeshStandardMaterial({ color: 0x1d4653, roughness: 0.28, metalness: 0.35, normalMap: ripple, normalScale: new THREE.Vector2(0.55, 0.55) }));
   waterMesh.rotation.x = -Math.PI / 2;
-  waterMesh.position.set(360, level, -41.2 - 158.8 / 2);
+  waterMesh.position.set(360, level, -41.2 - 110);
   group.add(waterMesh);
-  let clock = 0;
-  const flat = water.attributes.position.array.slice();
-  context.hooks.on('simulation:tick', (dt = 0) => {
-    clock += dt;
-    const pos = water.attributes.position;
-    for (let i = 0; i < pos.count; i += 1) {
-      const x = flat[i * 3], y = flat[i * 3 + 1];
-      pos.setZ(i, 0.05 * Math.sin(x * 0.22 + clock * 0.6) + 0.04 * Math.cos(y * 0.31 - clock * 0.5));
-    }
-    pos.needsUpdate = true;
-  });
+  context.hooks.on('frame', (dt = 0) => {
+    if (!group.visible) return;
+    ripple.offset.x = (ripple.offset.x + dt * 0.012) % 1;
+    ripple.offset.y = (ripple.offset.y + dt * 0.02) % 1;
+  }, { active: () => group.visible });
 
   // 岬の岩場。大きな塊と、手前の小さな岩。根元は水面の下まで埋める
   const rock = (center, scale, seed, color = 0x5d5950) => {
@@ -157,6 +177,12 @@ function stationMisakiSea(context, group) {
   rock([338, -1.8, -66], [4.5, 2.2, 3.5], 2.4);
   rock([368, -1.9, -74], [3.2, 2.0, 2.6], 0.7, 0x6a655b);
   rock([322, -1.9, -82], [5.5, 2.2, 4.0], 3.1, 0x66605a);
+  // トンネルの上の山が、海へ落ちる所
+  rock([262, -1.6, -59], [15, 5.2, 5.5], 0.4, 0x6a6558);
+  rock([285, -1.9, -58], [8, 3.4, 4.6], 1.9, 0x6a6558);
+  rock([299, -2, -51], [5, 2.4, 3.6], 4.2, 0x625d52);
+  rock([377, -1.9, -58], [8, 3.4, 4.6], 2.7, 0x6a6558);
+  rock([402, -1.6, -59], [15, 5.2, 5.5], 1.1, 0x6a6558);
 
   // 灯台は別の物（EntityObject）として置く。光り方は見た目の中で、共有の時刻から決める
   const { MisakiLighthouse, MisakiLighthouseView } = stationMisakiLighthouseClasses();

@@ -212,11 +212,13 @@ function stationMonument(context, [x, y, z]) {
 }
 
 // 街路樹。枝分かれした幹と、形をくずした葉のかたまり
-function stationTree(context, [x, y, z], size) {
+function stationTree(context, [x, y, z], size, { parent = context.render.scene, planter = true } = {}) {
   const { THREE } = Metaroom;
   const o = context.objects;
-  o.addBox({ size: [1.5, 0.3, 1.5], position: [x, y + 0.15, z], surface: 'concrete', color: 0x9a968a });
-  o.addBox({ size: [1.26, 0.04, 1.26], position: [x, y + 0.31, z], surface: 'gravel', color: 0x4d3b2a, collider: false });
+  if (planter) {
+    o.addBox({ size: [1.5, 0.3, 1.5], position: [x, y + 0.15, z], surface: 'concrete', color: 0x9a968a });
+    o.addBox({ size: [1.26, 0.04, 1.26], position: [x, y + 0.31, z], surface: 'gravel', color: 0x4d3b2a, collider: false });
+  }
   const bark = new THREE.MeshStandardMaterial({ color: 0x5c4836, roughness: 0.95 });
   const tree = new THREE.Group();
   const limb = (from, to, r0, r1) => {
@@ -226,7 +228,7 @@ function stationTree(context, [x, y, z], size) {
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
     tree.add(mesh);
   };
-  limb([0, 0.3, 0], [0.05, 2.3, 0], 0.15, 0.1);
+  limb([0, planter ? 0.3 : -0.2, 0], [0.05, 2.3, 0], 0.15, 0.1);
   limb([0.05, 2.2, 0], [0.8, 3.4, 0.3], 0.08, 0.04);
   limb([0.05, 2.2, 0], [-0.7, 3.5, 0.2], 0.08, 0.04);
   limb([0.05, 2.2, 0], [0.1, 3.8, -0.6], 0.08, 0.04);
@@ -247,5 +249,5 @@ function stationTree(context, [x, y, z], size) {
   });
   tree.scale.setScalar(size);
   tree.position.set(x, y, z);
-  context.render.scene.add(tree);
+  parent.add(tree);
 }

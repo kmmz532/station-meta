@@ -99,7 +99,8 @@ function stationTrainLcd() {
   let shown = null;
   // time は流し始めてからの秒数、chosen は決まった行先の番号（決まっていなければ null）、train は電車の状態
   const show = (time, chosen = null, train = {}) => {
-    const trial = chosen !== null && !train.tested && (train.phase === 'testing' ? (train.leg === 'home' && !train.passed ? 'back' : train.leg) : 'ready');
+    const { phase, leg, passed } = train;
+    const trial = chosen !== null && (phase === 'testing' ? (leg === 'home' && !passed ? 'back' : leg) : phase === 'visiting' ? 'visiting' : !passed && 'ready');
     const page = trial ? `trial/${trial}` : chosen === null ? Math.floor(time / STATION_LCD_SECONDS) % (STATION_LINE_STOPS.length + 1) : `bound${chosen}`;
     if (page === shown) return;
     shown = page;

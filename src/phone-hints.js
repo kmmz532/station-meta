@@ -15,7 +15,7 @@ const STATION_STEPS = [
   { id: 'ticket', title: '切符', done: (w) => stationStateOf(w, 'ticket.machine').issued, hints: [
     '改札の上の札、路線図、運賃表を見比べてください。',
     '使えるのは、岬公園行きだけです。米田から何駅目かを数えてください。',
-    '4駅目のため、250円のボタンです。'] },
+    '3駅目のため、250円のボタンです。'] },
   { id: 'gate', title: '改札', done: (w) => stationStateOf(w, 'ticket.gate').open, hints: ['券売機から切符を取り、改札を開けてください。'] },
   { id: 'key', title: '機械室の鍵', done: (w) => stationStateOf(w, 'machine.door').unlocked, hints: [
     '機械室の鍵は、駅員室の鍵箱にあります。横の3枚の紙を読んでください。',
@@ -39,18 +39,22 @@ const STATION_STEPS = [
     '駅員室の配線盤です。横の作業札に、通れない所が書いてあります。',
     '分岐Bと工事区間を避け、2番線へ着く道を作ってください。',
     'Aを下、Cを上、Dを下にして、「進路を開く」を押してください。'] },
-  { id: 'arrival', title: '終電', done: (w) => ['stopped', 'testing', 'leaving', 'gone'].includes(stationStateOf(w, 'platform.train').phase), hints: [
+  { id: 'arrival', title: '終電', done: (w) => ['stopped', 'testing', 'visiting', 'leaving', 'gone'].includes(stationStateOf(w, 'platform.train').phase), hints: [
     '終業の仕事は終わりました。シャッターの先のホームで、終電を迎えてください。'] },
   { id: 'destination', title: '最後の行先', done: (w) => stationStateOf(w, 'train.destination').chosen !== null, hints: [
     '電車の運転台の手前に、行先の取っ手と、駅長の書き置きがあります。',
     '待合室の絵は、岬の灯台です。扉の上の画面で、灯台の駅番号を確かめてください。',
     '取っ手をM03に合わせて、決めてください。'] },
-  { id: 'trial', title: '試運転', done: (w) => stationStateOf(w, 'train.locker').open, hints: [
+  { id: 'trial', title: '試運転', done: (w) => stationStateOf(w, 'platform.train').passed, hints: [
     '運転台と反対の端に、点検盤があります。「出発」を押すと、お客様を乗せる前の試運転に出ます。',
     'トンネルの壁に、1から6の点検灯があります。奇数は進行方向の左、偶数は右の窓から見えます。',
     '消えているのは2番と5番です。電車が止まったら、点検盤で2と5を消灯にして、「報告」を押してください。'] },
+  { id: 'misaki', title: '岬公園駅', done: (w) => stationStateOf(w, 'platform.train').tested, hints: [
+    '合図灯は、岬公園駅の備品箱にあります。箱の前から見える灯台の光に、返信灯で答えてください。',
+    '灯台は、長い光と短い光を5回、決まった順に繰り返します。長い休みの次の光が、始まりです。',
+    '長、短、短、長、短の順です。合図灯を持って電車に乗り、点検盤の「出発」で米田駅へ戻ってください。'] },
   { id: 'departure', title: '出発の合図', done: (w) => stationStateOf(w, 'platform.signal').given, hints: [
-    '電車の物入れの合図灯を持ち、ホームの西の端にある合図の表を読んでください。',
+    '岬公園駅で受け取った合図灯を持ち、ホームの西の端にある合図の表を読んでください。',
     '白い丸の中に立って合図します。灯の色は変えられます。車内に人がいると発車できません。',
     '全員が降りてから、合図灯を緑にし、白い丸の中で合図を出してください。'] },
   { id: 'pictures', title: '非常口', done: (w) => stationStateOf(w, 'exit.pictures').solved, hints: [
@@ -62,7 +66,9 @@ const STATION_STEPS = [
     '合図灯を緑にして壁に近づくと、矢印が浮かびます。',
     '左、右、左の順に進むと、地上への階段に着きます。'] }
 ];
-const stationCurrentStep = (world) => STATION_STEPS.find((step) => !step.done(world)) ?? null;
+// 地上に出たか。出た後は、電車を自由に運転できる
+const stationCleared = (world) => (stationStateOf(world, 'station.record').seconds ?? null) !== null;
+const stationCurrentStep = (world) => (stationCleared(world) ? null : STATION_STEPS.find((step) => !step.done(world)) ?? null);
 
 function stationRecordClasses() {
   const { EntityObject, ObjectView, THREE, surfaceMesh } = Metaroom;
@@ -186,23 +192,24 @@ function stationRecordClasses() {
   return { StationRecord, StationPhone, StationPhoneView };
 }
 
-function stationBuildPhones(context) {
+function stationBuildPhones(context, misaki) {
   const o = context.objects;
   const { StationRecord, StationPhone, StationPhoneView } = stationRecordClasses();
   const record = new StationRecord();
   context.entities.place('station.record', record, { position: [0, 0, 0], view: new Metaroom.ObjectView(record), prompts: false }); // 形のない記録
   // 台。名前・位置・向き・台を作るか（待合室と切符売場の台は、それぞれの区域のファイルにある）
-  for (const [name, [x, z], yaw, table] of [
+  for (const [name, [x, z], yaw, table, room, parent] of [
     ['waiting', [-3.9, -3.3], 0, false], ['ticket', [-3.72, -9.0], 0, false],
-    ['concourse', [6.6, -16.9], -Math.PI / 2, true], ['platform', [-5.4, -27], Math.PI, true]
+    ['concourse', [6.6, -16.9], -Math.PI / 2, true], ['platform', [-5.4, -27], Math.PI, true],
+    ['misaki', [334.4, -29.1], Math.PI, true, STATION_MISAKI.room, misaki]
   ]) {
     if (table) {
       const turned = Math.abs(Math.sin(yaw)) > 0.5;
       const size = (w, h, d) => (turned ? [d, h, w] : [w, h, d]);
-      o.addBox({ size: size(0.6, 0.66, 0.46), position: [x, 0.33, z], surface: 'wood', color: 0x5b3b22 });
-      o.addBox({ size: size(0.66, 0.04, 0.52), position: [x, 0.68, z], surface: 'wood', color: 0x73492a });
+      o.addBox({ size: size(0.6, 0.66, 0.46), position: [x, 0.33, z], surface: 'wood', color: 0x5b3b22, parent });
+      o.addBox({ size: size(0.66, 0.04, 0.52), position: [x, 0.68, z], surface: 'wood', color: 0x73492a, parent });
     }
     const phone = new StationPhone();
-    context.entities.place(`phone.${name}`, phone, { position: [x, 0.7, z], yaw, view: new StationPhoneView(phone), label: '黒電話' });
+    context.entities.place(`phone.${name}`, phone, { position: [x, 0.7, z], yaw, ...(room && { room, parent }), view: new StationPhoneView(phone), label: '黒電話' });
   }
 }

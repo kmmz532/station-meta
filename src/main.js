@@ -4,7 +4,9 @@ function pluginStation() {
     id: 'station',
     requires: ['daylight', 'multiplayer'],
     setup(context) {
+      stationBuildRooms(context);
       const platform = stationBuildPlatform(context);
+      stationBuildPassingStations(context);
       stationBuildPlatformDecor(context);
       stationBuildTunnel(context);
       stationBuildTrain(context);
@@ -31,9 +33,9 @@ function pluginStation() {
       stationTicketRoomDecor(context);
       stationBuildTicketMachines(context);
       stationBuildOutside(context);
-      stationBuildPhones(context);
       stationBuildEnding(context);
-      stationBuildMisaki(context);
+      const misaki = stationBuildMisaki(context);
+      stationBuildPhones(context, misaki);
       stationBuildRestart(context);
       context.render.scene.add(context.plugin('daylight').createSky({ radius: 110 }));
       stationStartSaving(context); // すべての物を置いた後

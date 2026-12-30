@@ -101,26 +101,9 @@ function stationWallBoard(context, { at: [x, y, z], yaw, size: [w, h], pixels, d
   context.render.scene.add(board);
 }
 
-// 駅名標
+// 駅名標（絵は name-board.js）
 function stationNameBoard(context, at, yaw, scale = 1) {
-  stationWallBoard(context, {
-    at, yaw, size: [4.2 * scale, 1.35 * scale], pixels: 1536, glow: 0.45,
-    draw(g, W, H) {
-      const text = (value, x, y, size, align = 'center', color = '#17211d') => {
-        g.font = `700 ${Math.round(H * size)}px "Yu Gothic", sans-serif`;
-        g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle';
-        g.fillText(value, W * x, H * y);
-      };
-      g.fillStyle = '#f7f6f0'; g.fillRect(0, 0, W, H);
-      text('米 田', 0.5, 0.29, 0.36);
-      text('め  た', 0.5, 0.56, 0.1);
-      g.fillStyle = '#2f5d50'; g.fillRect(0, H * 0.67, W, H * 0.13);
-      g.fillStyle = '#e2572b'; g.fillRect(W * 0.47, H * 0.67, W * 0.06, H * 0.13);
-      text('Meta', 0.5, 0.9, 0.12);
-      text('終点', 0.04, 0.9, 0.11, 'left');
-      text('川端 ▶', 0.96, 0.9, 0.11, 'right');
-    }
-  });
+  stationWallBoard(context, { at, yaw, size: [4.2 * scale, 1.35 * scale], pixels: 1536, glow: 0.45, draw: stationDrawNameBoard(-1, yaw === 0 ? 'north' : 'south') });
 }
 
 // 広告と掲示。線路の向こうに4枚、ホームの南の壁に3枚

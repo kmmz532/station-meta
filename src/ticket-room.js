@@ -46,7 +46,7 @@ function stationTicketRoomDecor(context) {
   o.addBox({ size: [0.04, 0.75, 0.04], position: [2.65, 0.375, -5.1], surface: 'steel', color: 0x6d7278 });
 }
 
-// 路線（米田から岬公園までは4駅目。運賃の根拠）
+// 路線（米田から岬公園までは3駅目。運賃の根拠）
 function stationDrawRouteMap(g, W, H) {
   g.fillStyle = '#f6f2e6';
   g.fillRect(0, 0, W, H);
@@ -57,7 +57,7 @@ function stationDrawRouteMap(g, W, H) {
   g.textBaseline = 'middle';
   g.font = `700 ${Math.round(H * 0.09)}px sans-serif`;
   g.fillText('路線図', W * 0.04, H * 0.08);
-  const names = ['米田', '川端', '米田温泉', '市役所前', '岬公園'];
+  const names = ['米田', ...STATION_LINE_STOPS.map(({ name }) => name)];
   const x0 = W * 0.1, x1 = W * 0.9, y = H * 0.55;
   g.strokeStyle = '#2f6b3a';
   g.lineWidth = 14;
@@ -83,7 +83,7 @@ function stationDrawRouteMap(g, W, H) {
   g.fillText('● 現在地', W * 0.04, H * 0.9);
 }
 
-// 運賃表（1〜2駅 150円、3駅 200円、4〜5駅 250円、6駅以上 300円）
+// 運賃表（1駅 150円、2駅 200円、3〜4駅 250円、5駅以上 300円）
 function stationDrawFareTable(g, W, H) {
   g.fillStyle = '#f6f2e6';
   g.fillRect(0, 0, W, H);
@@ -94,7 +94,7 @@ function stationDrawFareTable(g, W, H) {
   g.textBaseline = 'middle';
   g.font = `700 ${Math.round(W * 0.09)}px sans-serif`;
   g.fillText('運賃表', W / 2, H * 0.065);
-  const rows = [['1〜2駅', '150円'], ['3駅', '200円'], ['4〜5駅', '250円'], ['6駅以上', '300円']];
+  const rows = [['1駅', '150円'], ['2駅', '200円'], ['3〜4駅', '250円'], ['5駅以上', '300円']];
   rows.forEach(([a, b], i) => {
     const y = H * (0.24 + i * 0.19);
     g.fillStyle = i % 2 ? '#e9e2cf' : '#f6f2e6';
