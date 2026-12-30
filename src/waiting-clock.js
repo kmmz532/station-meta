@@ -11,19 +11,23 @@ function stationClockClasses() {
     static state = { hour: 3, minute: 50, solved: false };
     static actions = {
       minute: { label: '進める' },
-      hour: { label: '進める' }
+      hour: { label: '進める' },
+      minuteBy: { accepts: (step) => step === 1 || step === -1 }, // ホイール
+      hourBy: { accepts: (step) => step === 1 || step === -1 }
     };
 
-    minute() {
+    minute() { return this.minuteBy(null, 1); }
+    minuteBy(_player, step) {
       if (this.state.solved) return this.refuse('時刻は合っています');
-      this.state.minute = (this.state.minute + 5) % 60;
+      this.state.minute = (this.state.minute + 5 * step + 60) % 60;
       this.check();
       return undefined;
     }
 
-    hour() {
+    hour() { return this.hourBy(null, 1); }
+    hourBy(_player, step) {
       if (this.state.solved) return this.refuse('時刻は合っています');
-      this.state.hour = (this.state.hour + 1) % 12;
+      this.state.hour = (this.state.hour + step + 12) % 12;
       this.check();
       return undefined;
     }
@@ -99,8 +103,8 @@ function stationClockClasses() {
         this.add(plate);
         return mesh;
       });
-      this.button(this.knobMeshes[0], 'minute', undefined, { label: '長針' });
-      this.button(this.knobMeshes[1], 'hour', undefined, { label: '短針' });
+      this.button(this.knobMeshes[0], 'minute', undefined, { label: '長針', wheel: 'minuteBy' });
+      this.button(this.knobMeshes[1], 'hour', undefined, { label: '短針', wheel: 'hourBy' });
       this.apply();
     }
 

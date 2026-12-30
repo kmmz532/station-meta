@@ -30,6 +30,7 @@ function stationDestinationClasses() {
     static state = { pointed: 0, sign: null, chosen: null, message: '', local: false }; // sign は行先幕に出す行先。取っ手を回すと、すぐに変わる。local は、種別が各停か
     static actions = {
       turn: { label: '回す', reach: 2.4 },
+      turnBy: { reach: 2.4, accepts: (step) => step === 1 || step === -1 }, // ホイール
       swap: { label: '種別を変える', reach: 2.4 },
       decide: { label: '決定', reach: 2.4 }
     };
@@ -48,11 +49,12 @@ function stationDestinationClasses() {
       if (this.state.chosen !== null) return '行先は決まっています';
       return null;
     }
-    turn() {
+    turn() { return this.turnBy(null, 1); }
+    turnBy(_player, step) {
       const why = this.blocked();
       if (why) return this.refuse(why);
       const { state } = this;
-      state.pointed = state.sign = (state.pointed + 1) % STATION_DEST.marks.length;
+      state.pointed = state.sign = (state.pointed + step + STATION_DEST.marks.length) % STATION_DEST.marks.length;
       if (this.free) state.chosen = state.pointed;
     }
     swap() {
@@ -184,8 +186,8 @@ function stationDestinationClasses() {
       stationSolid(this, [1.9, 0.78, 0.4], [0, 0.39, -0.03]);
       stationSolid(this, [1.9, 0.72, 0.4], [0, 1.14, -0.03]);
 
-      this.button(this.dial, 'turn', null, { label: '行先の取っ手', sound: 'audio/switch' });
-      this.button(this.kind, 'swap', null, { label: '種別', sound: 'audio/switch' });
+      this.button(this.dial, 'turn', null, { label: '行先の取っ手', sound: 'audio/switch', wheel: 'turnBy' });
+      this.button(this.kind, 'swap', null, { label: '種別', sound: 'audio/switch', wheel: true });
       this.button(this.key, 'decide', null, { label: '行先' });
     }
 
@@ -205,7 +207,8 @@ function stationDestinationClasses() {
       this.visible = trainHere(world);
       // 取っ手は1回に1つずつ回る（米田から M01 へは、続けて回す）
       if (pointed !== this.pointed) {
-        this.target += (pointed - this.pointed + STATION_DEST.marks.length) % STATION_DEST.marks.length;
+        const { length } = STATION_DEST.marks, step = (pointed - this.pointed + length) % length;
+        this.target += step > length / 2 ? step - length : step; // 近いほうへ回す
         this.pointed = pointed;
       }
       this.angle += (this.target - this.angle) * Math.min(1, dt * 10);

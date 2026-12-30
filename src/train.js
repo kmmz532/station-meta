@@ -97,9 +97,9 @@ function stationTrainClasses() {
       if (this.room !== room) this.room = room;
     }
 
-    // 電車と、電車が止まっている駅にいる人
+    // 電車と、電車が止まっている駅にいる人。東は、岬公園駅のホームの端（電車から 18 m）まで含める
     get visitors() {
-      return this.world.players.filter(({ position: p }) => p && p.x > this.position.x - 32 && p.x < this.position.x + 14);
+      return this.world.players.filter(({ position: p }) => p && p.x > this.position.x - 32 && p.x < this.position.x + 20);
     }
 
     // 自由運転で、駅へ向かう。through なら、着いた後にまた次の駅へ進む

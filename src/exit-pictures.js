@@ -103,7 +103,7 @@ function stationExitClasses() {
         const value = pics.state.faces[k];
         stationExitPaint(tex[0], value);
         stationExitPaint(tex[1], (value + 1) % STATION_EXIT.kinds.length); // 裏には次の絵を描いておく
-        this.button(faces[0], `flip${k}`, null, { label: `札${k + 1}を回す`, sound: 'audio/switch' });
+        this.button(faces[0], `flip${k}`, null, { label: `札${k + 1}を回す`, sound: 'audio/switch', wheel: true });
         // 札の番号。駅長の言葉の番号と対応する
         const number = new Metaroom.TextObject(String(k + 1), { position: [wallX + 0.012, cardY - 0.31, z], rotationY: Math.PI / 2, width: 0.11, height: 0.11, fontSize: 760, color: '#2a1d12', background: '#efe6cf' });
         this.add(number.mesh);
