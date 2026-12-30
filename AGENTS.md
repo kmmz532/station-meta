@@ -34,6 +34,7 @@
 - 駅の名前・番号・順番は `STATION_LINE_STOPS` だけに書く。駅名標は `src/name-board.js` の `stationDrawNameBoard` で描き、隣駅と矢印は向きから求める。
 - 遠い区域は別の部屋（`room`）に分ける。電車で移る区間は、暗いトンネルの中で部屋を切り替える（`src/misaki.js`）。
 - 参加者が人の姿で見えるよう、標準アバター（`metaroom-default-avatars.min.js`）を読み込み、`createPlayer` の `avatar.defaultModels` へ `pixel` と `voxel` を渡す。読み込むだけでは反映されない。
+- 初めて入った人には、標準プラグイン `avatar-picker` がアバターを選ぶ画面を開く。ほかのワールドからアバターの指定を引き継いだ人には開かない。`avatar-customize`・`emote-customize`・`expression-customize` とともに、`createPlayer` の後に登録する。
 - 光源（`addLight`・`PointLight`）は全体で28個までとする。照明器具は光って見える材質で作り、光源は部屋に1〜2個とする。影は付けない。`Metaroom.lightweightPlugin()` が近い8個だけを計算するため、1か所から見える光源は8個までとする。
 - 部品を光線で調べる場合は、`metaroom/mesh-ray.js` の `createMeshRay` を使用する。まとめ描きの対象になった部品にも当たる。
 - 電車・昇降機など、乗った人を運ぶ物がある場合、人の部屋を位置から決める処理は `context.entities.ride()` が空のときだけ働かせる。本体が、乗っている物の部屋へ人を移す。

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>米田駅</title>
-<link rel="stylesheet" href="https://kmmz.jp/metaroom/metaroom.min.css?v=20261231-1">
+<link rel="stylesheet" href="https://kmmz.jp/metaroom/metaroom.min.css?v=20261231-3">
 </head>
 <body>
 <div id="canvas-container"></div>
-<script src="https://kmmz.jp/metaroom/metaroom.min.js?v=20261231-1"></script>
-<script src="https://kmmz.jp/metaroom/metaroom-default-avatars.min.js?v=20261231-1"></script>
+<script src="https://kmmz.jp/metaroom/metaroom.min.js?v=20261231-3"></script>
+<script src="https://kmmz.jp/metaroom/metaroom-default-avatars.min.js?v=20261231-3"></script>
 <script src="assets/models-embed.js?v=2"></script>
 <script src="assets/sounds-embed.js?v=1"></script>
 <script src="assets/voice-embed.js?v=1"></script>
@@ -85,6 +85,12 @@
     spawn: [0, 0, 0],
     avatar: { defaultModels: MetaroomDefaultAvatars.DEFAULT_AVATAR_MODELS.filter(({ id }) => id === 'pixel' || id === 'voxel') }
   });
+  // 初めて入ったときのアバター選択と、アバター・エモート・表情のカスタマイズ
+  const standard = (name, options) => app.host.use(Metaroom.modules[`metaroom/plugins/${name}`].default(options));
+  standard('avatar-picker');
+  standard('avatar-customize', { player, storageKey: 'station-meta:avatar-custom' });
+  standard('emote-customize', { player, storageKey: 'station-meta:emote-custom' });
+  standard('expression-customize', { player, storageKey: 'station-meta:expression-custom' });
   app.start();
 </script>
 </body>
