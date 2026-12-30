@@ -135,6 +135,42 @@ function stationBuildCityExit(context, city) {
   });
 
   stationCityExitRoof(context, city);
+  stationCityExitCamera(context, line);
+}
+
+// 三人称のカメラを、市役所前駅のホームと階段の中に収める。本体は、カメラを高さ0より下へ置かない
+function stationCityExitCamera(context, line) {
+  const { x, width, height, hole } = STATION_CITY_EXIT, { back, top } = STATION_PASSING, floor = -STATION_CITY.depth;
+  const point = new Metaroom.THREE.Vector3(), { clamp } = Metaroom.THREE.MathUtils;
+  const side = width / 2 - 0.12, low = floor + 0.12, high = floor + top - 0.15;
+  const inside = ({ x: px, y: py, z: pz }) => {
+    if (pz < back + 0.2) return py > low && py < high;
+    if (pz > hole[1]) return py > 0.1;
+    if (Math.abs(px - x) > side) return py > 1.2; // 腰壁より上なら、上屋のガラス越しに見る
+    const y = stationCityLineY(line, pz);
+    return py > y + 0.2 && (pz > hole[0] + 0.1 || py < y + height - 0.12);
+  };
+  context.hooks.filter('camera:clamp', (camera, head) => {
+    const { group, view } = context.player ?? {};
+    if (!view || group.position.x < STATION_CITY.border || group.position.y > -0.05) return camera;
+    const climbing = head.z > back && Math.abs(head.x - x) < width / 2;
+    if (!climbing && camera.y < -1) return camera; // 電車の中に収めたカメラは変えない
+    // 高さを0で切られる前の位置を、視線の上下の角度から求める
+    camera.y = head.y + Math.hypot(camera.x - head.x, camera.z - head.z) * Math.tan(clamp(view.state.pitch, -1.4, 1.4));
+    if (!climbing) { camera.y = clamp(camera.y, low, high); return camera; }
+    let near = 0, far = 1;
+    for (let k = 1; k <= 24; k += 1) {
+      if (inside(point.lerpVectors(head, camera, k / 24))) { near = k / 24; continue; }
+      far = k / 24;
+      break;
+    }
+    if (near === 1) return camera;
+    for (let k = 0; k < 6; k += 1) {
+      const middle = (near + far) / 2;
+      if (inside(point.lerpVectors(head, camera, middle))) near = middle; else far = middle;
+    }
+    return camera.lerpVectors(head, camera, near);
+  });
 }
 
 const stationCityHidden = () => stationMaterial('dark', 0x000000, { visible: false });
