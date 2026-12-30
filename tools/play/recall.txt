@@ -1,0 +1,14 @@
+# 自由運転。電車がほかの駅へ行ったままでも、ホームの合図で呼び戻せる
+load:tools/play/state/free.json
+wait:800
+at:-23.6,-30
+eval:player.group.position.set(-24.6,0,-30)
+wait:1500
+expect:player.rooms.currentId() === 'station'
+expect:app.entities.get('platform.train').state.phase === 'visiting'
+use:合図を出す
+expect:app.entities.get('platform.train').state.phase === 'arriving'
+expect:app.entities.get('platform.train').state.phase === 'stopped'
+expect:app.entities.get('platform.train').room === 'station'
+use:合図を出す
+expect:app.entities.get('platform.train').state.phase === 'leaving'

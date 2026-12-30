@@ -26,7 +26,7 @@ function stationBuildCitySquare(context, city) {
   stationBuildCityHall(context, plaza);
   const show = () => {
     const { x = 0, y = 0, z = 0 } = context.player?.group.position ?? {};
-    plaza.visible = x > STATION_CITY.border && (y > -8 || z > -30.6);
+    plaza.visible = x > STATION_CITY.border && (y > -8 || z > (Math.abs(x - STATION_CITY_EXIT.x) < 5 ? -35.6 : -30.6));
     lamps.emissiveIntensity = 2 * (1 - THREE.MathUtils.smoothstep(STATION_DAWN.minutes, 390, 400));
   };
   context.hooks.on('simulation:tick', show);

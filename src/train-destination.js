@@ -286,7 +286,7 @@ function stationBuildTrainDestination(context) {
   context.entities.place('train.lantern', lantern, { position: STATION_MISAKI.lantern, view: new LanternView(lantern), label: '合図灯', prompts: () => lantern.world.object('misaki.beacon').state.accepted });
 
   // 3人称のカメラが車体の外（台の裏）にある間は、人を隠さないよう台を消す
-  context.hooks.on('frame', (dt, camera) => {
+  context.hooks.on('player:render', (camera) => { // 台が動いた後の、描画に使うカメラで判定する
     const front = camera.position.x < desk.position.x + 0.25;
     for (const child of desk.children) if (!desk.solids.has(child)) child.visible = front;
   });

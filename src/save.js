@@ -92,7 +92,12 @@ function stationStartSaving(context) {
   hooks.on('frame', () => {
     const { player } = context;
     if (!player) return;
-    if (place) { player.group.position.set(...place); place = null; }
+    if (place) {
+      player.group.position.set(...place);
+      const room = stationRoomAt(place[0]);
+      if (room !== player.rooms.currentId()) player.rooms.enter(room);
+      place = null;
+    }
     if (record().round === round) return;
     // やり直し。物は作成者の画面で戻し、自分の位置は各自の画面で戻す
     round = record().round;

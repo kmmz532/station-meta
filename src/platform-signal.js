@@ -39,28 +39,34 @@ function stationPlatformSignalClasses() {
 
     // 電車が止まり、合図灯を持つ人がいる間だけ操作を出す
     get available() {
-      if (this.free) return ['stopped', 'gone'].includes(this.world.object('platform.train').state.phase);
+      if (this.free) return true;
       return trainStopped(this.world) && !this.state.given && Boolean(this.world.object('train.lantern')?.component(Holdable)?.state.heldBy);
     }
 
-    // 自由運転。来ていなければ呼び、止まっていれば送り出す
+    // 自由運転。止まっていれば送り出し、ほかの所にいれば呼ぶ。誰も乗っていない電車は、どこにいても呼び戻せる
     dispatch() {
       const train = this.world.object('platform.train');
-      if (train.state.phase === 'gone') {
-        if (stationOnTrack(this.world)) return this.refuse('線路に人がいます');
-        this.state.given = false;
-        train.begin('arriving');
-      } else if (trainStopped(this.world)) {
+      const { phase, leg, stop } = train.state;
+      if (trainStopped(this.world)) {
         if (this.world.players.some((p) => stationPlatformSignalInCar(p.position))) return this.refuse('車内にお客様がいます');
         this.state.given = true;
-      } else return this.refuse('電車は運転中です');
+        return;
+      }
+      const coming = phase === 'testing' && (leg === 'home' || stop === STATION_HOME_STOP) && train.position.x < STATION_MISAKI.border;
+      if (coming || phase === 'arriving') return this.refuse('電車は、まもなく到着します');
+      if (phase === 'leaving') return this.refuse('電車が出るまで、お待ちください');
+      if (stationOnTrack(this.world)) return this.refuse('線路に人がいます');
+      if (train.riders.length) return this.refuse('電車に、お客様が乗っています');
+      if (phase === 'visiting' && train.visitors.length) return this.refuse(`${stationStopName(stop)}駅に、お客様がいます`);
+      this.state.given = false;
+      train.begin('arriving');
     }
 
     // 表の下の表示
     get notice() {
       if (!this.free) return this.state.message || STATION_SIGNAL.idle;
       const { phase } = this.world.object('platform.train').state;
-      return { gone: '合図を出すと、電車が来ます。', stopped: '合図を出すと、電車が発車します。' }[phase] ?? '電車は運転中です。';
+      return { stopped: '合図を出すと、電車が発車します。', arriving: '電車が来ます。', leaving: '電車が出ます。' }[phase] ?? '合図を出すと、電車が来ます。';
     }
 
     give(player) {

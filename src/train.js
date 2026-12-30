@@ -74,8 +74,8 @@ function stationTrainClasses() {
       } else if (state.phase === 'testing') {
         this.trial(dt);
       } else if (state.phase === 'visiting') {
-        // 止まっている駅に誰もいなくなったら、米田駅へ戻す
-        if (this.idle(dt, this.visitors.length > 0)) return this.depart('home');
+        // 止まっている駅に誰もいなくなったら、米田駅へ戻す。米田駅の線路に人がいる間は待つ
+        if (this.idle(dt, this.visitors.length > 0 || stationOnTrack(this.world))) return this.depart('home');
         // 各停は、途中の駅でしばらく扉を開け、全員が車内にいれば次の駅へ進む
         if (!state.through) return;
         state.t += dt;
@@ -312,7 +312,9 @@ function stationTrainClasses() {
         if (front) this.beam.position.x = x + way * 1.1;
       }
       this.platformLight.intensity = phase === 'visiting' && this.object.state.stop !== 2 ? 24 : 0;
-      this.beam.intensity = phase === 'arriving' ? Math.min(1, t / 2) * 22 : here ? 5 : 0;
+      // 前方を照らす光は走る間だけ。車内にも届くため、止まっている間に向きを変えても明るさが変わらないようにする
+      const { intensity } = this.beam, want = phase === 'testing' ? 5 : 0;
+      this.beam.intensity = phase === 'arriving' ? Math.min(1, t / 2) * 22 : intensity + Math.max(-dt * 6, Math.min(dt * 6, want - intensity));
       for (const { inside } of this.cars) inside.intensity = here ? 9 : 0;
       if (this.doorsOpen || phase === 'testing' || this.lcdTime === 0) this.lcd.show(this.lcdTime += dt, target?.chosen ?? null, { ...this.object.state, free: cleared }, stationTrainX(this.object.state), target?.local);
       if (this.sign.show(returning ? STATION_HOME_STOP : target?.sign ?? null, target?.local, dt)) this.playSound('audio/switch', { range: 20 });

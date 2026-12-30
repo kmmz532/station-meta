@@ -101,9 +101,13 @@ function stationBuildPlatformFence(context) {
   };
   for (const [name, x] of [['west', -4.2], ['east', 12.2], ['rear.west', -23.42], ['rear.east', -7.3]])
     place(`platform.gate.${name}`, { width: 1.6, position: [x, 0, z], opens: beside, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
-  // 階段の柵。地上に出た後は、電車が岬公園駅にいる間も開ける
-  const clear = (world) => ['gone', ...(stationCleared(world) ? ['visiting'] : [])].includes(world?.object('platform.train')?.state.phase);
-  place('platform.gate.stairs', { width: 3, position: [8, 0, -33.5], opens: clear, locked: '電車が出るまで、線路には下りられません', label: '階段の柵' });
+  // 階段の柵。電車が去った後と、ほかの駅へ行っていて、戻ってくるところではない間に開く
+  const clear = (world) => {
+    const train = world?.object('platform.train'), { phase, leg, stop } = train?.state ?? {};
+    if (phase === 'gone' || phase === 'visiting') return true;
+    return phase === 'testing' && train.position.x > 90 && (leg === 'onward' || (leg === 'tour' && stop !== STATION_HOME_STOP));
+  };
+  place('platform.gate.stairs', { width: 3, position: [8, 0, -33.5], opens: clear, locked: '電車がホームを離れるまで、線路には下りられません', label: '階段の柵' });
   // 西の端の柵。線路に取り残された人が、電車がいる間もホームへ上がれる。ホームの側からは開かない
   place('platform.gate.end', { width: 1.2, position: [-26.3, 0, -33.5], opens: () => false, hold: 6, below: true, locked: '電車が動いています', label: '係員用の柵' });
 }

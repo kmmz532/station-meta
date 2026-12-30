@@ -138,7 +138,7 @@ function stationBuildCityExit(context, city) {
   stationCityExitCamera(context, line);
 }
 
-// 三人称のカメラを、市役所前駅のホームと階段の中に収める。本体は、カメラを高さ0より下へ置かない
+// 三人称のカメラを、市役所前駅のホームと階段の中に収める
 function stationCityExitCamera(context, line) {
   const { x, width, height, hole } = STATION_CITY_EXIT, { back, top } = STATION_PASSING, floor = -STATION_CITY.depth;
   const point = new Metaroom.THREE.Vector3(), { clamp } = Metaroom.THREE.MathUtils;
@@ -154,8 +154,8 @@ function stationCityExitCamera(context, line) {
     const { group, view } = context.player ?? {};
     if (!view || group.position.x < STATION_CITY.border || group.position.y > -0.05) return camera;
     const climbing = head.z > back && Math.abs(head.x - x) < width / 2;
-    if (!climbing && camera.y < -1) return camera; // 電車の中に収めたカメラは変えない
-    // 高さを0で切られる前の位置を、視線の上下の角度から求める
+    if (!climbing && context.entities.ride()) return camera; // 電車の中に収めたカメラは変えない
+    // 足元の高さで切られる前の位置を、視線の上下の角度から求める
     camera.y = head.y + Math.hypot(camera.x - head.x, camera.z - head.z) * Math.tan(clamp(view.state.pitch, -1.4, 1.4));
     if (!climbing) { camera.y = clamp(camera.y, low, high); return camera; }
     let near = 0, far = 1;
