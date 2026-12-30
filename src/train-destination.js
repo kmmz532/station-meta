@@ -158,7 +158,7 @@ function stationDestinationClasses() {
       box(this.dial, 0.012, 0.075, 0.004, matte(0xf4f1e8), 0, 0.055, 0.0745); // 向きの印
       face.add(this.dial);
       STATION_DEST.marks.forEach((name, k) => plate(face, [0.13, 0.07], [Math.sin(k * STATION_DEST_STEP) * 0.228, Math.cos(k * STATION_DEST_STEP) * 0.222, 0.013], 256, (g, W, H) => {
-        g.fillStyle = name === '米田' ? '#2f6b54' : '#1d4e79'; g.fillRect(0, 0, W, H);
+        g.fillStyle = STATION_LINE.color; g.fillRect(0, 0, W, H);
         g.fillStyle = '#ffffff'; g.font = `bold ${Math.round(H * 0.68)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(name, W / 2, H * 0.54);
       }));

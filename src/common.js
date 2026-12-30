@@ -13,6 +13,8 @@ const STATION_SIZE = Object.freeze({
 });
 
 // 地上への階段と、地面の高さ。地面は、ホームの天井（5.2）と線路のトンネル（4.8）より高くする
+// 米田線の色。壁の帯・看板・路線図・車内の表示は color、駅番号の印は mark を使う
+const STATION_LINE = Object.freeze({ color: '#2f6b54', mark: '#d9592b' });
 const STATION_SURFACE = Object.freeze({ x: -10, z: -52.6, stairs: 44, rise: 0.12, run: 0.28, top: 5.28, west: -22.32 });
 
 // 照明器具。天井に付く発光する板と、その下の光源（光源は全体で16個まで）

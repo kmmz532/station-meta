@@ -19,13 +19,13 @@ const STATION_MISAKI = Object.freeze({
 // 市役所前駅（M04）。岬公園駅の東のトンネルの先。地上に出た後の自由運転でだけ行ける
 const STATION_CITY = Object.freeze({
   room: 'city',
-  x: 640,        // 止まった電車の、1両目の中央
-  slope: [346, 595], // 線路が下る区間
+  x: 621,        // 止まった電車の、1両目の中央
+  slope: [346, 575], // 線路が下る区間
   ease: 24,      // 下り始めと下り終わりの、勾配が変わっていく長さ（m）
-  depth: 9,      // 下る深さ（m）。間の勾配は40‰になる
+  depth: 9,      // 下る深さ（m）。間の勾配は44‰になる
   border: 540,   // 部屋が切り替わる位置（トンネルの中）
   mouth: 400,    // トンネルの西の口（岬公園駅の東の口）
-  end: 680       // トンネルの奥の壁
+  end: 656       // トンネルの奥の壁
 });
 
 const STATION_HOME_STOP = 4; // 行先の番号。0〜3 は STATION_LINE_STOPS、4 は米田

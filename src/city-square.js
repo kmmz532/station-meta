@@ -25,7 +25,7 @@ function stationBuildCitySquare(context, city) {
   stationBuildCityHall(context, plaza);
   const show = () => {
     const { x = 0, y = 0, z = 0 } = context.player?.group.position ?? {};
-    plaza.visible = x > STATION_CITY.border && (y > -8 || z > (Math.abs(x - STATION_CITY_EXIT.x) < 5 ? -35.6 : -30.6));
+    plaza.visible = x > STATION_CITY.border && (y > -8 || STATION_CITY_EXITS.some((exit) => Math.abs(x - exit.x) < 4 && z > exit.wall - 4));
   };
   context.hooks.on('simulation:tick', show);
   context.hooks.on('frame', (dt = 0) => {
@@ -37,10 +37,11 @@ function stationBuildCitySquare(context, city) {
 // 地面。広場・道路・歩道と、石の帯・点字の帯・路面の線・縁石・マンホール
 function stationCityGround(context, plaza) {
   const { THREE } = Metaroom, o = context.objects;
-  const { hole, x: exitX, width } = STATION_CITY_EXIT, half = width / 2;
+  const half = STATION_CITY_EXIT.width / 2, [{ hole, x: exitX }] = STATION_CITY_EXITS, columns = STATION_CITY_EXITS.toSorted((a, b) => a.x - b.x);
   const { road: [north, south] } = STATION_SQUARE, { y: low } = STATION_CITY_ROAD;
   const slab = (x0, x1, z0, z1, surface, color, y = 0) => o.addBox({ size: [x1 - x0, 0.2, z1 - z0], position: [(x0 + x1) / 2, y - 0.1, (z0 + z1) / 2], surface, color, parent: plaza });
-  for (const [x0, x1, z0, z1] of [[540, exitX - half, south, 60], [exitX + half, 734, south, 60], [exitX - half, exitX + half, south, hole[0]], [exitX - half, exitX + half, hole[1], 60]]) slab(x0, x1, z0, z1, 'floorTile', 0xb9b3a6);
+  [540, ...columns.map(({ x }) => x + half)].forEach((from, k) => slab(from, columns[k] ? columns[k].x - half : 734, south, 60, 'floorTile', 0xb9b3a6)); // 出口の穴の列の間
+  for (const { x, hole: [z0, z1] } of columns) { slab(x - half, x + half, south, z0, 'floorTile', 0xb9b3a6); slab(x - half, x + half, z1, 60, 'floorTile', 0xb9b3a6); }
   slab(540, 734, -60, north, 'floorTile', 0xa9a498);
   slab(540, 734, north, south, 'asphalt', 0x4a4c50, low);
   for (const z of [north, south]) o.addBox({ size: [194, 0.22, 0.2], position: [637, -0.105, z + (z === north ? 0.08 : -0.08)], surface: 'concrete', color: 0xcdc9bd, parent: plaza });
@@ -75,6 +76,12 @@ function stationCityGround(context, plaza) {
   tactile('tactileBars', exitX, (21 + w / 2 + 31.8) / 2, w, 31.8 - 21 - w / 2);
   for (const [x, z] of turns) tactile('tactileDots', x, z, w, w);
   tactile('tactileDots', exitX, hole[1] + 0.6, 1.6, 0.6);
+  // 2番の出口から、1番の帯へつなぐ
+  const { x: second, hole: [, foot] } = STATION_CITY_EXITS[1];
+  tactile('tactileBars', second, (foot + 0.9 + 7 - w / 2) / 2, w, 7 - w / 2 - foot - 0.9);
+  tactile('tactileBars', (second + exitX) / 2, 7, exitX - second - w, w);
+  tactile('tactileDots', second, 7, w, w);
+  tactile('tactileDots', second, foot + 0.6, 1.6, 0.6);
   for (const z of [north - 0.5, south + 0.5]) tactile('tactileDots', 627, z, 3.4, 0.6);
 
   for (const [x, z, y] of [[607, -21, low], [640, -24.4, low], [676, -20.6, low], [614, 5, 0], [646.5, 24.8, 0], [660, -8, 0], [606, -29.5, 0]]) {
@@ -241,7 +248,7 @@ function stationCityFurniture(context, plaza) {
     for (const [x0, x1, z0, z1] of STATION_CITY_BEDS) box(x0, x1, z0, z1, '#7fa968');
     g.fillStyle = '#5f9fae'; g.beginPath(); g.arc(px(637), py(14), W * 0.048, 0, Math.PI * 2); g.fill();
     text('市役所', px(637), py(37), H * 0.05, '#ffffff'); text('噴水', px(637), py(14), H * 0.045, '#ffffff'); text('道路', px(610), py(-22), H * 0.04); text('バス停', px(654), py(-14.6), H * 0.04);
-    box(635.7, 638.1, -12, -5.5, '#2f4d58'); text('地下鉄 出口', px(648), py(-8.8), H * 0.042);
+    for (const { x, hole: [z0, z1], no } of STATION_CITY_EXITS) { box(x - 1.2, x + 1.2, z0, z1, '#2f4d58'); text(`出口${no}`, px(x + 5), py((z0 + z1) / 2), H * 0.042); }
     g.fillStyle = '#c8362c'; g.beginPath(); g.arc(px(bx), py(bz), H * 0.018, 0, Math.PI * 2); g.fill(); text('現在地', px(bx - 5), py(bz - 0.6), H * 0.042, '#c8362c');
     text('▲ 南', W * 0.94, H * 0.2, H * 0.045); text('北 ▼', W * 0.06, H * 0.96, H * 0.04);
   }, [bx, 1.42, bz - 0.042], Math.PI);

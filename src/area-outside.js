@@ -85,7 +85,7 @@ function stationExitRoof(context, { x0, x1, z0, z1 }) {
   o.addBox({ size: [0.12, 0.5, z1 - z0 + 1.4], position: [face - 0.02, top + 3.28, (z0 + z1) / 2], surface: 'steel', color: frame });
   const map = stationCanvasTexture((g, W, H) => {
     g.fillStyle = '#f7f6f0'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#2f5d50'; g.fillRect(0, 0, H * 1.05, H); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = STATION_LINE.color; g.fillRect(0, 0, H * 1.05, H); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `700 ${Math.round(H * 0.7)}px sans-serif`; g.fillText('1', H * 0.52, H * 0.54);
     g.fillStyle = '#17211d'; g.textAlign = 'left'; g.font = `700 ${Math.round(H * 0.5)}px "Yu Gothic", sans-serif`; g.fillText('米田駅', H * 1.4, H * 0.53);
     g.font = `600 ${Math.round(H * 0.26)}px sans-serif`; g.fillText('Meta Station', H * 3.3, H * 0.56);

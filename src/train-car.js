@@ -17,6 +17,7 @@ function stationClearTrainWindows(model, frame) {
     toView.copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld);
     const pane = (vertex) => {
       at.fromBufferAttribute(position, vertex).applyMatrix4(toView);
+      if (STATION_TRAIN.doors.some((door) => Math.abs(at.x - door) < 0.64)) return false; // 扉の窓は、枠の外の板と同じ面にあるため残す
       return Math.abs(Math.abs(at.z) - 1.63) < 0.012 && ((at.y > 1.31 && at.y < 1.83) || (at.y > 1.87 && at.y < 2.19));
     };
     const kept = [], panes = [];

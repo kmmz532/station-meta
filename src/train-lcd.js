@@ -13,7 +13,7 @@ const STATION_LCD = Object.freeze({
   seconds: 5,   // 1画面を出す時間
   near: 70,     // 「まもなく」に変わる、駅までの距離（m）
   font: '"BIZ UDPGothic", "Yu Gothic", "Hiragino Sans", sans-serif',
-  ink: '#14212b', faint: '#5b6b77', line: '#2f6b54', mark: '#d9592b' // 線の色は駅名標と同じ
+  ink: '#14212b', faint: '#5b6b77', line: STATION_LINE.color, mark: STATION_LINE.mark
 });
 
 // 路線の全駅。西の端の米田から東へ並ぶ

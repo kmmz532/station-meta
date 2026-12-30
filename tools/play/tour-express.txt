@@ -12,12 +12,12 @@ wait:17000
 expect:app.entities.get('platform.train').state.phase === 'visiting'
 expect:Math.abs(player.group.position.y + 9) < 0.02
 wait:3000
-go:648,-37.6;648.06,-34.2;645,-32
+go:629,-37.6;629.06,-34.2;627,-32
 expect:player.rooms.currentId() === 'city'
 shot:tour-city.png
 look:west
 shot:tour-city-west.png
-go:648.06,-34.2;648.06,-37.6
+go:629.06,-34.2;629.06,-37.6
 # 外へ出てしまっても、メニューから初期位置に戻れる
 eval:player.respawn()
 wait:1500

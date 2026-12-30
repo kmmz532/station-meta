@@ -1,23 +1,31 @@
-// 市役所前駅の出口。ホームの奥の壁から、通路と階段で地上の広場へ上がる。
+// 市役所前駅の出口。1番は東の前室から、2番はホームの奥の壁から、通路と階段で地上の広場へ上がる。
 
 const STATION_CITY_EXIT = Object.freeze({
-  x: STATION_CITY.x - 3.1, // 通路の中央
   width: 2.4,
   height: 2.6,     // 通路と階段の天井の高さ
-  start: -28,      // 階段の下の端の z。ここから南（+Z）へ上る
   steps: [38, 37], // 踊り場の手前と先の段数
   rise: 0.12, run: 0.28,
-  landing: 1.5,    // 踊り場の奥行き
-  hole: [-12, -5.5] // 地面の穴の z の範囲。南の端が、地上への出口
+  landing: 1.5     // 踊り場の奥行き
 });
+// 出口ごとの、通路の中央 x・壁の奥の面 wall・階段の下の端 start（ここから南（+Z）へ上る）・地面の穴の z の範囲 hole（南の端が地上への出口）
+const STATION_CITY_EXITS = Object.freeze([
+  { ...STATION_CITY_EXIT, no: '1', x: 636.9, wall: -30, start: -28, hole: [-12, -5.5], guide: ['市役所', '時計塔の広場'] },
+  { ...STATION_CITY_EXIT, no: '2', x: 611.7, wall: -26.4, start: -24.4, hole: [-8.4, -1.9], guide: ['広場の西', '商店街・薬局'] }
+]);
 const STATION_CITY_EXIT_FRAME = 0x45404f; // 上屋と枠の金物の色
 
-function stationBuildCityExit(context, city) {
+// 蹴上げの下の端を結ぶ線
+function stationCityExitLine({ wall, start, steps: [lower], rise, run, landing, hole }) {
+  const floor = -STATION_CITY.depth, restZ = start + lower * run, restY = floor + lower * rise;
+  return [[wall, floor], [start, floor], [restZ, restY], [restZ + landing, restY], [hole[1], 0]];
+}
+
+function stationBuildCityExit(context, city, exit) {
   const { THREE } = Metaroom;
-  const { x, width, height, start, steps: [lower, upper], rise, run, landing, hole } = STATION_CITY_EXIT;
-  const half = width / 2, floor = -STATION_CITY.depth, slab = -0.2, wall = STATION_PASSING.back + 0.2;
+  const { x, width, height, wall, start, steps: [lower, upper], rise, run, landing, hole } = exit;
+  const half = width / 2, floor = -STATION_CITY.depth, slab = -0.2;
   const restZ = start + lower * run, restY = floor + lower * rise, restEnd = restZ + landing;
-  const line = [[wall, floor], [start, floor], [restZ, restY], [restEnd, restY], [hole[1], 0]]; // 蹴上げの下の端を結ぶ線
+  const line = stationCityExitLine(exit);
   const mesh = (geometry, material) => {
     const made = new THREE.Mesh(geometry, material);
     city.add(made);
@@ -75,7 +83,7 @@ function stationBuildCityExit(context, city) {
   const high = slab - floor + 0.2, long = hole[1] - wall;
   surface(both((side) => [box([0.2, high, long], [x + side * (half + 0.1), slab - high / 2, wall + long / 2])]), glowing('tile', 0xe9e4d6, 0.24));
   for (const side of [-1, 1]) solid([0.2, high, long], [x + side * (half + 0.1), slab - high / 2, wall + long / 2]);
-  surface(band(0.32, 1.12, 0.012, { limit: slab }), glowing('tile', STATION_PASSING.city.tile, 0.3));
+  surface(band(0.32, 1.12, 0.012, { limit: slab }), glowing('tile', STATION_LINE.color, 0.3));
   surface([...band(-0.05, 0.3, 0.03, { limit: slab }), ...band(1.12, 1.17, 0.024, { limit: slab })], glowing('concrete', 0x77727c, 0.14));
   // 天井。段に沿って上り、地面の穴の北の端で板の下に付く
   surface(stationCityRibbon(line, [height, height + 0.15], [x - half, x + half], { to: hole[0] }), glowing('ceiling', 0xe2ddd2, 0.3));
@@ -122,7 +130,7 @@ function stationBuildCityExit(context, city) {
 
   // 踊り場の両側の壁の、周辺案内図と広場のポスター
   const middle = (restZ + restEnd) / 2;
-  stationCityWallBoard(city, [x + half, restY + 1.62, middle], -1, [1.3, 0.88], stationCityMapPicture);
+  stationCityWallBoard(city, [x + half, restY + 1.62, middle], -1, [1.3, 0.88], (g, W, H) => stationCityMapPicture(g, W, H, exit));
   stationCityWallBoard(city, [x - half, restY + 1.62, middle], 1, [1.24, 0.88], (g, W, H) => {
     g.fillStyle = '#f6f2e6'; g.fillRect(0, 0, W, H);
     g.save(); g.beginPath(); g.rect(W * 0.03, H * 0.04, W * 0.94, H * 0.72); g.clip();
@@ -134,17 +142,17 @@ function stationBuildCityExit(context, city) {
     stationCityText(g, '階段を上がって、すぐ', W * 0.05, H * 0.94, H * 0.055, '#6c6478');
   });
 
-  stationCityExitRoof(context, city);
-  stationCityExitCamera(context, line);
+  stationCityExitRoof(context, city, exit);
+  stationCityExitCamera(context, exit);
 }
 
 // 三人称のカメラを、市役所前駅のホームと階段の中に収める
-function stationCityExitCamera(context, line) {
-  const { x, width, height, hole } = STATION_CITY_EXIT, { back, top } = STATION_PASSING, floor = -STATION_CITY.depth;
+function stationCityExitCamera(context, exit) {
+  const { x, width, height, wall, hole } = exit, line = stationCityExitLine(exit), { top } = STATION_PASSING, floor = -STATION_CITY.depth, vault = STATION_VAULT.x[1];
   const point = new Metaroom.THREE.Vector3(), { clamp } = Metaroom.THREE.MathUtils;
   const side = width / 2 - 0.12, low = floor + 0.12, high = floor + top - 0.15;
   const inside = ({ x: px, y: py, z: pz }) => {
-    if (pz < back + 0.2) return py > low && py < high;
+    if (pz < wall) return py > low && py < high;
     if (pz > hole[1]) return py > 0.1;
     if (Math.abs(px - x) > side) return py > 1.2; // 腰壁より上なら、上屋のガラス越しに見る
     const y = stationCityLineY(line, pz);
@@ -153,11 +161,11 @@ function stationCityExitCamera(context, line) {
   context.hooks.filter('camera:clamp', (camera, head) => {
     const { group, view } = context.player ?? {};
     if (!view || group.position.x < STATION_CITY.border || group.position.y > -0.05) return camera;
-    const climbing = head.z > back && Math.abs(head.x - x) < width / 2;
+    const climbing = head.z > wall - 0.2 && Math.abs(head.x - x) < width / 2;
     if (!climbing && context.entities.ride()) return camera; // 電車の中に収めたカメラは変えない
     // 足元の高さで切られる前の位置を、視線の上下の角度から求める
     camera.y = head.y + Math.hypot(camera.x - head.x, camera.z - head.z) * Math.tan(clamp(view.state.pitch, -1.4, 1.4));
-    if (!climbing) { camera.y = clamp(camera.y, low, high); return camera; }
+    if (!climbing) { camera.y = clamp(camera.y, low, head.x < vault ? floor + 4.3 : high); return camera; }
     let near = 0, far = 1;
     for (let k = 1; k <= 24; k += 1) {
       if (inside(point.lerpVectors(head, camera, k / 24))) { near = k / 24; continue; }
@@ -255,10 +263,10 @@ function stationCityWallBoard(parent, [x, y, z], into, [w, h], draw) {
 }
 
 // 周辺案内図。階段を上る人の向き（南）を上にして、広場を真上から見た図を描く
-function stationCityMapPicture(g, W, H) {
+function stationCityMapPicture(g, W, H, exit) {
   const { x: [west, east], z: [, south], road, north, hall } = STATION_SQUARE, ink = '#2f2b3a';
   g.fillStyle = '#f7f5ee'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#5b4f7d'; g.fillRect(0, 0, W, H * 0.13);
+  g.fillStyle = STATION_LINE.color; g.fillRect(0, 0, W, H * 0.13);
   stationCityText(g, '周辺案内図', W * 0.03, H * 0.07, H * 0.075, '#ffffff');
   stationCityText(g, 'Area Map', W * 0.29, H * 0.075, H * 0.05, '#d9d2ea');
   // 図の範囲。東が左、南が上
@@ -276,11 +284,10 @@ function stationCityMapPicture(g, W, H) {
   g.strokeStyle = '#4f8fb0'; g.lineWidth = H * 0.006; g.stroke();
   tag('噴水', hall.x, 12, 0.036); tag('広場', hall.x + 19, 12, 0.055); tag('道路', hall.x - 24, (road[0] + road[1]) / 2, 0.036, '#6d6a66');
   // 今いる出口
-  const { x, hole } = STATION_CITY_EXIT;
-  area(x - 2, x + 2, ...hole, '#f2c230');
-  tag('1', x, (hole[0] + hole[1]) / 2, 0.045);
-  g.fillStyle = '#d43c2c'; g.beginPath(); g.arc(px(x), py(-1.6), H * 0.013, 0, Math.PI * 2); g.fill();
-  stationCityText(g, '現在地（出口1）', px(x - 3.5), py(-5), H * 0.042, '#c22f20');
+  const { x, no } = exit, foot = exit.hole[1] + 3.9;
+  for (const { x: at, hole, no: number } of STATION_CITY_EXITS) { area(at - 2, at + 2, ...hole, '#f2c230'); tag(number, at, (hole[0] + hole[1]) / 2, 0.045); }
+  g.fillStyle = '#d43c2c'; g.beginPath(); g.arc(px(x), py(foot), H * 0.013, 0, Math.PI * 2); g.fill();
+  stationCityText(g, `現在地（出口${no}）`, px(x - 3.5), py(foot - 3.4), H * 0.042, '#c22f20');
   // 案内。上が南のため、方位の針は下を指す
   const side = W * 0.69;
   [['時', '市役所・時計塔', '出て正面'], ['泉', '噴水', '広場の中央'], ['パ', 'ベーカリー', '広場のまわり'], ['M', '市役所前駅', 'この階段の下']].forEach(([mark, name, where], k) => {
@@ -297,9 +304,9 @@ function stationCityMapPicture(g, W, H) {
 }
 
 // 地上の出口の上屋。穴の北・東・西を腰壁とガラスで囲み、南を空ける
-function stationCityExitRoof(context, city) {
+function stationCityExitRoof(context, city, exit) {
   const { THREE } = Metaroom, o = context.objects;
-  const { x, width, hole: [z0, z1] } = STATION_CITY_EXIT, half = width / 2, long = z1 - z0, middle = (z0 + z1) / 2;
+  const { x, width, hole: [z0, z1] } = exit, half = width / 2, long = z1 - z0, middle = (z0 + z1) / 2;
   const frame = STATION_CITY_EXIT_FRAME, stone = 0xcfcabb, t = 0.2, eaves = 2.92, items = [];
   const bar = (size, at, color = frame) => items.push({ size, at, color });
   // 腰壁
@@ -373,11 +380,11 @@ function stationCityExitRoof(context, city) {
   city.add(new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 })));
   board((g, W, H) => {
     g.fillStyle = '#f7f6f0'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#5b4f7d'; g.fillRect(0, 0, H * 1.15, H);
-    stationCityText(g, '1', H * 0.575, H * 0.54, H * 0.78, '#ffffff', 'center');
+    g.fillStyle = STATION_LINE.color; g.fillRect(0, 0, H * 1.15, H);
+    stationCityText(g, exit.no, H * 0.575, H * 0.54, H * 0.78, '#ffffff', 'center');
     stationCityText(g, '市役所前駅', H * 1.45, H * 0.4, H * 0.46, '#17211d');
     stationCityText(g, 'Shiyakusho-mae Station', H * 1.47, H * 0.79, H * 0.19, '#4d5a55');
-    g.fillStyle = '#2f5d50'; g.beginPath(); g.arc(W - H * 0.62, H * 0.5, H * 0.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = STATION_LINE.mark; g.beginPath(); g.arc(W - H * 0.62, H * 0.5, H * 0.4, 0, Math.PI * 2); g.fill();
     stationCityText(g, STATION_LINE_STOPS[STATION_PASSING.city.stop].no, W - H * 0.62, H * 0.52, H * 0.3, '#ffffff', 'center');
   }, w, h, [[[x, up, r1 - 0.015], 0], [[x, up, r0 + 0.015], Math.PI]]);
   board((g, W, H) => {

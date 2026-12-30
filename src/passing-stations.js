@@ -1,17 +1,19 @@
 // 米田駅のほかの地下駅。川端（M01）・米田温泉（M02）は、急行の窓から見えるだけで、各停なら降りられる。
-// 市役所前（M04）は、岬公園駅の東で線路が下った先にある。どの駅も同じ組み立てで、色と絵だけを変える。
+// どちらも同じ組み立てで、色と絵だけを変える。市役所前（M04）は、岬公園駅の東で線路が下った先にある（ホームは city-platform.js）。
 // 光源は置かず、壁・灯・駅名標が自ら光る。人を照らすのは、止まった電車の灯（train.js の platformLight）。
 
 const STATION_PASSING = Object.freeze({
   // stop は STATION_LINE_STOPS の番号、x は止まった電車の1両目の中央
-  stops: [{ stop: 0, x: 182, tile: 0x6f9fae }, { stop: 1, x: 245, tile: 0xb98a63 }],
-  city: { stop: 3, x: STATION_CITY.x, tile: 0x8a7fa6 },
+  stops: [{ stop: 0, x: 182 }, { stop: 1, x: 245 }],
+  city: { stop: 3, x: STATION_CITY.x },
   west: 30.5,    // ホームの、x から西の端まで（2両分）
   east: 11,      // 東の端まで
   back: -30.2,   // 奥の壁
   top: 3.5       // 天井の下面（ホームの床から）
 });
 const stationPlatformSpan = ({ x }) => [x - STATION_PASSING.west, x + STATION_PASSING.east];
+// x に止まった電車の、扉の中心（西から）
+const stationDoorSpots = (x) => [-STATION_TRAIN_CAR.pitch, 0].flatMap((car) => STATION_TRAIN.doors.map((at) => x + car + at));
 const stationPassingGaps = () => STATION_PASSING.stops.map(stationPlatformSpan);
 
 function stationBuildPassingStations(context) {
@@ -23,9 +25,9 @@ function stationBuildPassingStations(context) {
   city.name = 'city';
   context.register('room', STATION_CITY.room, { group: city });
   scene.add(city);
-  stationUndergroundStop(context, city, STATION_PASSING.city, stationTrackY(STATION_CITY.x));
+  stationBuildCityPlatform(context, city, stationTrackY(STATION_CITY.x));
   stationBuildCityTunnel(context);
-  stationBuildCityExit(context, city);
+  for (const exit of STATION_CITY_EXITS) stationBuildCityExit(context, city, exit);
   stationBuildCitySquare(context, city);
 
   // 幕。トンネルの先の、まだ見せない所を隠す。覗く位置 [透け始め, 透け終わり] で消える
@@ -57,7 +59,7 @@ function stationBuildPassingStations(context) {
 // 地下駅1つ。parent に、床の高さ y で組み立てる
 function stationUndergroundStop(context, parent, place, y) {
   const { THREE } = Metaroom, o = context.objects;
-  const { stop, x, tile } = place, { back, top } = STATION_PASSING;
+  const { stop, x } = place, { back, top } = STATION_PASSING;
   const { edge, bed, mouthZ1, mouthTop } = PLATFORM_TRACK;
   const [x0, x1] = stationPlatformSpan(place), width = x1 - x0, cx = (x0 + x1) / 2;
   const glowing = (size, [px, py, pz], surface, color, glow, extra = {}) => {
@@ -76,11 +78,8 @@ function stationUndergroundStop(context, parent, place, y) {
   // 床・奥の壁・両端の壁・天井・線路側の垂れ壁
   glowing([width, -bed, depth], [cx, bed / 2, middle], 'floorTile', 0xb9b4a8, 0.16);
   glowing([width, 0.012, 0.4], [cx, 0.006, front + 0.55], 'tactileBars', 0xe3b21c, 0.3, thin);
-  const open = place === STATION_PASSING.city, door = x - 3.1, gap = STATION_CITY_EXIT.width / 2; // 市役所前だけ、奥の壁に出口が開いている
-  for (const [a, b] of open ? [[x0, door - gap], [door + gap, x1]] : [[x0, x1]]) {
-    glowing([b - a, top - 1.15, 0.2], [(a + b) / 2, (top + 1.15) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
-    glowing([b - a - 0.02, 1.15, 0.22], [(a + b) / 2, 0.575, back + 0.1], 'tile', tile, 0.3);
-  }
+  glowing([width, top - 1.15, 0.2], [cx, (top + 1.15) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
+  glowing([width - 0.02, 1.15, 0.22], [cx, 0.575, back + 0.1], 'tile', STATION_LINE.color, 0.3);
   for (const end of [x0 + 0.1, x1 - 0.1]) glowing([0.2, top, depth], [end, top / 2, middle], 'tile', 0xe9e4d6, 0.2);
   glowing([width, 0.2, back - mouthZ1], [cx, top + 0.1, (back + mouthZ1) / 2 + 0.2], 'ceiling', 0xb8b4aa, 0.15);
   glowing([width, mouthTop + 0.2 - top, 0.2], [cx, (mouthTop + 0.2 + top) / 2, mouthZ1 + 0.1], 'concrete', 0x8d8b84, 0.05);
@@ -88,10 +87,10 @@ function stationUndergroundStop(context, parent, place, y) {
 
   stationStopFence(context, parent, place, y);
 
-  // 柱。駅の色の帯を巻く
+  // 柱。路線の色の帯を巻く
   for (const dx of [-24.2, -16.4, -8.6, 3.4]) {
     glowing([0.5, top, 0.5], [x + dx, top / 2, -32.6], 'tile', 0xd9d4c4, 0.22);
-    glowing([0.54, 0.3, 0.54], [x + dx, 1.9, -32.6], 'tile', tile, 0.35, thin);
+    glowing([0.54, 0.3, 0.54], [x + dx, 1.9, -32.6], 'tile', STATION_LINE.color, 0.35, thin);
   }
   // 駅名標、名所の絵、ベンチ
   for (const dx of [-23, -6, 6]) add(stationNameFace(stop, 'south', 3, 0.85), [x + dx, 1.95, back - 0.012], Math.PI);
@@ -106,7 +105,7 @@ function stationUndergroundStop(context, parent, place, y) {
   }
   for (const dx of [-20, -11, 3.4, 8.6]) o.addModel('models/bench', { width: 1.6, position: [x + dx, y, back - 0.6], rotationY: Math.PI, seat: true, parent });
 
-  if (open) return stationCityDoorway(parent, glowing, [door, y, back], top);
+  const door = x - 3.1;
   // 出口。営業を終えて、シャッターが下りている
   glowing([1.9, 2.3, 0.05], [door, 1.15, back - 0.025], 'steel', 0x7f888a, 0.14, thin);
   for (let k = 1; k < 15; k += 1) glowing([1.8, 0.025, 0.02], [door, k * 0.15, back - 0.06], 'steel', 0x596164, 0.1, thin);
@@ -125,7 +124,8 @@ function stationUndergroundStop(context, parent, place, y) {
 }
 
 // 市役所前の、開いている出口。開口の上の壁・枠・行き先の表示
-function stationCityDoorway(parent, glowing, [x, y, back], top) {
+// sign は、行き先の表示の [高さ, 壁からの張り出し]
+function stationCityDoorway(parent, glowing, [x, y, back], top, exit, [at, out] = [2.9, 0]) {
   const { THREE } = Metaroom, w = STATION_CITY_EXIT.width, h = 2.4, thin = { collider: false }, steel = 0x6f6a78;
   glowing([w, top - h, 0.2], [x, (top + h) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
   // 両側と上を巻く枠。通路を狭めないよう、内側へは12 mmだけ出す
@@ -137,29 +137,34 @@ function stationCityDoorway(parent, glowing, [x, y, back], top) {
   glowing([w, 0.12, 0.045], [x, h + 0.06, back - 0.02], 'steel', steel, 0.2, thin);
   glowing([w, 0.008, 0.24], [x, 0.004, back + 0.1], 'steel', 0x8b9294, 0.12, thin); // くつずり
   // 表示。ホームへ張り出した箱の、正面に書く
-  const wide = 3.1, tall = 0.56, at = 2.9;
-  glowing([wide + 0.08, tall + 0.08, 0.16], [x, at, back - 0.08], 'steel', 0x3f4648, 0.12, thin);
-  const map = stationCanvasTexture((g, W, H) => {
-    g.fillStyle = '#f2c230'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#17211d'; g.fillRect(W * 0.015, H * 0.09, H * 0.82, H * 0.82);
-    stationCityText(g, '↑', W * 0.015 + H * 0.41, H * 0.52, H * 0.68, '#f2c230', 'center');
-    stationCityText(g, '出口 1', W * 0.185, H * 0.36, H * 0.46, '#17211d', 'left', W * 0.255);
-    stationCityText(g, 'Exit', W * 0.2, H * 0.79, H * 0.26, '#17211d');
-    g.fillRect(W * 0.455, H * 0.14, W * 0.004, H * 0.72);
-    stationCityText(g, '市役所', W * 0.485, H * 0.31, H * 0.34, '#17211d');
-    stationCityText(g, '時計塔の広場', W * 0.485, H * 0.71, H * 0.34, '#17211d');
-  }, 1024, wide, tall);
+  const wide = 3.1, tall = 0.56;
+  glowing([wide + 0.08, tall + 0.08, 0.16 + out], [x, at, back - 0.08 - out / 2], 'steel', 0x3f4648, 0.12, thin);
+  const map = stationCityExitMap('↑', wide, tall, exit);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.5 }));
-  face.position.set(x, y + at, back - 0.164);
+  face.position.set(x, y + at, back - 0.164 - out);
   face.rotation.y = Math.PI;
   parent.add(face);
 }
 
-// ホームの柵。扉の所を空ける
+// 出口の表示の絵。arrow は、進む向きの矢印
+function stationCityExitMap(arrow, wide, tall, { no, guide }) {
+  return stationCanvasTexture((g, W, H) => {
+    g.fillStyle = '#f2c230'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#17211d'; g.fillRect(W * 0.015, H * 0.09, H * 0.82, H * 0.82);
+    stationCityText(g, arrow, W * 0.015 + H * 0.41, H * 0.52, H * 0.68, '#f2c230', 'center');
+    stationCityText(g, `出口 ${no}`, W * 0.185, H * 0.36, H * 0.46, '#17211d', 'left', W * 0.255);
+    stationCityText(g, 'Exit', W * 0.2, H * 0.79, H * 0.26, '#17211d');
+    g.fillRect(W * 0.455, H * 0.14, W * 0.004, H * 0.72);
+    stationCityText(g, guide[0], W * 0.485, H * 0.31, H * 0.34, '#17211d');
+    stationCityText(g, guide[1], W * 0.485, H * 0.71, H * 0.34, '#17211d');
+  }, 1024, wide, tall);
+}
+
+// ホームの柵。扉の所は空け、可動柵（platform-track.js）を置く
 function stationStopFence(context, parent, place, y) {
   const { THREE } = Metaroom, z = PLATFORM_TRACK.edge + 0.14, posts = [];
   const [x0, x1] = stationPlatformSpan(place), half = 0.75;
-  const doors = [-STATION_TRAIN_CAR.pitch, 0].flatMap((car) => STATION_TRAIN.doors.map((at) => place.x + car + at));
+  const doors = stationDoorSpots(place.x);
   for (const [from, to] of [x0 + 0.2, ...doors, x1 - 0.2].slice(0, -1).map((from, k, line) => [from + (k ? half : 0), k < doors.length ? line[k + 1] - half : x1 - 0.2])) {
     for (const h of [0.09, 0.97]) context.objects.addBox({ size: [to - from, 0.06, 0.08], position: [(from + to) / 2, y + h, z], surface: 'steel', color: 0xb9bcc0, parent });
     const n = Math.round((to - from) / 0.25);
@@ -193,21 +198,22 @@ function stationBuildCityTunnel(context) {
   const ties = new THREE.InstancedMesh(tie.geometry, tie.material, end - start);
   for (let k = 0; k < end - start; k += 1) ties.setMatrixAt(k, new THREE.Matrix4().setPosition(start + 0.5 + k, -1.05 + stationTrackY(start + 0.5 + k), trackZ));
   scene.add(ties);
-  const from = mouth + 0.02, [x0, x1] = stationPlatformSpan(STATION_PASSING.city), high = [bed, mouthTop + 0.2];
-  bent([from, end], [mouthZ0 - 0.2, mouthZ0], high, 'concrete', 0x8d8b84);
-  bent([from, x0], [mouthZ1, mouthZ1 + 0.2], high, 'concrete', 0x8d8b84);
-  bent([x1, end], [mouthZ1, mouthZ1 + 0.2], high, 'concrete', 0x8d8b84);
-  bent([from, end], [mouthZ0, mouthZ1], [mouthTop, mouthTop + 0.2], 'ceiling', 0x77756f);
+  const from = mouth + 0.02, { x: [x0, x1] } = STATION_VAULT, high = [bed, mouthTop + 0.2];
+  for (const span of [[from, x0 - 0.06], [x1 + 0.06, end]]) { // 駅では、丸天井に代わる。端の壁の面と重ねない
+    bent(span, [mouthZ0 - 0.2, mouthZ0], high, 'concrete', 0x8d8b84);
+    bent(span, [mouthZ1, mouthZ1 + 0.2], high, 'concrete', 0x8d8b84);
+    bent(span, [mouthZ0, mouthZ1], [mouthTop, mouthTop + 0.2], 'ceiling', 0x77756f);
+  }
   bent([end, end + 0.2], [mouthZ0 - 0.2, mouthZ1 + 0.2], high, 'plaster', 0x111113);
   // 壁に沿うケーブルと受け金具。窓から、線路が下っていくのが分かる
-  for (const [z, way, to] of [[mouthZ0, 1, end], [mouthZ1, -1, x0]]) {
+  for (const [z, way, to] of [[mouthZ0, 1, x0], [mouthZ1, -1, x0]]) {
     for (const [y, color] of [[0.75, 0x22262a], [1.0, 0x8a3b2a], [1.25, 0x22262a]]) bent([from, to], [z + way * 0.07, z + way * 0.13].sort((a, b) => a - b), [y - 0.03, y + 0.03], 'plaster', color);
     const count = Math.floor((to - from) / 4), arms = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.74, 0.07), new THREE.MeshStandardMaterial({ color: 0x9aa0a0, metalness: 0.6, roughness: 0.4 }), count);
     for (let k = 0; k < count; k += 1) arms.setMatrixAt(k, new THREE.Matrix4().setPosition(from + 2 + k * 4, 1 + stationTrackY(from + 2 + k * 4), z + way * 0.035));
     scene.add(arms);
   }
   stationGradePost(context, STATION_CITY.slope[0] + STATION_CITY.ease / 2);
-  for (let x = mouth + 12; x < end; x += 13) stationLamp(context, [x, mouthTop + stationTrackY(x) + 0.02, trackZ], { size: [1.4, 0.05, 0.14], color: 0xdfe9e4, light: false });
+  for (let x = mouth + 12; x < x0; x += 13) stationLamp(context, [x, mouthTop + stationTrackY(x) + 0.02, trackZ], { size: [1.4, 0.05, 0.14], color: 0xdfe9e4, light: false });
 }
 
 // 勾配標。線路の南の脇に立つ、白い柱と腕木。腕木は、勾配の向きへ下がる

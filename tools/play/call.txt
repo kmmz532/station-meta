@@ -1,0 +1,22 @@
+# 市役所前の2つの出口と、電車の呼び出し。電車が帰ってしまっても、駅から呼び戻せる
+load:tools/play/state/free.json
+wait:500
+eval:player.group.position.set(611.7,-9,-31.5)
+wait:1500
+go:611.7,-27;611.7,-20;611.7,-12;611.7,0
+expect:Math.abs(player.group.position.y) < 0.05
+wait:12000
+eval:JSON.stringify([app.entities.get('platform.train').state.phase, app.entities.get('platform.train').state.leg])
+look:south:5
+shot:call-plaza.png
+go:611.7,-8;611.7,-20;611.7,-28.5
+expect:Math.abs(player.group.position.y + 9) < 0.05
+go:625,-33;634.3,-33;634.3,-32
+use:電車を呼ぶ
+expect:app.entities.get('call.city').status === 'coming'
+shot:call-post.png
+wait:36000
+expect:app.entities.get('platform.train').state.phase === 'visiting' && app.entities.get('platform.train').state.stop === 3
+go:629.06,-33;629.06,-34.2;629.06,-37.6
+wait:12000
+expect:app.entities.get('platform.train').state.phase === 'visiting'

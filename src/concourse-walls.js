@@ -4,7 +4,7 @@
 function stationBuildConcourseWalls(context) {
   const { THREE } = Metaroom;
   const o = context.objects;
-  const south = -10.4, north = -26.4, green = 0x2f5d50, blue = 0x2c6e8f;
+  const south = -10.4, north = -26.4, green = STATION_LINE.color, blue = 0x2c6e8f;
   const flat = (size, position, surface, color) => o.addBox({ size, position, surface, color, collider: false });
 
   // 北の壁を、ほかの壁と同じ白いタイルと青い帯にそろえる
@@ -22,7 +22,7 @@ function stationBuildConcourseWalls(context) {
     at: [0, 3.05, north + 0.04], yaw: 0, size: [4.2, 0.72], pixels: 1536, glow: 0.8, frame: 0x2b3134,
     draw(g, W, H) {
       g.fillStyle = '#0f1a20'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#e2572b'; g.beginPath(); g.arc(H * 0.62, H / 2, H * 0.36, 0, 7); g.fill();
+      g.fillStyle = STATION_LINE.mark; g.beginPath(); g.arc(H * 0.62, H / 2, H * 0.36, 0, 7); g.fill();
       g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `700 ${Math.round(H * 0.5)}px sans-serif`; g.fillText('1', H * 0.62, H * 0.53);
       g.textAlign = 'left'; g.font = `700 ${Math.round(H * 0.4)}px sans-serif`; g.fillText('のりば', H * 1.25, H * 0.36);
       g.font = `600 ${Math.round(H * 0.2)}px sans-serif`; g.fillText('Platform', H * 1.27, H * 0.74);

@@ -17,10 +17,17 @@ const STATION_SIGN = Object.freeze({
   ]
 });
 const STATION_KINDS = Object.freeze({
-  express: { name: '急行', roman: 'Express', color: '#c8342b' },
-  local: { name: '各停', roman: 'Local', color: '#2a63a8' }
+  express: { name: '急行', roman: 'Express', color: '#c8342b', led: '#ff6a55' },
+  local: { name: '各停', roman: 'Local', color: '#2a63a8', led: '#6fb2ff' }
 });
 const stationKind = (local) => STATION_KINDS[local ? 'local' : 'express'];
+// stop の駅の発車の表示に出す、種別と行先。運転台の設定に従う。行先がまだ決まっていなければ null
+function stationDeparture(destination, stop) {
+  const { chosen = null, local } = destination?.state ?? {};
+  if (chosen === null) return null;
+  const { name, led } = stationKind(local);
+  return { kind: name, led, name: chosen === stop ? '当駅止まり' : stationStopName(chosen) };
+}
 
 // 幕1本。count 個の絵が縦に並ぶ。draw(g, k, y) で k 番目を描く
 function stationSignRoll(count, [w, h], [W, H], draw) {
@@ -75,7 +82,7 @@ function stationTrainSign() {
     const title = name.length === 2 ? [...name].join('\u2003') : name, mark = no ? 158 : 0, gap = no ? 42 : 0, wide = width(title, 142);
     let x = (W - mark - gap - wide) / 2;
     if (no) {
-      g.fillStyle = '#d5482c'; g.beginPath(); g.roundRect(x, y + 49, mark, mark, 22); g.fill();
+      g.fillStyle = STATION_LINE.mark; g.beginPath(); g.roundRect(x, y + 49, mark, mark, 22); g.fill();
       write(no.slice(0, 1), x + mark / 2, 58, 106, '#ffffff', 'center'); write(no.slice(1), x + mark / 2, 78, 187, '#ffffff', 'center');
     }
     x += mark + gap;

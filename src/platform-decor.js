@@ -5,7 +5,7 @@
 const PLATFORM_DECOR = Object.freeze({
   south: -26.6, north: -40.6, west: -27, east: 15, top: 5,
   columns: [-24.3, -17.4, -10.5, -3.6, 3.6, 10.5], columnZ: -30.9,
-  green: 0x2f5d50, cream: 0xd9d4c4
+  green: STATION_LINE.color, cream: 0xd9d4c4
 });
 
 function stationBuildPlatformDecor(context) {
@@ -34,7 +34,7 @@ function stationBuildPlatformDecor(context) {
   // 柱。タイル張りの角柱に、緑の帯と縦書きの駅名
   const nameTexture = stationCanvasTexture((g, W, H) => {
     g.fillStyle = '#f6f4ec'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#2f5d50'; g.fillRect(0, 0, W, H * 0.07); g.fillRect(0, H * 0.93, W, H * 0.07);
+    g.fillStyle = STATION_LINE.color; g.fillRect(0, 0, W, H * 0.07); g.fillRect(0, H * 0.93, W, H * 0.07);
     g.fillStyle = '#17211d'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `700 ${Math.round(W * 0.62)}px "Yu Gothic", sans-serif`;
     g.fillText('米', W / 2, H * 0.31); g.fillText('田', W / 2, H * 0.67);
@@ -195,7 +195,7 @@ function stationHangingSign(context, [x, y, z]) {
   for (const dx of [-0.95, 0.95]) context.objects.addBox({ size: [0.035, top - y - h / 2 - 0.03, 0.035], position: [x + dx, (top + y + h / 2 + 0.03) / 2, z], surface: 'steel', color: 0x8b9294, collider: false });
   const draw = (g, W, H, last) => {
     g.fillStyle = '#0f1a20'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#e2572b'; g.beginPath(); g.arc(H * 0.55, H * 0.5, H * 0.34, 0, 7); g.fill();
+    g.fillStyle = STATION_LINE.mark; g.beginPath(); g.arc(H * 0.55, H * 0.5, H * 0.34, 0, 7); g.fill();
     g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = `700 ${Math.round(H * 0.48)}px sans-serif`; g.fillText('1', H * 0.55, H * 0.53);
     g.textAlign = 'left'; g.font = `700 ${Math.round(H * 0.34)}px sans-serif`; g.fillText('川端・市役所前 方面', H * 1.08, H * 0.34);
     g.fillStyle = '#ffb347'; g.font = `700 ${Math.round(H * 0.28)}px sans-serif`; g.fillText(last, H * 1.08, H * 0.74);
@@ -204,8 +204,7 @@ function stationHangingSign(context, [x, y, z]) {
   const map = stationCanvasTexture((g, W, H) => draw(g, W, H, waiting), 1024, w, h);
   let shown = waiting;
   context.hooks.on('frame', () => {
-    const chosen = context.entities.get('train.destination')?.state.chosen ?? null;
-    const last = chosen === null ? waiting : `${stationKind(context.entities.get('train.destination').state.local).name}  ${stationStopName(chosen)}`;
+    const next = stationDeparture(context.entities.get('train.destination'), STATION_HOME_STOP), last = next ? `${next.kind}  ${next.name}` : waiting;
     if (last === shown) return;
     shown = last;
     draw(map.image.getContext('2d'), map.image.width, map.image.height, last);
@@ -233,7 +232,7 @@ function stationVending(context, [x, y, z], color = 0xa9352a) {
       g.fillStyle = colors[(row * 4 + k * 5) % 6]; g.beginPath(); g.roundRect(px, py, W * 0.075, H * 0.11, 8); g.fill();
       g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(px + W * 0.012, py + H * 0.035, W * 0.05, H * 0.03);
       g.fillStyle = '#c3c9cc'; g.fillRect(W * 0.05, py + H * 0.113, W * 0.9, H * 0.006);
-      g.fillStyle = '#e2572b'; g.fillRect(px + W * 0.012, py + H * 0.13, W * 0.05, H * 0.013);
+      g.fillStyle = STATION_LINE.mark; g.fillRect(px + W * 0.012, py + H * 0.13, W * 0.05, H * 0.013);
     }
     g.fillStyle = '#2b3134'; g.fillRect(W * 0.62, H * 0.62, W * 0.3, H * 0.15);
     g.fillStyle = '#ffb347'; g.font = `700 ${Math.round(H * 0.04)}px sans-serif`; g.textAlign = 'center'; g.fillText('準備中', W * 0.77, H * 0.71);

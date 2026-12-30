@@ -21,6 +21,7 @@ const STATION_TRAIN = Object.freeze({
   dwell: 14,          // 各停が、途中の駅で止まっている時間（秒）
   chime: 1.1,         // 扉が閉まる合図を鳴らしてから、閉まり始めるまで（秒）
   start: 2.6,         // 合図を鳴らしてから、動き出すまで（秒）
+  glow: [24, 24, 0, 4], // 止まった駅のホームを照らす灯の強さ。岬公園は屋外、市役所前は駅が明るい
   after: 0.9,         // 止まってから、ホームの柵に続いて扉が開くまで（秒）
   chimes: { open: 'audio/notes@0.3:G5 D#5 - G5 D#5', close: 'audio/notes@0.17:A5 F5 A5 F5 A5 F5' }
 });
@@ -97,8 +98,9 @@ function stationTrainClasses() {
       if (this.room !== room) this.room = room;
     }
 
-    // 電車と、電車が止まっている駅にいる人。東は、岬公園駅のホームの端（電車から 18 m）まで含める
+    // 電車と、電車が止まっている駅にいる人。東は、岬公園駅のホームの端（電車から 18 m）まで含める。市役所前は、地上の広場にいる人も含める
     get visitors() {
+      if (this.room === STATION_CITY.room) return this.world.players.filter(({ position: p }) => p && p.x > STATION_CITY.border);
       return this.world.players.filter(({ position: p }) => p && p.x > this.position.x - 32 && p.x < this.position.x + 20);
     }
 
@@ -311,7 +313,7 @@ function stationTrainClasses() {
         tail.emissiveIntensity = here && !front ? 1.6 : 0;
         if (front) this.beam.position.x = x + way * 1.1;
       }
-      this.platformLight.intensity = phase === 'visiting' && this.object.state.stop !== 2 ? 24 : 0;
+      this.platformLight.intensity = phase === 'visiting' ? STATION_TRAIN.glow[this.object.state.stop] ?? 0 : 0;
       // 前方を照らす光は走る間だけ。車内にも届くため、止まっている間に向きを変えても明るさが変わらないようにする
       const { intensity } = this.beam, want = phase === 'testing' ? 5 : 0;
       this.beam.intensity = phase === 'arriving' ? Math.min(1, t / 2) * 22 : intensity + Math.max(-dt * 6, Math.min(dt * 6, want - intensity));

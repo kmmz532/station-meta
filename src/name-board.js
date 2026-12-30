@@ -18,8 +18,8 @@ function stationDrawNameBoard(stop, facing) {
     g.fillStyle = '#f7f6f0'; g.fillRect(0, 0, W, H);
     text(names[at].length === 2 ? [...names[at]].join(' ') : names[at], 0.5, 0.27, 0.36);
     text(kana, 0.5, 0.55, 0.1);
-    g.fillStyle = '#2f5d50'; g.fillRect(0, H * 0.67, W, H * 0.13);
-    g.fillStyle = '#e2572b'; g.fillRect(W * 0.455, H * 0.65, W * 0.09, H * 0.17);
+    g.fillStyle = STATION_LINE.color; g.fillRect(0, H * 0.67, W, H * 0.13);
+    g.fillStyle = STATION_LINE.mark; g.fillRect(W * 0.455, H * 0.65, W * 0.09, H * 0.17);
     if (stop >= 0) text(STATION_LINE_STOPS[stop].no, 0.5, 0.74, 0.125, 'center', '#ffffff', 0.08);
     text(roman, 0.5, 0.91, 0.11, 'center', '#17211d', 0.3);
     text(sides[0] ? `◀ ${sides[0]}` : '終点', 0.03, 0.91, 0.11, 'left', '#17211d', 0.28);

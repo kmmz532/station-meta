@@ -88,19 +88,9 @@ function stationBuildPlatformFence(context) {
   });
 
   // 可動柵。電車の動きに合わせて自動で開閉する。閉じている間は通れない。hold を付けた柵は、電車がいないときも手で開く
-  const { PlatformGate, PlatformGateView } = stationPlatformGateClasses();
-  const place = (id, { width, position, opens, hold = 0, below = false, locked, label }) => {
-    const gate = new PlatformGate({ width, height: 1.1, thickness: 0.1, locked: () => locked });
-    Object.assign(gate, { opens, hold, below });
-    context.entities.place(id, gate, { position, view: new PlatformGateView(gate), label, prompts: () => !gate.state.open });
-  };
-  // 電車の扉が閉まり始めてから、柵が閉まる
-  const beside = (world) => {
-    const { phase, t } = world?.object('platform.train')?.state ?? {}, { start, chime } = STATION_TRAIN, after = chime + 0.8;
-    return phase === 'stopped' || (phase === 'testing' && t < after - start) || (phase === 'leaving' && t < after);
-  };
+  const place = stationGatePlacer(context);
   for (const [name, x] of [['west', -4.2], ['east', 12.2], ['rear.west', -23.42], ['rear.east', -7.3]])
-    place(`platform.gate.${name}`, { width: 1.6, position: [x, 0, z], opens: beside, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
+    place(`platform.gate.${name}`, { width: 1.6, position: [x, 0, z], ...stationTrainGate(STATION_HOME_STOP) });
   // 階段の柵。電車が去った後と、ほかの駅へ行っていて、戻ってくるところではない間に開く
   const clear = (world) => {
     const train = world?.object('platform.train'), { phase, leg, stop } = train?.state ?? {};
@@ -110,6 +100,33 @@ function stationBuildPlatformFence(context) {
   place('platform.gate.stairs', { width: 3, position: [8, 0, -33.5], opens: clear, locked: '電車がホームを離れるまで、線路には下りられません', label: '階段の柵' });
   // 西の端の柵。線路に取り残された人が、電車がいる間もホームへ上がれる。ホームの側からは開かない
   place('platform.gate.end', { width: 1.2, position: [-26.3, 0, -33.5], opens: () => false, hold: 6, below: true, locked: '電車が動いています', label: '係員用の柵' });
+}
+
+// 柵を置く関数を作る。どの駅も、同じ柵を使う
+function stationGatePlacer(context) {
+  const { PlatformGate, PlatformGateView } = stationPlatformGateClasses();
+  return (id, { width, position, opens, hold = 0, below = false, locked, label }) => {
+    const gate = new PlatformGate({ width, height: 1.1, thickness: 0.1, locked: () => locked });
+    Object.assign(gate, { opens, hold, below });
+    context.entities.place(id, gate, { position, room: stationRoomAt(position[0]), view: new PlatformGateView(gate), label, prompts: () => !gate.state.open });
+  };
+}
+
+// 電車の扉の前の柵。stop の駅に電車が止まっている間だけ、自動で開く。電車の扉が閉まり始めてから、柵が閉まる
+function stationTrainGate(stop) {
+  const opens = (world) => {
+    const { phase, t, from, stop: at } = world?.object('platform.train')?.state ?? {}, { start, chime } = STATION_TRAIN, after = chime + 0.8;
+    if (phase === 'testing') return t < after - start && Math.abs(from - stationStopX(stop)) < 1;
+    return stop === STATION_HOME_STOP ? phase === 'stopped' || (phase === 'leaving' && t < after) : phase === 'visiting' && at === stop;
+  };
+  return { opens, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' };
+}
+
+// 川端・米田温泉・市役所前の、電車の扉の前の柵
+function stationBuildStopGates(context) {
+  const place = stationGatePlacer(context);
+  for (const { stop, x, name, z } of [...STATION_PASSING.stops.map((at) => ({ ...at, z: 0.14 })), { ...STATION_PASSING.city, z: 0.2 }].map((at) => ({ ...at, name: STATION_LINE_STOPS[at.stop].no })))
+    stationDoorSpots(x).forEach((at, k) => place(`gate.${name}.${k + 1}`, { width: 1.5, position: [at, stationTrackY(x), PLATFORM_TRACK.edge + z], ...stationTrainGate(stop) }));
 }
 
 function stationPlatformGateClasses() {

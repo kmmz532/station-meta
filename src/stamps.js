@@ -8,9 +8,9 @@ const STATION_STAMPS = Object.freeze({
     { id: 'kawabata', stop: 0, at: [191.9, 0, -30.62], color: '#2f6f8f' },
     { id: 'onsen', stop: 1, at: [254.9, 0, -30.62], color: '#b5532c' },
     { id: 'misaki', stop: 2, at: [334.6, 0, -29.1], color: '#1f5fa8' },
-    { id: 'city', stop: 3, at: [649.9, -STATION_CITY.depth, -30.62], color: '#6b4a94' }
+    { id: 'city', stop: 3, at: [639.7, -STATION_CITY.depth, -30.62], color: '#6b4a94' }
   ],
-  ball: [637, -STATION_CITY.depth, -32.6], // くす玉の真下の床
+  ball: [636.9, -STATION_CITY.depth, -33], // くす玉の真下の床
   height: 2.75,                            // くす玉の中心の高さ
   paper: ['#e04b3c', '#f2c230', '#3f9b6b', '#3a7fc4', '#e88aa8', '#f7f4ea']
 });
@@ -105,7 +105,7 @@ function stationStampClasses() {
       this.shown = key;
       const { map } = this.card.material, { width: W, height: H } = map.image, g = map.image.getContext('2d');
       g.fillStyle = '#f7f2e2'; g.fillRect(0, 0, W, H);
-      g.strokeStyle = '#2f6b54'; g.lineWidth = 10; g.strokeRect(16, 16, W - 32, H - 32);
+      g.strokeStyle = STATION_LINE.color; g.lineWidth = 10; g.strokeRect(16, 16, W - 32, H - 32);
       g.fillStyle = '#23302b'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = `700 58px ${STATION_LCD.font}`; g.fillText('米田線  駅スタンプ', W / 2, 78);
       STATION_STAMPS.stands.forEach((stand, k) => {
