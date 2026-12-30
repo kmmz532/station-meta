@@ -6,9 +6,12 @@ const STATION_DEST = Object.freeze({
   at: [13.05, 0, -37.6],  // 台の原点（台の中央、床の高さ）。東の端の壁の内側
   correct: 2,             // 正しい取っ手の向き（M03 のとき pointed が 2）
   note: ['最後の行先は、', '待合室で お客様を見守ってきた', '絵の場所。', '駅の番号は、', '車内の案内が知っている。'],
-  wrong: (name) => `${name} 行きではないようです。\n書き置きを確かめてください。`,
+  marks: ['M01', 'M02', 'M03', 'M04', '米田'], // 取っ手の向き。上から右回り
+  wrong: (name) => `${name}ではないようです。\n書き置きを確かめてください。`,
   colors: [0xff3b2f, 0xffd23f, 0x3ddc84, 0xffffff] // 0 赤・1 黄・2 緑・3 白
 });
+
+const STATION_DEST_STEP = Math.PI * 2 / STATION_DEST.marks.length;
 
 // 米田駅に止まっているか
 function trainStopped(world) {
@@ -24,32 +27,50 @@ function stationDestinationClasses() {
   const { THREE, EntityObject, Holdable, ObjectView, surfaceMesh } = Metaroom;
 
   class TrainDestination extends EntityObject {
-    static state = { pointed: 0, sign: null, chosen: null, message: '' }; // sign は行先幕に出す行先。間違えた行先も出る
+    static state = { pointed: 0, sign: null, chosen: null, message: '', local: false }; // sign は行先幕に出す行先。取っ手を回すと、すぐに変わる。local は、種別が各停か
     static actions = {
       turn: { label: '回す', reach: 2.4 },
+      swap: { label: '種別を変える', reach: 2.4 },
       decide: { label: '決定', reach: 2.4 }
     };
 
+    // 地上に出た後は、どの駅でも、何度でも行先を変えられる
+    get free() { return stationCleared(this.world); }
+    get ready() {
+      const { phase } = this.world.object('platform.train').state;
+      return phase === 'stopped' || (phase === 'visiting' && this.free);
+    }
+
     // 操作できない理由。電車が止まっている間で、行先が決まる前だけ操作できる
     blocked() {
-      if (!trainStopped(this.world)) return '電車が止まってから操作できます';
+      if (!this.ready) return '電車が止まってから操作できます';
+      if (this.free) return null;
       if (this.state.chosen !== null) return '行先は決まっています';
       return null;
     }
     turn() {
       const why = this.blocked();
       if (why) return this.refuse(why);
-      this.state.pointed = (this.state.pointed + 1) % 4;
+      const { state } = this;
+      state.pointed = state.sign = (state.pointed + 1) % STATION_DEST.marks.length;
+      if (this.free) state.chosen = state.pointed;
+    }
+    swap() {
+      if (!this.free) return this.refuse('今日の終電は、急行です');
+      const why = this.blocked();
+      if (why) return this.refuse(why);
+      this.state.local = !this.state.local;
     }
     decide() {
       const why = this.blocked();
       if (why) return this.refuse(why);
       this.state.sign = this.state.pointed;
+      if (this.free) return this.world.object('train.trial').go(); // 自由運転では、そのまま出発する
       if (this.state.pointed === STATION_DEST.correct) {
         this.state.chosen = STATION_DEST.correct;
         this.state.message = '';
       } else {
-        this.state.message = STATION_DEST.wrong(STATION_LINE_STOPS[this.state.pointed].name);
+        this.state.message = STATION_DEST.wrong(stationStopName(this.state.pointed));
       }
     }
   }
@@ -126,7 +147,7 @@ function stationDestinationClasses() {
       });
       for (const x of [-0.82, -0.34]) add(face, new THREE.SphereGeometry(0.011, 16, 10), matte(0xb5342a, 0.35), x, 0.205, 0.016);
 
-      // 取っ手と、向きの先の番号（上から右回りに M01〜M04）
+      // 取っ手と、向きの先の番号（上から右回りに M01〜M04・米田）
       add(face, new THREE.CylinderGeometry(0.15, 0.155, 0.018, 48), trim, 0, 0, 0.018).rotation.x = Math.PI / 2;
       this.dial = new THREE.Group();
       this.dial.position.set(0, 0, 0.027);
@@ -134,25 +155,29 @@ function stationDestinationClasses() {
       box(this.dial, 0.045, 0.19, 0.045, matte(0x8f2b22, 0.35), 0, 0, 0.05);
       box(this.dial, 0.012, 0.075, 0.004, matte(0xf4f1e8), 0, 0.055, 0.0745); // 向きの印
       face.add(this.dial);
-      [[0, 0.22], [0.225, 0], [0, -0.22], [-0.225, 0]].forEach(([x, y], k) => plate(face, [0.13, 0.07], [x, y, 0.013], 256, (g, W, H) => {
-        g.fillStyle = '#1d4e79'; g.fillRect(0, 0, W, H);
+      STATION_DEST.marks.forEach((name, k) => plate(face, [0.13, 0.07], [Math.sin(k * STATION_DEST_STEP) * 0.228, Math.cos(k * STATION_DEST_STEP) * 0.222, 0.013], 256, (g, W, H) => {
+        g.fillStyle = name === '米田' ? '#2f6b54' : '#1d4e79'; g.fillRect(0, 0, W, H);
         g.fillStyle = '#ffffff'; g.font = `bold ${Math.round(H * 0.68)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(`M0${k + 1}`, W / 2, H * 0.54);
+        g.fillText(name, W / 2, H * 0.54);
       }));
 
       // 表示板と、決定のボタン
       box(face, 0.54, 0.24, 0.02, matte(0x101312, 0.4), 0.6, 0.14, 0.012);
       this.board = plate(face, [0.5, 0.2], [0.6, 0.14, 0.0235], 768, () => {});
-      add(face, new THREE.CylinderGeometry(0.075, 0.08, 0.016, 40), trim, 0.6, -0.12, 0.016).rotation.x = Math.PI / 2;
+      add(face, new THREE.CylinderGeometry(0.075, 0.08, 0.016, 40), trim, 0.73, -0.12, 0.016).rotation.x = Math.PI / 2;
       this.key = new THREE.Group();
-      this.key.position.set(0.6, -0.12, 0.024);
+      this.key.position.set(0.73, -0.12, 0.024);
       add(this.key, new THREE.CylinderGeometry(0.055, 0.058, 0.03, 40), matte(0xc0392b, 0.35), 0, 0, 0.012).rotation.x = Math.PI / 2;
       face.add(this.key);
-      plate(face, [0.14, 0.055], [0.6, -0.245, 0.013], 256, (g, W, H) => {
+      for (const [value, x] of [['種別', 0.47], ['決定', 0.73]]) plate(face, [0.14, 0.055], [x, -0.245, 0.013], 256, (g, W, H) => {
         g.fillStyle = '#e9e4d6'; g.fillRect(0, 0, W, H);
         g.fillStyle = '#1d1d1f'; g.font = `bold ${Math.round(H * 0.72)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText('決定', W / 2, H * 0.55);
+        g.fillText(value, W / 2, H * 0.55);
       });
+      // 種別。押すと、急行と各停が入れ替わる
+      box(face, 0.2, 0.12, 0.02, trim, 0.47, -0.12, 0.012);
+      this.kind = plate(face, [0.18, 0.1], [0.47, -0.12, 0.0235], 360, () => {});
+      this.kind.material.emissiveIntensity = 0.7;
 
       this.pointed = dest.state.pointed;
       this.target = this.angle = dest.state.pointed;
@@ -160,6 +185,7 @@ function stationDestinationClasses() {
       stationSolid(this, [1.9, 0.72, 0.4], [0, 1.14, -0.03]);
 
       this.button(this.dial, 'turn', null, { label: '行先の取っ手', sound: 'audio/switch' });
+      this.button(this.kind, 'swap', null, { label: '種別', sound: 'audio/switch' });
       this.button(this.key, 'decide', null, { label: '行先' });
     }
 
@@ -175,20 +201,28 @@ function stationDestinationClasses() {
     }
 
     update(dt = 0) {
-      const { world, state: { pointed, message, chosen } } = this.object;
+      const { world, state: { pointed, message, chosen, local } } = this.object;
       this.visible = trainHere(world);
-      // 取っ手は1回に90度ずつ回る（M04 から M01 へは、続けて回す）
+      // 取っ手は1回に1つずつ回る（米田から M01 へは、続けて回す）
       if (pointed !== this.pointed) {
-        this.target += (pointed - this.pointed + 4) % 4;
+        this.target += (pointed - this.pointed + STATION_DEST.marks.length) % STATION_DEST.marks.length;
         this.pointed = pointed;
       }
       this.angle += (this.target - this.angle) * Math.min(1, dt * 10);
       if (Math.abs(this.target - this.angle) < 1e-3) this.angle = this.target;
-      this.dial.rotation.z = -this.angle * Math.PI / 2;
-      const passed = world?.object('platform.train')?.state.passed;
-      const text = chosen !== null ? passed ? '行先  岬公園\n点検は済んでいます。' : '行先  岬公園\n後ろの点検盤で、試運転へ。' : message || '行先を合わせて\n決定を押してください。';
+      this.dial.rotation.z = -this.angle * STATION_DEST_STEP;
+      if (local !== this.local) {
+        this.local = local;
+        const { map } = this.kind.material, { width: W, height: H } = map.image, g = map.image.getContext('2d'), { name, color } = stationKind(local);
+        g.fillStyle = color; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#ffffff'; g.font = `bold ${Math.round(H * 0.62)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(name, W / 2, H * 0.54);
+        map.needsUpdate = true;
+      }
+      const { passed, phase } = world?.object('platform.train')?.state ?? {};
+      const text = world && this.object.free ? `${stationKind(local).name}  ${stationStopName(pointed)}\n${phase === 'testing' ? '運転中です。' : '「決定」で出発します。'}` : chosen !== null ? passed ? '行先  岬公園\n点検は済んでいます。' : '行先  岬公園\n後ろの点検盤で、試運転へ。' : message || '行先を合わせて\n決定を押してください。';
       if (text === this.text) return;
-      if (this.text !== undefined && chosen !== null) this.playSound('audio/complete');
+      if (this.text !== undefined && chosen !== null && !this.object.free) this.playSound('audio/complete');
       this.text = text;
       this.paintBoard(text);
     }
@@ -243,7 +277,7 @@ function stationBuildTrainDestination(context) {
     position: STATION_DEST.at, yaw, room: 'station',
     view: desk,
     label: '操作台',
-    prompts: () => trainStopped(dest.world) && dest.state.chosen === null // 決まった後は、操作を出さない
+    prompts: () => dest.ready && (dest.free || dest.state.chosen === null) // 決まった後は、地上に出るまで操作を出さない
   });
   const lantern = new TrainLantern();
   context.entities.place('train.lantern', lantern, { position: STATION_MISAKI.lantern, view: new LanternView(lantern), label: '合図灯', prompts: () => lantern.world.object('misaki.beacon').state.accepted });

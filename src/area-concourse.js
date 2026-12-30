@@ -7,7 +7,7 @@ function stationBuildConcourse(context, platform) {
   const concourse = o.addRoom({
     size: [14, 16],
     height: concourseHeight,
-    beside: { room: platform, side: 'south', at: 0 },
+    beside: { room: platform, side: 'south', at: 6 },
     floor: 'floorTile',
     wall: 'tile',
     ceiling: 'ceiling',

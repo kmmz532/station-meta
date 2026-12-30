@@ -1,0 +1,20 @@
+# 地上に出た後の自由運転。各停で市役所前から、岬公園・米田温泉・川端を経て米田へ戻る
+load:tools/play/state/city.json
+go:548,-37.6
+press:train.destination/行先の取っ手
+press:train.destination/種別
+expect:app.entities.get('train.destination').state.local === true
+shot:tour-local.png
+press:train.destination/行先
+wait:24000
+expect:app.entities.get('platform.train').state.stop === 2
+expect:app.entities.get('platform.train').state.phase === 'visiting'
+wait:26000
+expect:app.entities.get('platform.train').state.stop === 1
+expect:app.entities.get('platform.train').state.phase === 'visiting'
+shot:tour-onsen.png
+wait:24000
+expect:app.entities.get('platform.train').state.stop === 0
+wait:40000
+expect:app.entities.get('platform.train').state.phase === 'stopped'
+go:12.06,-37.6;12.06,-34.6

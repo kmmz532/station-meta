@@ -1,17 +1,17 @@
 // ホームの内装。腰壁のタイル・柱・梁・配管・駅名標・広告・案内板・ベンチ・自動販売機・蛍光灯の列。
-// 壁の内側の面は x ±15、南 z -26.6、北（線路の向こう）z -40.6。床は y 0、天井は y 5.0。
+// 壁の内側の面は x -27 と 15、南 z -26.6、北（線路の向こう）z -40.6。床は y 0、天井は y 5.0。
 // 出入口は南の中央（x -1.5〜1.5、高さ 2.4）と北の非常口（x 6.5〜9.5）。
 
 const PLATFORM_DECOR = Object.freeze({
-  south: -26.6, north: -40.6, side: 15, top: 5,
-  columns: [-10.5, -3.6, 3.6, 10.5], columnZ: -30.9,
+  south: -26.6, north: -40.6, west: -27, east: 15, top: 5,
+  columns: [-24.3, -17.4, -10.5, -3.6, 3.6, 10.5], columnZ: -30.9,
   green: 0x2f5d50, cream: 0xd9d4c4
 });
 
 function stationBuildPlatformDecor(context) {
   const { THREE } = Metaroom;
   const o = context.objects;
-  const { south, north, side, top, columns, columnZ, green, cream } = PLATFORM_DECOR;
+  const { south, north, west, east, top, columns, columnZ, green, cream } = PLATFORM_DECOR;
   const flat = (size, position, surface, color, extra = {}) => o.addBox({ size, position, surface, color, collider: false, ...extra });
 
   // 南の壁。上から、漆喰・緑の見切り・白いタイル・幅木
@@ -21,14 +21,14 @@ function stationBuildPlatformDecor(context) {
     flat([w, 0.12, 0.06], [x, 2.56, south - 0.03], 'tile', green);
     flat([w, 0.2, 0.06], [x, 0.1, south - 0.03], 'concrete', 0x4a4a46);
   };
-  wallRun(-side, -1.75);
-  wallRun(1.75, side);
+  wallRun(west, -1.75);
+  wallRun(1.75, east);
   // 西と東の壁。トンネルの口（z -35.0 より北）の手前まで
   for (const end of [-1, 1]) {
-    const x = end * (side - 0.02), z0 = -34.75, z1 = south - 0.07, w = z1 - z0, z = (z0 + z1) / 2;
+    const at = end < 0 ? west : east, x = at - end * 0.02, z0 = -34.75, z1 = south - 0.07, w = z1 - z0, z = (z0 + z1) / 2;
     flat([0.04, 2.3, w], [x, 1.35, z], 'tile', 0xe9e6da);
-    flat([0.06, 0.12, w], [end * (side - 0.03), 2.56, z], 'tile', green);
-    flat([0.06, 0.2, w], [end * (side - 0.03), 0.1, z], 'concrete', 0x4a4a46);
+    flat([0.06, 0.12, w], [at - end * 0.03, 2.56, z], 'tile', green);
+    flat([0.06, 0.2, w], [at - end * 0.03, 0.1, z], 'concrete', 0x4a4a46);
   }
 
   // 柱。タイル張りの角柱に、緑の帯と縦書きの駅名
@@ -52,39 +52,42 @@ function stationBuildPlatformDecor(context) {
     }
   }
   // 梁。柱の上を東西に1本、柱ごとに南北に1本
-  flat([side * 2, 0.35, 0.5], [0, top - 0.175, columnZ], 'concrete', 0x8f8b80);
+  flat([east - west, 0.35, 0.5], [(west + east) / 2, top - 0.175, columnZ], 'concrete', 0x8f8b80);
   for (const x of columns) {
     flat([0.4, 0.3, south - columnZ - 0.25], [x, top - 0.15, (south + columnZ + 0.25) / 2], 'concrete', 0x8f8b80);
     flat([0.4, 0.3, columnZ - 0.25 - north], [x, top - 0.15, (north + columnZ - 0.25) / 2], 'concrete', 0x8f8b80);
   }
 
   // 蛍光灯の列（発光だけ。光源は既にある2つを使う）と、壁際の配管
-  for (const x of [-12.7, -7, 0, 7, 12.7]) for (const z of [-28.8, -33.4]) stationLamp(context, [x, top, z], { size: [1.5, 0.08, 0.22], light: false });
+  for (const x of [-24, -18.4, -12.7, -7, 0, 7, 12.7]) for (const z of [-28.8, -33.4]) stationLamp(context, [x, top, z], { size: [1.5, 0.08, 0.22], light: false });
   const pipes = (y, wall, gap, r, color) => { // gap は壁から管の中心まで
     const out = wall === north ? 1 : -1, z = wall + out * gap;
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(r, r, side * 2, 20), new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.45 }));
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(r, r, east - west, 20), new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.45 }));
     pipe.rotation.z = Math.PI / 2;
-    pipe.position.set(0, y, z);
+    pipe.position.set((west + east) / 2, y, z);
     context.render.scene.add(pipe);
-    for (let x = -14; x <= 14; x += 4) flat([0.07, r * 2 + 0.05, gap - 0.004], [x, y, wall + out * (gap / 2 + 0.002)], 'steel', 0x7d8387);
+    for (let x = west + 1; x < east; x += 4) flat([0.07, r * 2 + 0.05, gap - 0.004], [x, y, wall + out * (gap / 2 + 0.002)], 'steel', 0x7d8387);
   };
   pipes(4.35, south, 0.14, 0.075, 0x9d3a2e);
   pipes(4.12, south, 0.11, 0.045, 0xb9b6a8);
   pipes(4.3, north, 0.15, 0.09, 0x8b9294);
 
   // 線路の向こうの壁。下は汚れた腰壁、中央に大きな駅名標、両脇に広告
-  for (const [x0, x1] of [[-side, 6.3], [9.7, side]]) {
+  for (const [x0, x1] of [[west, 6.3], [9.7, east]]) {
     flat([x1 - x0, 2.3, 0.04], [(x0 + x1) / 2, 0.05, north + 0.02], 'tile', 0xb9b6aa);
     flat([x1 - x0, 0.1, 0.06], [(x0 + x1) / 2, 1.25, north + 0.03], 'tile', green);
   }
   stationNameBoard(context, [0, 2.5, north], 0, 1.35);
+  stationNameBoard(context, [-18.6, 2.5, north], 0, 1.35);
   stationNameBoard(context, [-8.2, 2.0, south], Math.PI, 0.62);
+  stationNameBoard(context, [-20.4, 2.0, south], Math.PI, 0.62);
   stationPosters(context);
+  stationHangingSign(context, [-20, 3.35, -32.6]);
   stationHangingSign(context, [-7, 3.35, -32.6]);
   stationHangingSign(context, [7, 3.35, -32.6]);
 
   // 南の壁に沿うベンチと自動販売機
-  for (const x of [-9.4, -7.4, 5.2, 7.2]) o.addModel('models/bench', { width: 1.6, position: [x, 0, south - 0.62], rotationY: Math.PI, seat: true });
+  for (const x of [-21.4, -19.4, -9.4, -7.4, 5.2, 7.2]) o.addModel('models/bench', { width: 1.6, position: [x, 0, south - 0.62], rotationY: Math.PI, seat: true });
   stationVending(context, [11.2, 0, south - 0.48]);
   stationVending(context, [12.35, 0, south - 0.48], 0x2b4c7a);
 }
@@ -178,9 +181,9 @@ function stationPosters(context) {
     }
   };
   const wide = (name, x) => stationWallBoard(context, { at: [x, 2.45, north], yaw: 0, size: [3.0, 1.5], pixels: 1024, draw: art[name] });
-  wide('spring', -12.2); wide('bridge', -5.2); wide('coffee', 4.6 - 0.05); wide('tower', 12.4);
+  wide('coffee', -24.4); wide('spring', -12.2); wide('bridge', -5.2); wide('coffee', 4.6 - 0.05); wide('tower', 12.4);
   const tall = (name, x) => stationWallBoard(context, { at: [x, 1.75, south - 0.03], yaw: Math.PI, size: [0.95, 1.35], pixels: 900, draw: art[name] });
-  tall('manners', -3.4); tall('table', 3.3); tall('manners', 9.6);
+  tall('manners', -3.4); tall('table', -15.4); tall('manners', -14); tall('table', 3.3); tall('manners', 9.6);
 }
 
 // 天井からつるした案内板（両面）
@@ -202,7 +205,7 @@ function stationHangingSign(context, [x, y, z]) {
   let shown = waiting;
   context.hooks.on('frame', () => {
     const chosen = context.entities.get('train.destination')?.state.chosen ?? null;
-    const last = chosen === null ? waiting : `終電  ${STATION_LINE_STOPS[chosen].name} 行き`;
+    const last = chosen === null ? waiting : `${stationKind(context.entities.get('train.destination').state.local).name}  ${stationStopName(chosen)}`;
     if (last === shown) return;
     shown = last;
     draw(map.image.getContext('2d'), map.image.width, map.image.height, last);

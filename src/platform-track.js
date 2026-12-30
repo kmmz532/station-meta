@@ -1,12 +1,12 @@
 // 線路・トンネルの口・ホームの柵・可動柵。線路は床より1.1 m下（道床の上面 -1.1、レールの上面 -0.84）。
-// 電車が止まる範囲は x -5.8〜13.8、z -39.3〜-35.9。扉の中心は x -4.2 と 12.2（ホーム側）。
+// 電車が止まる範囲は x -25.2〜13.8、z -39.3〜-35.9。扉の中心は x -4.2 と 12.2（ホーム側）。
 
 const PLATFORM_TRACK = Object.freeze({
   edge: -35.75,     // ホームの線路側の縁
   trackZ: -37.6,    // 線路の中心
   bed: -1.1,        // 道床の上面
-  mouthX: 15,       // トンネルの口（ホームの東西の壁）
-  westX: 46,        // 西の奥の黒い壁
+  mouthX: { west: 27, east: 15 }, // トンネルの口（ホームの東西の壁）の、原点からの距離
+  westX: 78,        // 西の奥の黒い壁
   eastX: STATION_MISAKI.mouth, // 東の口。岬公園駅へ続く
   mouthZ0: -40.2,   // 口の北の縁
   mouthZ1: -35.0,   // 口の南の縁
@@ -34,8 +34,8 @@ function stationBuildPlatformTrack(context) {
   // トンネルの口（東西）。床・壁・天井のある通路を、口の外へ続ける。ホームの壁（厚み 0.2 m）の外から始め、面を重ねない
   const wallT = 0.2, zIn = mouthZ1 - mouthZ0; // 口の幅 5.2 m
   for (const side of [-1, 1]) {
-    const endX = side < 0 ? westX : eastX;
-    const x0 = mouthX + wallT, len = endX - x0, cx = side * (x0 + endX) / 2;
+    const endX = side < 0 ? westX : eastX, mouth = side < 0 ? mouthX.west : mouthX.east;
+    const x0 = mouth + wallT, len = endX - x0, cx = side * (x0 + endX) / 2;
     const wallH = mouthTop + 0.2 - bed; // 壁の上端は天井の上面まで
     // 側壁。内側の面が口の縁と揃う
     // 東の南側は、通過する駅のホームの所を空ける（passing-stations.js）
@@ -44,21 +44,21 @@ function stationBuildPlatformTrack(context) {
     const gaps = side > 0 ? stationPassingGaps() : [];
     [cx - len / 2, ...gaps.flat(), cx + len / 2].forEach((from, k, line) => { if (k % 2 === 0) wall(from, line[k + 1], mouthZ1 + 0.1); });
     // 道床と南の側壁の間。ホームの床がなくなる口の外で、道床を側壁まで広げる
-    o.addBox({ size: [endX - mouthX, 1.2, mouthZ1 - edge], position: [side * (mouthX + endX) / 2, bed - 0.6, (edge + mouthZ1) / 2], surface: 'gravel', color: 0x6f6c66 });
+    o.addBox({ size: [endX - mouth, 1.2, mouthZ1 - edge], position: [side * (mouth + endX) / 2, bed - 0.6, (edge + mouthZ1) / 2], surface: 'gravel', color: 0x6f6c66 });
     // 口の北の縁の下。ホームの壁は床の高さから始まるため、道床までを埋める
-    o.addBox({ size: [wallT, -bed, 0.4], position: [side * (mouthX + 0.1), bed / 2, mouthZ0 - 0.2], surface: 'concrete', color: 0x8d8b84 });
+    o.addBox({ size: [wallT, -bed, 0.4], position: [side * (mouth + 0.1), bed / 2, mouthZ0 - 0.2], surface: 'concrete', color: 0x8d8b84 });
     // 天井。側壁の内側に収める
     o.addBox({ size: [len, 0.2, zIn], position: [cx, mouthTop + 0.1, trackZ], surface: 'ceiling', color: 0x77756f });
     // 奥の黒い壁。背景が透けないよう、通路を閉じる
     if (side < 0) o.addBox({ size: [0.2, wallH, zIn + 0.4], position: [side * (endX + 0.1), bed + wallH / 2, trackZ], surface: 'plaster', color: 0x111113 });
     // 口の枠。壁の口の縁に沿う柱と、上の横木
-    const frameX = side * (mouthX + 0.1);
+    const frameX = side * (mouth + 0.1);
     [mouthZ0 + 0.1, mouthZ1 - 0.1].forEach((z) => {
       o.addBox({ size: [wallT, mouthTop - bed, 0.2], position: [frameX, (bed + mouthTop) / 2, z], surface: 'steel', color: 0x7d8387 });
     });
     o.addBox({ size: [wallT, 0.25, zIn - 0.4], position: [frameX, mouthTop - 0.125, trackZ], surface: 'steel', color: 0x7d8387 });
     // 口の近くの照明（壁と分かる程度の明るさ）
-    stationLamp(context, [side * 18, mouthTop, trackZ], { size: [1.0, 0.05, 0.5], color: 0xfff1d6, intensity: 2, distance: 9 });
+    stationLamp(context, [side * (mouth + 3), mouthTop, trackZ], { size: [1.0, 0.05, 0.5], color: 0xfff1d6, intensity: 2, distance: 9 });
   }
 
   stationBuildPlatformFence(context);
@@ -69,7 +69,7 @@ function stationBuildPlatformFence(context) {
   const o = context.objects;
   const { edge } = PLATFORM_TRACK;
   const z = edge + 0.1; // 縁の内側（ホームの上）
-  const segments = [[-15, -5.0], [-3.4, 6.5], [9.5, 11.4], [13.0, 15]];
+  const segments = [[-27, -5.0], [-3.4, 6.5], [9.5, 11.4], [13.0, 15]];
   segments.forEach(([x0, x1]) => {
     const len = x1 - x0, cx = (x0 + x1) / 2;
     o.addBox({ size: [len, 0.06, 0.08], position: [cx, 0.97, z], surface: 'steel', color: 0xb9bcc0 });  // 上の手すり

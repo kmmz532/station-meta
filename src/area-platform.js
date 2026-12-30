@@ -4,15 +4,15 @@ function stationBuildPlatform(context) {
   const o = context.objects;
   const { platformCenter, platformHeight, doorHeight } = STATION_SIZE;
   const platform = o.addRoom({
-    size: [30, 14],
+    size: [42, 14],
     height: platformHeight,
     position: platformCenter,
     floor: false,
     wall: 'concrete',
     ceiling: 'ceiling',
     openings: {
-      south: [{ at: 0, width: 3, height: doorHeight }], // コンコースとの出入口（シャッターは後の段階）
-      north: [{ at: 8, width: 3, height: doorHeight }], // 非常口。線路の向こうの地下通路へ
+      south: [{ at: 6, width: 3, height: doorHeight }], // コンコースとの出入口（シャッターは後の段階）
+      north: [{ at: 14, width: 3, height: doorHeight }], // 非常口。線路の向こうの地下通路へ
       east: [{ at: -4, width: 5.2, height: 4.4 }],      // 線路のトンネルの口（z -40.2〜-35.0。at は壁の中央 z -33.6 からの距離）
       west: [{ at: -4, width: 5.2, height: 4.4 }]
     }
@@ -22,16 +22,17 @@ function stationBuildPlatform(context) {
   const trackEdge = -35.75;    // 線路側の縁。電車（z -35.9 まで）との間は約15 cm
 
   // 床。ホームは z -26.6〜-35.75。線路へ下りる階段の所（x 6.5〜9.5）は床を抜き、階段が埋める
-  o.addBox({ size: [30, 1.3, 7], position: [cx, -0.65, platformEdge - 3.5], surface: 'floorTile', color: 0xcfcac0 }); // z -26.6〜-33.6
-  o.addBox({ size: [21.5, 1.3, 2.15], position: [-4.25, -0.65, -34.675], surface: 'floorTile', color: 0xcfcac0 });   // z -33.6〜-35.75、西側
+  o.addBox({ size: [42, 1.3, 7], position: [cx, -0.65, platformEdge - 3.5], surface: 'floorTile', color: 0xcfcac0 }); // z -26.6〜-33.6
+  o.addBox({ size: [33.5, 1.3, 2.15], position: [-10.25, -0.65, -34.675], surface: 'floorTile', color: 0xcfcac0 });   // z -33.6〜-35.75、西側
   o.addBox({ size: [5.5, 1.3, 2.15], position: [12.25, -0.65, -34.675], surface: 'floorTile', color: 0xcfcac0 });    // z -33.6〜-35.75、東側
   stationPlatformStairs(o, 'down');
   // 黄色い点字の帯（縁から 0.8 m。階段の所は抜く）
-  o.addBox({ size: [21.5, 0.02, 0.6], position: [-4.25, 0.01, -34.95], surface: 'tactileBars', collider: false });
+  o.addBox({ size: [33.5, 0.02, 0.6], position: [-10.25, 0.01, -34.95], surface: 'tactileBars', collider: false });
   o.addBox({ size: [5.5, 0.02, 0.6], position: [12.25, 0.01, -34.95], surface: 'tactileBars', collider: false });
   stationBuildPlatformTrack(context); // 線路・トンネルの口・柵・可動柵
 
-  // 天井の照明（ホームに2つ、通路の出口は後の段階で足す）
+  // 天井の照明
+  stationLamp(context, [-20, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
   stationLamp(context, [-7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
   stationLamp(context, [7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
   return platform;

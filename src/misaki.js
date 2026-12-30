@@ -16,11 +16,38 @@ const STATION_MISAKI = Object.freeze({
   lantern: [345.4, 0.48, -34.7] // 箱の中の棚の、合図灯を置く位置
 });
 
+// 市役所前駅（M04）。岬公園駅の東のトンネルの先。地上に出た後の自由運転でだけ行ける
+const STATION_CITY = Object.freeze({
+  room: 'city',
+  x: 540,        // 止まった電車の、1両目の中央
+  slope: [350, 500], // 線路が下る区間
+  depth: 4.5,    // 下る深さ（m）
+  border: 460,   // 部屋が切り替わる位置（トンネルの中）
+  mouth: 400,    // トンネルの西の口（岬公園駅の東の口）
+  end: 580       // トンネルの奥の壁
+});
+
+const STATION_HOME_STOP = 4; // 行先の番号。0〜3 は STATION_LINE_STOPS、4 は米田
+const stationStopName = (stop) => (stop === STATION_HOME_STOP ? '米田' : STATION_LINE_STOPS[stop].name);
+// 駅に止まった電車の、1両目の中央の x
+const stationStopX = (stop) => [...STATION_PASSING.stops.map(({ x }) => x), STATION_MISAKI.x, STATION_CITY.x, STATION_TRAIN.x][stop];
+
+// 線路の高さ。岬公園駅の東で下り、市役所前駅の手前で平らになる
+const stationTrackY = (x) => -STATION_CITY.depth * Metaroom.THREE.MathUtils.smoothstep(x, ...STATION_CITY.slope);
+
+// 各停が、x から行先までの間で、次に止まる駅。急行は、行先まで止まらない
+function stationNextStop(x, target, local) {
+  if (!local) return target;
+  const goal = stationStopX(target), way = Math.sign(goal - x);
+  return [0, 1, 2, 3, STATION_HOME_STOP].filter((stop) => (stationStopX(stop) - x) * way > 1 && (goal - stationStopX(stop)) * way >= 0)
+    .sort((a, b) => (stationStopX(a) - stationStopX(b)) * way)[0] ?? target;
+}
+
 // 位置から決まる部屋
-const stationRoomAt = (x) => (x > STATION_MISAKI.border ? STATION_MISAKI.room : 'station');
+const stationRoomAt = (x) => (x > STATION_CITY.border ? STATION_CITY.room : x > STATION_MISAKI.border ? STATION_MISAKI.room : 'station');
 
 // 米田駅の線路に人がいるか。ホームの床より低い所にいる人を数える
-const stationOnTrack = (world) => world.players.some(({ position: p }) => p && p.y < -0.3 && Math.abs(p.x) < 46 && p.z < -33.6 && p.z > -41.7);
+const stationOnTrack = (world) => world.players.some(({ position: p }) => p && p.y < -0.3 && p.x > -PLATFORM_TRACK.westX && p.x < 46 && p.z < -33.6 && p.z > -41.7);
 
 // 米田駅の部屋を登録し、自分の部屋を位置に合わせる。電車に乗っている間は、電車の部屋に従う
 function stationBuildRooms(context) {

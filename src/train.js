@@ -1,6 +1,7 @@
 // 終電（謎8）。シャッターが開いた後、最初の1人がホームの中ほどまで進むと、西のトンネルから入ってきて止まり、扉が開く。
 // 規則（進みと位置）は StationTrain、見た目（モデル・扉・車内・灯）と音は StationTrainView に分ける。
 // 行先が決まると、人を乗せて試運転に出る（train-trial.js）。
+// 2両編成の急行。乗れるのは東の1両目だけで、西の2両目（train-car.js）は扉を締め切っている。
 // 位置は進み（phase・leg・t）だけから求めるため、後から参加しても、保存から始めても、同じ所に見える。
 
 const STATION_TRAIN = Object.freeze({
@@ -10,12 +11,13 @@ const STATION_TRAIN = Object.freeze({
   floor: 0.29,        // 客室の床。出入口から3段で上がる（1段で上れるのは0.12 mまで）
   steps: [[7.45, 1 / 3], [7.2, 2 / 3], [6.95, 1]], // 段の始まり（車体の中央から）と、高さの割合
   height: 4.9,
-  from: -34, to: 42,  // 待っている所と、去るときに見えなくなる所（どちらもトンネルの中）
+  from: -46, to: 64,  // 待っている所と、去るときに見えなくなる所（どちらもトンネルの中）
   doors: [-8.06, 8.06], // 扉の中心（車体の中央から）
   near: -28.2,        // ホームのここまで人が来ると始まる
   lead: 3.5,          // 灯が見えてから動き出すまで（秒）
   arrive: 9,          // 動き出してから止まるまで（秒）
-  leave: 9,           // 合図から見えなくなるまで（秒）
+  leave: 11,          // 合図から見えなくなるまで（秒）
+  dwell: 14,          // 各停が、途中の駅で止まっている時間（秒）
   chime: 1.1,         // 扉が閉まる合図を鳴らしてから、閉まり始めるまで（秒）
   start: 2.6,         // 合図を鳴らしてから、動き出すまで（秒）
   after: 0.9,         // 止まってから、ホームの柵に続いて扉が開くまで（秒）
@@ -23,11 +25,12 @@ const STATION_TRAIN = Object.freeze({
 });
 
 // 進みの段階。away（来ていない）→ arriving（入ってくる）→ stopped（米田駅に停車）⇄ testing（人を乗せて走る）⇄ visiting（岬公園駅に停車）
+// 自由運転では、stop の駅へ leg 'tour' で走り、visiting（その駅に停車）になる。米田駅なら stopped
 // stopped → leaving（合図で出る）→ gone（去った。呼び直すと arriving）
 function stationTrainX(state) {
   const { phase, t } = state;
   if (phase === 'testing') return stationTrialX(state);
-  if (phase === 'visiting') return STATION_MISAKI.x;
+  if (phase === 'visiting') return stationStopX(state.stop);
   const { x, from, to, lead, arrive, leave, start } = STATION_TRAIN;
   if (phase === 'away') return from;
   if (phase === 'arriving') {
@@ -45,7 +48,7 @@ function stationTrainClasses() {
   class StationTrain extends EntityObject {
     components = { cargo: new Carrier({ size: [18.6, 2.4, 3], at: [0, -0.05, 0] }) }; // 車内に置いた物も、一緒に走る
     // leg・from・empty は走っている間（testing）の進み。passed は点検が済んだか、tested は合図灯を持ち帰ったか
-    static state = { phase: 'away', t: 0, leg: null, from: 0, passed: false, empty: 0, tested: false };
+    static state = { phase: 'away', t: 0, leg: null, from: 0, passed: false, empty: 0, tested: false, stop: 2, through: false }; // stop は、向かう駅か、止まっている駅。through は、各停が途中の駅に止まるか
 
     get moving() {
       const { phase, leg } = this.state;
@@ -67,8 +70,15 @@ function stationTrainClasses() {
       } else if (state.phase === 'testing') {
         this.trial(dt);
       } else if (state.phase === 'visiting') {
-        // 岬公園駅に誰もいなくなったら、米田駅へ戻す
-        if (this.idle(dt, this.world.players.some(({ position: p }) => p && p.x > STATION_MISAKI.border))) this.depart('home');
+        // 止まっている駅に誰もいなくなったら、米田駅へ戻す
+        if (this.idle(dt, this.visitors.length > 0)) return this.depart('home');
+        // 各停は、途中の駅でしばらく扉を開け、全員が車内にいれば次の駅へ進む
+        if (!state.through) return;
+        state.t += dt;
+        if (state.t > STATION_TRAIN.dwell && this.riders.length) {
+          state.t = STATION_TRAIN.dwell - 2; // 進めないときは、2秒後にもう一度試す
+          this.world.object('train.trial').go();
+        }
       } else if (this.moving) {
         state.t += dt;
         if (state.phase === 'arriving' && state.t >= lead + arrive) this.begin('stopped');
@@ -76,15 +86,29 @@ function stationTrainClasses() {
       }
       const x = stationTrainX(state);
       if (this.position.x !== x) this.position.x = x;
+      const y = stationTrackY(x);
+      if (this.position.y !== y) this.position.y = y;
       // トンネルの中で部屋を切り替える。車内の物と、乗っている人も一緒に移る
       const room = stationRoomAt(x);
       if (this.room !== room) this.room = room;
+    }
+
+    // 電車と、電車が止まっている駅にいる人
+    get visitors() {
+      return this.world.players.filter(({ position: p }) => p && p.x > this.position.x - 32 && p.x < this.position.x + 14);
+    }
+
+    // 自由運転で、駅へ向かう。through なら、着いた後にまた次の駅へ進む
+    tour(stop, through) {
+      Object.assign(this.state, { stop, through });
+      this.depart('tour');
     }
 
     begin(phase) {
       this.state.phase = phase;
       this.state.t = 0;
       this.position.x = stationTrainX(this.state);
+      this.position.y = stationTrackY(this.position.x);
       this.state.empty = 0;
       if (phase === 'stopped' || phase === 'visiting') this.board();
       if (phase === 'leaving') this.returnBelongings();
@@ -126,7 +150,8 @@ function stationTrainClasses() {
       if (state.t < stationTrialSeconds(state)) return;
       if (state.leg === 'out') { state.leg = 'halt'; state.empty = 0; }
       else if (state.leg === 'again') this.go('out');
-      else if (state.leg === 'onward') this.begin('visiting');
+      else if (state.leg === 'onward') { state.stop = 2; this.begin('visiting'); }
+      else if (state.leg === 'tour') this.begin(state.stop === STATION_HOME_STOP ? 'stopped' : 'visiting');
       else {
         const lantern = this.world.object('train.lantern');
         if (state.passed && lantern && stationRoomAt(lantern.position.x) === 'station') state.tested = true;
@@ -162,40 +187,18 @@ function stationTrainClasses() {
       this.model = objects.addModel('models/train', { height, rotationY: Math.PI / 2, position: [0, base, 0], collider: false, parent: this });
       this.model.ready.then(() => { this.cutDoors(); this.clearWindows(); }).catch((error) => console.error(error));
       this.buildInside();
+      this.trailer = stationTrainTrailer(objects, this);
       this.buildLamps();
       this.sign = stationTrainSign();
-      this.add(this.sign.group);
+      this.add(this.sign.front);
+      this.trailer.root.add(this.sign.rear);
       this.buildSolids();
       this.interior({ size: [17.7, 2.2, 2.7], at: [0.15, floor, 0] }); // 3人称でも、カメラを車内に収める
     }
 
     // 窓ガラスの面（車体の側面の、窓の高さにある平らな面）を、車体から分けて透明にする
     clearWindows() {
-      const toView = new THREE.Matrix4(), at = new THREE.Vector3(), glass = new THREE.MeshStandardMaterial({ color: 0x9fb3ad, transparent: true, opacity: 0.16, roughness: 0.12, side: THREE.DoubleSide, depthWrite: false });
-      this.updateWorldMatrix(true, true);
-      const meshes = [];
-      this.model.traverse((node) => { if (node.isMesh) meshes.push(node); });
-      for (const mesh of meshes) {
-        const { geometry } = mesh, { position } = geometry.attributes;
-        const index = geometry.index ? [...geometry.index.array] : Array.from({ length: position.count }, (_, k) => k);
-        toView.copy(this.matrixWorld).invert().multiply(mesh.matrixWorld);
-        const pane = (vertex) => {
-          at.fromBufferAttribute(position, vertex).applyMatrix4(toView);
-          return Math.abs(Math.abs(at.z) - 1.63) < 0.012 && ((at.y > 1.31 && at.y < 1.83) || (at.y > 1.87 && at.y < 2.19));
-        };
-        const kept = [], panes = [];
-        for (let k = 0; k < index.length; k += 3) {
-          const face = index.slice(k, k + 3);
-          (face.every(pane) ? panes : kept).push(...face);
-        }
-        if (!panes.length) continue;
-        const windows = geometry.clone();
-        windows.setIndex(panes);
-        mesh.geometry = geometry.clone().setIndex(kept);
-        const sheet = new THREE.Mesh(windows, glass);
-        sheet.renderOrder = 1;
-        mesh.add(sheet);
-      }
+      stationClearTrainWindows(this.model, this);
     }
 
     // 体を止める所と、立てる所（床・壁・座席）。車体と一緒に動く。扉の所は、開いている間だけ通れる
@@ -269,18 +272,25 @@ function stationTrainClasses() {
       room.add(this.inside);
     }
 
-    // 前照灯（東の端）と尾灯（西の端）
+    // 前照灯と尾灯。編成の両端に両方あり、進む向きの端に前照灯がつく
     buildLamps() {
       const glow = (color) => new THREE.MeshStandardMaterial({ color: 0x55534c, emissive: color, emissiveIntensity: 0, roughness: 0.3 });
-      this.head = glow(0xfff3d0);
-      this.tail = glow(0xff2a1c);
-      for (const side of [-1, 1]) {
-        part(this, new THREE.CircleGeometry(0.11, 28), this.head, 9.37, 0.35, side * 1.0).rotation.y = Math.PI / 2;
-        part(this, new THREE.CircleGeometry(0.08, 24), this.tail, -9.37, 0.35, side * 1.1).rotation.y = -Math.PI / 2;
-      }
+      this.lamps = [[this, 1], [this.trailer.root, -1]].map(([car, way]) => {
+        const x = way * 9.37;
+        const head = glow(0xfff3d0), tail = glow(0xff2a1c);
+        for (const side of [-1, 1]) {
+          part(car, new THREE.CircleGeometry(0.11, 28), head, x, 0.35, side * 1.0).rotation.y = way * Math.PI / 2;
+          part(car, new THREE.CircleGeometry(0.07, 24), tail, x, 0.35, side * 1.24).rotation.y = way * Math.PI / 2;
+        }
+        return { x: car.position.x * (way < 0) + x, way, head, tail };
+      });
       this.beam = new THREE.PointLight(0xfff3d0, 0, 26, 1.2);
       this.beam.position.set(10.5, 0.8, 0);
       this.add(this.beam);
+      // 地下駅のホームに降りた人を照らす灯。止まっている間だけともる
+      this.platformLight = new THREE.PointLight(0xfff1d6, 0, 30, 1.2);
+      this.platformLight.position.set(-3, 2.9, 4.4);
+      this.add(this.platformLight);
     }
 
     get doorsOpen() {
@@ -301,13 +311,22 @@ function stationTrainClasses() {
       const { phase, leg, t } = this.object.state;
       const here = phase !== 'away' && phase !== 'gone';
       this.visible = here;
-      this.head.emissiveIntensity = phase === 'arriving' ? Math.min(1, t / 2) * 3 : here ? 1.2 : 0;
+      const target = this.object.world?.object('train.destination')?.state, cleared = this.object.world && stationCleared(this.object.world);
+      const returning = (phase === 'visiting' && !cleared) || (phase === 'testing' && leg === 'home');
+      const back = phase === 'testing' ? stationTrialWay(this.object.state) < 0 : phase === 'visiting' && (!cleared || stationStopX(target.pointed) < this.object.position.x);
+      for (const { x, way, head, tail } of this.lamps) {
+        const front = here && (way < 0) === back;
+        head.emissiveIntensity = !front ? 0 : phase === 'arriving' ? Math.min(1, t / 2) * 3 : 1.2;
+        tail.emissiveIntensity = here && !front ? 1.6 : 0;
+        if (front) this.beam.position.x = x + way * 1.1;
+      }
+      this.trailer.light.intensity = here ? 7 : 0;
+      this.trailer.settle(this.object.position.x);
+      this.platformLight.intensity = phase === 'visiting' && this.object.state.stop !== 2 ? 24 : 0;
       this.beam.intensity = phase === 'arriving' ? Math.min(1, t / 2) * 22 : here ? 5 : 0;
-      this.tail.emissiveIntensity = here ? 1.6 : 0;
       this.inside.intensity = here ? 9 : 0;
-      if (this.doorsOpen || phase === 'testing' || this.lcdTime === 0) this.lcd.show(this.lcdTime += dt, this.object.world?.object('train.destination')?.state.chosen ?? null, this.object.state, stationTrainX(this.object.state));
-      const returning = phase === 'visiting' || (phase === 'testing' && leg === 'home');
-      if (this.sign.show(returning ? STATION_LINE_STOPS.length : this.object.world?.object('train.destination')?.state.sign ?? null, dt)) this.playSound('audio/switch', { range: 20 });
+      if (this.doorsOpen || phase === 'testing' || this.lcdTime === 0) this.lcd.show(this.lcdTime += dt, target?.chosen ?? null, { ...this.object.state, free: cleared }, stationTrainX(this.object.state), target?.local);
+      if (this.sign.show(returning ? STATION_HOME_STOP : target?.sign ?? null, target?.local, dt)) this.playSound('audio/switch', { range: 20 });
       // 扉
       if (this.doorsOpen && phase !== this.last.phase) this.wait = STATION_TRAIN.after;
       this.wait = Math.max(0, (this.wait ?? 0) - dt);

@@ -19,17 +19,21 @@ const STATION_LEGS = Object.freeze({
   halt: { to: STATION_TRIAL.halt, speed: 5 },
   again: { to: STATION_TRIAL.again, speed: 5 },
   onward: { to: STATION_MISAKI.x, speed: 9 },
-  home: { to: STATION_TRAIN.x, speed: 9 }
+  home: { to: STATION_TRAIN.x, speed: 9 },
+  tour: { to: null, speed: 14 } // 自由運転。行先は state.stop の駅
 });
+const stationLegEnd = ({ leg, stop }) => STATION_LEGS[leg].to ?? stationStopX(stop);
+// 進む向き（東が 1、西が -1）
+const stationTrialWay = (state) => Math.sign(stationLegEnd(state) - state.from) || 1;
 // 一定の強さで加速し、最高の速さで走り、同じ強さで減速する
-function stationTrialRun({ from, leg }) {
-  const { to, speed } = STATION_LEGS[leg], { accel } = STATION_TRIAL, length = Math.abs(to - from);
+function stationTrialRun(state) {
+  const { from, leg } = state, to = stationLegEnd(state), { speed } = STATION_LEGS[leg], { accel } = STATION_TRIAL, length = Math.abs(to - from);
   const top = Math.min(speed, Math.sqrt(accel * length)), ramp = top / accel;
   return { length, top, ramp, seconds: ramp + length / (top || 1) };
 }
 const stationTrialSeconds = (state) => stationTrialRun(state).seconds;
 function stationTrialX(state) {
-  const end = STATION_LEGS[state.leg].to;
+  const end = stationLegEnd(state);
   if (state.leg === 'halt') return end;
   const { length, top, ramp, seconds } = stationTrialRun(state), { accel } = STATION_TRIAL;
   const t = Math.min(seconds, Math.max(0, state.t)), left = seconds - t;
@@ -65,18 +69,25 @@ function stationTrialClasses() {
         return;
       }
       if (phase !== 'stopped' && phase !== 'visiting') return this.refuse('電車が止まってから操作できます');
-      if (tested && phase === 'stopped' && !stationCleared(this.world)) return this.refuse('試運転は済んでいます。ホームで出発の合図を出してください');
+      const free = stationCleared(this.world), target = this.world.object('train.destination').state.pointed;
+      if (tested && phase === 'stopped' && !free) return this.refuse('試運転は済んでいます。ホームで出発の合図を出してください');
       if (this.world.object('train.destination').state.chosen === null) return this.refuse('先に、運転台で行先を決めてください');
       // 閉まる扉に挟まれる所に人がいないか
       const inDoorway = ({ position: p }) => p && STATION_TRAIN.doors.some((at) => Math.abs(p.x - train.position.x - at) < 0.8) && Math.abs(p.z - train.position.z - 1.6) < 0.36;
       if (this.world.players.some(inDoorway)) return this.refuse('扉の前に人がいます。奥へ進んでください');
+      if (free && Math.abs(stationStopX(target) - train.position.x) < 1) return this.refuse(`ここは ${stationStopName(target)}駅です。運転台で、ほかの行先を選んでください`);
+      if (free && !this.world.object('train.destination').state.local && STATION_LINE_STOPS[target]?.pass) return this.refuse(`急行は、${stationStopName(target)}駅に止まりません。種別を「各停」にしてください`);
       const why = phase === 'visiting' && this.stay();
       if (why) return this.refuse(why);
       this.state.message = '';
-      train.depart(phase === 'visiting' ? 'home' : passed ? 'onward' : 'out');
+      if (free) {
+        const next = stationNextStop(train.position.x, target, this.world.object('train.destination').state.local);
+        train.tour(next, next !== target);
+      }
+      else train.depart(phase === 'visiting' ? 'home' : passed ? 'onward' : 'out');
     }
 
-    // 岬公園駅から、まだ出発できない理由
+    // 米田駅のほかの駅から、まだ出発できない理由
     stay() {
       const { world, train } = this, aboard = new Set(train.riders.map(({ id }) => id));
       if (!train.state.tested) {
@@ -84,7 +95,7 @@ function stationTrialClasses() {
         const lantern = world.object('train.lantern'), holder = lantern.component(Metaroom.Holdable).state.heldBy;
         if (holder ? !aboard.has(holder) : lantern.parent !== train) return '合図灯が車内にありません';
       }
-      if (world.players.some(({ id, position: p }) => p && p.x > STATION_MISAKI.border && !aboard.has(id))) return 'ホームに人がいます。全員が乗ってから出発してください';
+      if (train.visitors.some(({ id }) => !aboard.has(id))) return 'ホームに人がいます。全員が乗ってから出発してください';
       if (stationOnTrack(world)) return '米田駅の線路に人がいます';
       return null;
     }
@@ -166,12 +177,16 @@ function stationTrialClasses() {
 
     get text() {
       const { world, state: { message } } = this.object;
-      const { phase, leg, tested, passed } = world.object('platform.train').state;
+      const { phase, leg, tested, passed, stop } = world.object('platform.train').state;
+      if (stationCleared(world)) {
+        if (phase === 'testing') return [`${stationStopName(leg === 'tour' ? stop : STATION_HOME_STOP)}駅へ向かいます`, '扉が開くまで、お待ちください。'];
+        return [`${stationKind(world.object('train.destination').state.local).name}  ${stationStopName(world.object('train.destination').state.pointed)}`, '全員が乗ったら、「出発」を押してください。'];
+      }
       if (passed) {
         if (phase === 'visiting') return tested ? ['岬公園', '全員が乗ったら、「出発」で米田駅へ戻ります。'] : ['岬公園に着きました', '合図灯を受け取り、「出発」で米田駅へ戻ります。'];
         if (phase === 'testing') return leg === 'home' ? ['米田駅へ戻ります', '扉が開くまで、お待ちください。'] : ['点検完了', '岬公園駅へ向かいます。'];
         if (tested && !stationCleared(world)) return ['試運転が終わりました', '合図灯を持って、ホームへ降りてください。'];
-        return ['岬公園 行き', '全員が乗ったら、「出発」を押してください。'];
+        return ['行先  岬公園', '全員が乗ったら、「出発」を押してください。'];
       }
       if (phase !== 'testing') return world.object('train.destination').state.chosen === null
         ? ['点検盤', '運転台で行先を決めると、試運転に出られます。'] : ['試運転の準備ができました', '全員が乗ったら、「出発」を押してください。'];

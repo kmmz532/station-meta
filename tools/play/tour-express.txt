@@ -1,0 +1,24 @@
+# 地上に出た後の自由運転。急行で岬公園から市役所前へ
+load:tools/play/state/free.json
+go:322,-34;321.94,-37.6;330,-37.6;338,-37.6
+press:train.destination/行先の取っ手
+expect:app.entities.get('train.destination').state.sign === 3
+shot:tour-desk.png
+press:train.destination/行先
+expect:app.entities.get('platform.train').state.phase === 'testing'
+wait:14000
+shot:tour-slope.png
+wait:7000
+expect:app.entities.get('platform.train').state.phase === 'visiting'
+expect:Math.abs(player.group.position.y + 4.21) < 0.02
+wait:3000
+go:548,-37.6;548.06,-34.2;545,-32
+expect:player.rooms.currentId() === 'city'
+shot:tour-city.png
+look:west
+shot:tour-city-west.png
+go:548.06,-34.2;548.06,-37.6
+# 外へ出てしまっても、メニューから初期位置に戻れる
+eval:player.respawn()
+wait:1500
+expect:Math.hypot(player.group.position.x, player.group.position.z) < 0.5 && player.rooms.currentId() === 'station'

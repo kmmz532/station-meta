@@ -2,11 +2,12 @@
 // 広告の絵と駅番号が、謎9の手掛かりになる。
 // 画面は左右それぞれ1枚を全部の面で共有し、内容が変わるときだけ描き直す。
 
+// pass は、急行が通過する駅
 const STATION_LINE_STOPS = Object.freeze([
-  { no: 'M01', name: '川端', spot: '鉄橋と柳の土手', call: '朝の散歩は、川端で。', draw: 'bridge' },
-  { no: 'M02', name: '米田温泉', spot: '湯けむりの街', call: '電車で行く、川沿いの湯。', draw: 'spring' },
-  { no: 'M03', name: '岬公園', spot: '海を照らす灯台', call: '潮風に会いに行こう。', draw: 'lighthouse' },
-  { no: 'M04', name: '市役所前', spot: '時計塔の広場', call: '待ち合わせは、鐘の下で。', draw: 'tower' }
+  { no: 'M01', name: '川端', spot: '鉄橋と柳の土手', walk: 3, draw: 'bridge', pass: true },
+  { no: 'M02', name: '米田温泉', spot: '湯けむりの街', walk: 1, draw: 'spring', pass: true },
+  { no: 'M03', name: '岬公園', spot: '海を照らす灯台', walk: 7, draw: 'lighthouse' },
+  { no: 'M04', name: '市役所前', spot: '時計塔の広場', walk: 2, draw: 'tower' }
 ]);
 const STATION_LCD = Object.freeze({
   seconds: 5,   // 1画面を出す時間
@@ -15,47 +16,12 @@ const STATION_LCD = Object.freeze({
   ink: '#14212b', faint: '#5b6b77', line: '#2f6b54', mark: '#d9592b' // 線の色は駅名標と同じ
 });
 
-// 路線の全駅。西の端の米田から東へ並ぶ。x は駅の位置（まだ線路のない駅は null）
+// 路線の全駅。西の端の米田から東へ並ぶ
 const stationLineAll = () => [{ no: '', name: '米田', roman: 'Meta', x: STATION_TRAIN.x },
-  ...STATION_LINE_STOPS.map(({ no, name }, k) => ({ no, name, roman: STATION_SIGN.roman[k], x: k === 2 ? STATION_MISAKI.x : STATION_PASSING.stops.find(({ stop }) => stop === k)?.x ?? null }))];
+  ...STATION_LINE_STOPS.map(({ no, name, pass }, k) => ({ no, name, pass, roman: STATION_SIGN.roman[k], x: stationStopX(k) }))];
 
-function stationTrainLcd() {
-  const { THREE } = Metaroom;
-  const W = 1024, H = 580, { font, ink, faint, line, mark } = STATION_LCD;
-  const makeScreen = () => {
-    const texture = stationCanvasTexture(() => {}, W, W, H);
-    return { texture, g: texture.image.getContext('2d'), shown: null, group: null, since: 0 };
-  };
-  const adverts = makeScreen(), guide = makeScreen();
-  let g = guide.g; // 描いている画面
-  const text = (value, x, y, size, color = ink, align = 'left', most = undefined) => {
-    g.font = `700 ${size}px ${font}`;
-    g.fillStyle = color;
-    g.textAlign = align;
-    g.textBaseline = 'alphabetic';
-    g.fillText(value, x, y, most);
-    return Math.min(g.measureText(value).width, most ?? Infinity);
-  };
-  const round = (x, y, w, h, r, color) => { g.fillStyle = color; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-  const badge = (no, x, y, size) => { // 駅番号。駅名標と同じ、色の付いた四角
-    round(x, y, size, size, size * 0.14, mark);
-    text(no.slice(0, 1), x + size / 2, y + size * 0.4, size * 0.36, '#ffffff', 'center');
-    text(no.slice(1), x + size / 2, y + size * 0.86, size * 0.46, '#ffffff', 'center');
-  };
-  // 上の帯。左に行先、右に線の名前
-  const header = (goal) => {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#1b2730'; g.fillRect(0, 0, W, 96);
-    g.fillStyle = line; g.fillRect(0, 96, W, 10);
-    if (goal) {
-      const wide = text(goal.name, 36, 67, 54, '#ffffff');
-      text('行き', 50 + wide, 67, 34, '#ffffff');
-      text(`for ${goal.roman}`, 144 + wide, 67, 30, '#b9c6cf');
-    } else text('終電', 36, 67, 54, '#ffc55c');
-    text('米田線', W - 36, 65, 36, '#ffffff', 'right');
-  };
-
-  // 名所の絵（幅 330、高さ 226）
+// 名所の絵（幅 330、高さ 226）。LCDの広告と、地下駅の壁の絵に使う
+function stationSpotPicture(g, name) {
   const pictures = {
     bridge() {
       g.fillStyle = '#9fd0e6'; g.fillRect(0, 150, 330, 76);
@@ -84,10 +50,49 @@ function stationTrainLcd() {
       g.strokeStyle = '#222'; g.lineWidth = 4; g.beginPath(); g.moveTo(165, 58); g.lineTo(165, 74); g.lineTo(177, 80); g.stroke();
     }
   };
+  pictures[name]();
+}
 
+function stationTrainLcd() {
+  const { THREE } = Metaroom;
+  const W = 1024, H = 580, { font, ink, faint, line, mark } = STATION_LCD;
+  const makeScreen = () => {
+    const texture = stationCanvasTexture(() => {}, W, W, H);
+    return { texture, g: texture.image.getContext('2d'), shown: null, group: null, since: 0 };
+  };
+  const adverts = makeScreen(), guide = makeScreen();
+  let g = guide.g, kind = STATION_KINDS.express; // 描いている画面と、電車の種別
+  const text = (value, x, y, size, color = ink, align = 'left', most = undefined) => {
+    g.font = `700 ${size}px ${font}`;
+    g.fillStyle = color;
+    g.textAlign = align;
+    g.textBaseline = 'alphabetic';
+    g.fillText(value, x, y, most);
+    return Math.min(g.measureText(value).width, most ?? Infinity);
+  };
+  const round = (x, y, w, h, r, color) => { g.fillStyle = color; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  const badge = (no, x, y, size) => { // 駅番号。駅名標と同じ、色の付いた四角
+    round(x, y, size, size, size * 0.14, mark);
+    text(no.slice(0, 1), x + size / 2, y + size * 0.4, size * 0.36, '#ffffff', 'center');
+    text(no.slice(1), x + size / 2, y + size * 0.86, size * 0.46, '#ffffff', 'center');
+  };
+  // 上の帯。左に行先、右に線の名前
+  const header = (goal) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#1b2730'; g.fillRect(0, 0, W, 96);
+    g.fillStyle = line; g.fillRect(0, 96, W, 10);
+    if (goal) {
+      round(28, 16, 154, 64, 8, kind.color);
+      text(kind.name, 105, 68, 52, '#ffffff', 'center');
+      const wide = text(goal.name, 206, 68, 54, '#ffffff');
+      text('行き', 220 + wide, 68, 34, '#ffffff');
+      text(`for ${goal.roman}`, 306 + wide, 68, 30, '#b9c6cf', 'left', 250);
+    } else text('終電', 36, 67, 54, '#ffc55c');
+    text('米田線', W - 36, 65, 36, '#ffffff', 'right');
+  };
 
   // 駅を大きく出す画面。lead は「つぎは」など
-  const drawStop = (goal, [lead, english], { no, name, roman }, note) => {
+  const drawStop = (goal, [lead, english], { no, name, roman }, exit) => {
     header(goal);
     const wide = text(lead, 44, 186, 54);
     text(english, 64 + wide, 186, 32, faint);
@@ -95,46 +100,53 @@ function stationTrainLcd() {
     const at = no ? 250 : 44;
     text(name.length === 2 ? [...name].join(' ') : name, at, 368, 158, ink, 'left', W - at - 36);
     text(roman, at + 6, 438, 48, faint);
-    g.fillStyle = '#eef2f3'; g.fillRect(0, 480, W, 100);
-    text(note, W / 2, 545, 42, ink, 'center', W - 60);
+    // 下の帯。着く前は、扉の開く側（exit が 1 なら右、-1 なら左）を出す
+    g.fillStyle = exit ? '#f2c230' : line; g.fillRect(0, exit ? 474 : 562, W, H);
+    if (!exit) return;
+    text('出口', W / 2 - 96, 546, 56, ink, 'center');
+    text(exit > 0 ? '右側' : '左側', W / 2 + 62, 546, 56, ink, 'center');
+    const tip = W / 2 + exit * 400;
+    g.fillStyle = ink;
+    for (const k of [0, 1, 2]) { const x = tip - exit * k * 56; g.beginPath(); g.moveTo(x, 527); g.lineTo(x - exit * 36, 499); g.lineTo(x - exit * 36, 555); g.closePath(); g.fill(); }
   };
   // 路線図。at は電車の位置（駅の番号。途中は小数）、ahead は進む向き（止まっていれば0）
-  const drawLine = (goal, at, ahead) => {
+  const drawLine = (goal, at, ahead, local) => {
     header(goal);
     const all = stationLineAll(), px = (k) => 112 + k * ((W - 224) / (all.length - 1)), y = 344;
     g.lineWidth = 26; g.lineCap = 'round';
     g.strokeStyle = line; g.beginPath(); g.moveTo(px(0), y); g.lineTo(px(all.length - 1), y); g.stroke();
-    all.forEach(({ no, name }, k) => {
-      const isGoal = goal?.name === name;
-      g.beginPath(); g.arc(px(k), y, isGoal ? 30 : 23, 0, Math.PI * 2);
+    all.forEach(({ no, name, pass }, k) => {
+      const isGoal = goal?.name === name, skipped = goal && !local && pass && !isGoal; // 急行が通過する駅は小さく描く
+      g.beginPath(); g.arc(px(k), y, isGoal ? 30 : skipped ? 11 : 23, 0, Math.PI * 2);
       g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 9; g.strokeStyle = isGoal ? mark : line; g.stroke();
-      text(name, px(k), 262, isGoal ? 47 : 42, isGoal ? mark : ink, 'center', 192);
-      text(no || '終点', px(k), 432, 38, faint, 'center');
+      text(name, px(k), 262, isGoal ? 47 : skipped ? 36 : 42, isGoal ? mark : skipped ? faint : ink, 'center', 192);
+      text(skipped ? '通過' : no || '終点', px(k), 432, 38, faint, 'center');
     });
     const x = px(at);
     g.fillStyle = mark; g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.beginPath();
     if (ahead) { g.moveTo(x + ahead * 36, y); g.lineTo(x - ahead * 24, y - 30); g.lineTo(x - ahead * 24, y + 30); g.closePath(); } else g.arc(x, y, 17, 0, Math.PI * 2);
     g.stroke(); g.fill();
-    text(ahead ? '列車の走行位置' : 'ただいまの停車駅', W / 2, 532, 34, faint, 'center');
+    g.fillStyle = line; g.fillRect(0, 562, W, 18);
   };
-  const drawNotice = (goal, lines, small) => {
+  const drawNotice = (goal, value, english) => {
     header(goal);
-    lines.forEach((value, k) => text(value, W / 2, 262 + k * 92, 70, ink, 'center', W - 80));
-    text(small, W / 2, 492, 40, faint, 'center', W - 80);
+    g.fillStyle = '#f2c230'; g.fillRect(0, 106, W, H);
+    text(value, W / 2, 378, 150, ink, 'center', W - 80);
+    text(english, W / 2, 470, 48, '#5a4a14', 'center', W - 80);
   };
   // 沿線の広告
-  const drawSpot = ({ no, name, spot, call, draw }) => {
+  const drawSpot = ({ no, name, spot, walk, draw }) => {
     g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, W, H);
     g.save(); g.beginPath(); g.rect(0, 0, 526, 360); g.clip(); g.scale(526 / 330, 526 / 330);
     g.fillStyle = '#d6ecf5'; g.fillRect(0, 0, 330, 226);
-    pictures[draw]();
+    stationSpotPicture(g, draw);
     g.restore();
-    text(call, 562, 136, 36, faint, 'left', 430);
-    text(spot, 562, 236, 66, ink, 'left', 430);
+    text(name, 562, 130, 44, faint, 'left', 430);
+    text(spot, 562, 226, 66, ink, 'left', 430);
     g.fillStyle = line; g.fillRect(0, 360, W, 8);
     badge(no, 60, 398, 152);
     text(`${name}駅`, 250, 482, 76);
-    text('下車すぐ', 252, 540, 42, faint);
+    text(`徒歩${walk}分`, 252, 540, 42, faint);
   };
   // 文字の広告
   const drawCard = (lines, small, back) => {
@@ -146,36 +158,37 @@ function stationTrainLcd() {
 
   const spots = STATION_LINE_STOPS.map((stop) => [stop.no, () => drawSpot(stop)]);
   const cards = [
-    ['farewell', () => drawCard(['長らくのご乗車', 'ありがとうございました'], '米田線は、本日の終電をもちまして 営業を終了いたします', '#274d40')],
-    ['manner', () => drawCard(['お忘れ物に', 'ご注意ください'], '米田駅 忘れ物取扱所', '#24425e')]
+    ['farewell', () => drawCard(['さよなら', '米田線'], '本日 最終運転日', '#274d40')],
+    ['manner', () => drawCard(['忘れ物', '取扱所'], '米田駅 改札内', '#24425e')]
   ];
 
   // 右の画面に、今の状態で流す並び [名前, 描き方]
-  const guidePages = (chosen, { phase, leg }, x) => {
-    const all = stationLineAll(), returning = phase === 'visiting' || (phase === 'testing' && leg === 'home');
-    const goal = chosen === null ? null : returning ? all[0] : all[chosen + 1];
+  const guidePages = (chosen, train, x, local) => {
+    const { phase, leg, stop: visited } = train, free = leg === 'tour' || train.free;
+    const all = stationLineAll(), returning = (phase === 'visiting' && !free) || (phase === 'testing' && leg === 'home');
+    const target = chosen, nextStop = leg === 'tour' ? all[visited === STATION_HOME_STOP ? 0 : visited + 1] : null;
+    const goal = chosen === null ? null : returning || target === STATION_HOME_STOP ? all[0] : all[target + 1];
     const moving = phase === 'testing' && leg !== 'halt';
-    const known = all.map((stop, k) => ({ x: stop.x, k })).filter((stop) => stop.x !== null);
-    const after = known.findIndex((stop) => stop.x > x), [a, b] = after < 1 ? [known.at(after), known.at(after)] : [known[after - 1], known[after]];
-    const at = a === b ? a.k : a.k + (b.k - a.k) * (x - a.x) / (b.x - a.x);
-    const ahead = !moving ? 0 : leg === 'home' || leg === 'again' ? -1 : 1;
-    const map = [`line/${goal?.name}/${ahead}/${at.toFixed(2)}`, () => drawLine(goal, at, ahead)];
+    const after = all.findIndex((stop) => stop.x > x); // 次に通る、東の駅
+    const at = after < 0 ? all.length - 1 : after === 0 ? 0 : after - 1 + (x - all[after - 1].x) / (all[after].x - all[after - 1].x);
+    const ahead = moving ? stationTrialWay(train) : 0;
+    const map = [`line/${goal?.name}/${ahead}/${at.toFixed(2)}`, () => drawLine(goal, at, ahead, local)];
     if (!goal) return [map];
-    if (phase === 'testing' && leg === 'halt') return [['halt', () => drawNotice(goal, ['信号待ちのため', '停車しています'], 'Waiting for a signal.')], map];
-    if (moving && leg === 'again') return [['again', () => drawNotice(goal, ['安全確認のため', '後退しています'], 'つり革や手すりにおつかまりください')], map];
+    if (phase === 'testing' && leg === 'halt') return [['halt', () => drawNotice(goal, '信号待ち', 'Waiting for signal')], map];
+    if (moving && leg === 'again') return [['again', () => drawNotice(goal, '後退中', 'Reversing')], map];
     if (moving) {
-      const near = Math.abs(goal.x - x) < STATION_LCD.near;
-      const next = [`next/${goal.name}/${near}`, () => drawStop(goal, near ? ['まもなく', 'Arriving at'] : ['つぎは', 'Next'], goal, near ? `お出口は ${ahead > 0 ? '右' : '左'}側です` : '途中の駅には 停車いたしません')];
+      const to = nextStop ?? goal, near = Math.abs(to.x - x) < STATION_LCD.near;
+      const next = [`next/${goal.name}/${to.name}/${near}`, () => drawStop(goal, near ? ['まもなく', 'Arriving at'] : ['つぎは', 'Next'], to, near ? ahead : 0)];
       return near ? [next] : [next, map];
     }
-    const here = all[phase === 'visiting' ? 3 : 0];
-    return [[`here/${here.name}/${goal.name}`, () => drawStop(goal, ['ただいま', 'Now at'], here, `この電車は ${goal.name}行きです`)], map];
+    const here = all[phase === 'visiting' ? (visited ?? 2) + 1 : 0];
+    return [[`here/${here.name}/${goal.name}`, () => drawStop(goal, ['ただいま', 'Now at'], here, 0)], map];
   };
 
   // 状況（group）が変わったら、最初の画面から流す
   const play = (screen, time, group, pages) => {
     if (group !== screen.group) Object.assign(screen, { group, since: time });
-    const [name, draw] = pages[Math.floor((time - screen.since) / STATION_LCD.seconds) % pages.length];
+    const [name, draw] = pages[Math.floor(Math.max(0, time - screen.since) / STATION_LCD.seconds) % pages.length];
     if (name === screen.shown) return;
     screen.shown = name;
     g = screen.g;
@@ -183,9 +196,10 @@ function stationTrainLcd() {
     screen.texture.needsUpdate = true;
   };
   // time は流し始めてからの秒数、chosen は決まった行先の番号（決まっていなければ null）、train は電車の状態、x は電車の位置
-  const show = (time, chosen, train, x) => {
+  const show = (time, chosen, train, x, local = false) => {
+    kind = stationKind(local);
     play(adverts, time, chosen === null, chosen === null ? spots : [cards[0], ...spots, cards[1]]);
-    play(guide, time, `${chosen}/${train.phase}/${train.leg}`, guidePages(chosen, train, x));
+    play(guide, time, `${chosen}/${train.phase}/${train.leg}/${local}`, guidePages(chosen, train, x, local).map(([name, draw]) => [`${name}/${local}`, draw]));
   };
   // 扉の上の1台。1つの枠に、左右2つの画面が並ぶ。面は +Z を向く
   const panel = () => {

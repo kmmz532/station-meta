@@ -2,7 +2,7 @@
 // 寸法はm。北が -Z、南が +Z、東が +X、西が -X。待合室の床の中央が原点。
 
 const STATION_SIZE = Object.freeze({
-  platformCenter: [0, 0, -33.6], // ホームの床の中央（線路は北側、床より1.1 m下）
+  platformCenter: [-6, 0, -33.6], // ホームの床の中央（線路は北側、床より1.1 m下）。x -27〜15 で、電車2両分
   platformHeight: 5.0,
   concourseHeight: 4.0,
   ticketHeight: 3.4,

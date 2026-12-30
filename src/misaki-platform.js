@@ -26,8 +26,8 @@ function stationMisakiPlatform(context, group) {
   box([width, 0.22, 0.06], [cx, -0.11, z0 - 0.03], 'steel', 0x3b4245, { collider: false });
   box([width, 0.02, 0.5], [cx, 0.01, z0 + 0.25], 'tactileBars', 0xe3b21c, { collider: false });
 
-  // 線路の続き。道床（砂利）・レール・枕木は、東の口から東の車止めまで
-  const eastX = stationMisakiMirror(mouthX), spanX = eastX - mouthX, midX = (eastX + mouthX) / 2;
+  // 線路の続き。東のトンネルへ下る所から先は、passing-stations.js で作る
+  const eastX = STATION_CITY.slope[0], spanX = eastX - mouthX, midX = (eastX + mouthX) / 2;
   box([spanX, 1.2, 4.65], [midX, bedTop - 0.6, trackZ - 0.475], 'gravel', 0x6f6c66); // z -40.4〜-35.75
   for (const dz of [-0.75, 0.75]) box([spanX, 0.15, 0.1], [midX, -0.915, trackZ + dz], 'steel', 0xb8bcc0, { collider: false });
   const tie = surfaceMesh(new THREE.BoxGeometry(0.22, 0.12, 2.6), 'wood', { color: 0xa07a52 });
@@ -38,21 +38,14 @@ function stationMisakiPlatform(context, group) {
 
   // 線路の北の護岸（低いコンクリートの壁）。上面は道床より少し高く、その先は海
   const revX0 = 294, revX1 = stationMisakiMirror(revX0), revLen = revX1 - revX0, revX = (revX1 + revX0) / 2; // 東西の掘割の、北の壁の間
-  // 掘割の中の道床を、両側の壁まで広げる
-  for (const place of [(x) => x, stationMisakiMirror]) {
-    box([STATION_MISAKI.cut - mouthX, 1.2, 1.15], [place((STATION_MISAKI.cut + mouthX) / 2), bedTop - 0.6, -35.175], 'gravel', 0x6f6c66);
-    box([296 - mouthX, 1.2, 0.4], [place((296 + mouthX) / 2), bedTop - 0.6, -40.6], 'gravel', 0x6f6c66);
-  }
+  // 西の掘割の中の道床を、両側の壁まで広げる
+  box([STATION_MISAKI.cut - mouthX, 1.2, 1.15], [(STATION_MISAKI.cut + mouthX) / 2, bedTop - 0.6, -35.175], 'gravel', 0x6f6c66);
+  box([296 - mouthX, 1.2, 0.4], [(296 + mouthX) / 2, bedTop - 0.6, -40.6], 'gravel', 0x6f6c66);
   box([revLen, 1.6, 0.8], [revX, -1.4, -40.8], 'concrete', 0x8d8b84); // z -41.2〜-40.4、上面 -0.6
   box([revLen, 0.08, 1.0], [revX, -0.56, -40.8], 'concrete', 0xa9a79e, { collider: false });
 
   stationMisakiPortal(context, group, mouthX);
-  stationMisakiPortal(context, group, eastX - 1.6);
-  // 市役所前へ続く、東のトンネルの暗がり
-  const dark = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ color: 0x050506 }));
-  dark.position.set(eastX - 0.1, 1.7, trackZ);
-  dark.rotation.y = -Math.PI / 2;
-  group.add(dark);
+  stationMisakiPortal(context, group, STATION_CITY.mouth - 1.6, 1.4);
   stationMisakiFence(context, group);
 
   stationMisakiLand(context, group);
@@ -60,17 +53,17 @@ function stationMisakiPlatform(context, group) {
   stationMisakiStreet(context, group);
 }
 
-// 東の口（坑門）。壁の厚み 1.6 m。口の両脇の柱と、上の横木
-function stationMisakiPortal(context, group, x) {
+// トンネルの口（坑門）。壁の厚み 1.6 m。口の両脇の柱と、上の横木。drop は、線路が低い分だけ柱を下へ延ばす長さ
+function stationMisakiPortal(context, group, x, drop = 0) {
   const { THREE, surfaceMesh } = Metaroom;
   const { mouthZ, mouthTop, bedTop } = STATION_MISAKI_PLATFORM;
   const box = (size, position, surface, color, extra = {}) => context.objects.addBox({ size, position, surface, color, parent: group, ...extra });
-  const thick = 1.6, cx = x + thick / 2, h = mouthTop - bedTop, cy = (bedTop + mouthTop) / 2;
+  const thick = 1.6, cx = x + thick / 2, h = mouthTop - bedTop + drop, cy = (bedTop - drop + mouthTop) / 2;
   box([thick, h, 1.0], [cx, cy, (-41.2 + mouthZ[0]) / 2], 'concrete', 0x77756f);
   box([thick, h, 0.8], [cx, cy, (mouthZ[1] + -34.2) / 2], 'concrete', 0x77756f);
-  box([thick, 1.2, 7.0], [cx, mouthTop + 0.6, -37.7], 'concrete', 0x77756f);
+  const low = drop * 0.8; // 横木の下の縁は、トンネルの天井に合わせる
+  box([thick, 1.2 + low, 7.0], [cx, mouthTop + 0.6 - low / 2, -37.7], 'concrete', 0x77756f);
   box([thick + 0.1, 0.12, 7.2], [cx, mouthTop + 1.26, -37.7], 'steel', 0x3f4648, { collider: false });
-
 }
 
 // 線路側（北）と南と東西の柵。北は電車の扉の前だけ空ける。柵は横の棒と縦の棒（25 cm おき）
@@ -268,7 +261,8 @@ function stationMisakiLand(context, group) {
   // 掘割の壁。上の縁は地面より少し高い。一定の間隔で、控えの柱を付ける
   for (const place of [(x) => x, stationMisakiMirror]) for (const [side, z, end] of [['south', -34.6, cut], ['north', -41, 296]]) {
     const line = Array.from({ length: 29 }, (_, k) => front + (end - front) * k / 28);
-    const outline = [[front, bedTop], ...line.map((x) => [x, stationMisakiCut(x, side) + 0.25]), [end, bedTop]];
+    const foot = place === stationMisakiMirror ? bedTop - 1.4 : bedTop; // 東は線路が下る
+    const outline = [[front, foot], ...line.map((x) => [x, stationMisakiCut(x, side) + 0.25]), [end, foot]];
     const make = (points, depth, at, color) => {
       const geometry = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(place(x), y))), { depth, bevelEnabled: false });
       geometry.userData.metricUV = true;
@@ -280,7 +274,7 @@ function stationMisakiLand(context, group) {
     make([...line.map((x) => [x, stationMisakiCut(x, side) + 0.25]), ...line.toReversed().map((x) => [x, stationMisakiCut(x, side) + 0.42])], 0.56, z - 0.08, 0xa9a79e); // 笠木
     for (let x = front + 4; x < end - 4; x += 5) {
       const top = stationMisakiCut(x + 0.25, side) + 0.2;
-      make([[x, bedTop], [x + 0.5, bedTop], [x + 0.5, top], [x, top]], 0.14, side === 'south' ? z - 0.14 : z + 0.4, 0x77756f);
+      make([[x, foot], [x + 0.5, foot], [x + 0.5, top], [x, top]], 0.14, side === 'south' ? z - 0.14 : z + 0.4, 0x77756f);
     }
   }
 }
