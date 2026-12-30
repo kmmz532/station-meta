@@ -39,6 +39,7 @@ function pluginStation() {
       stationBuildPhones(context, misaki);
       stationBuildRestart(context);
       context.render.scene.add(context.plugin('daylight').createSky({ radius: 110 }));
+      stationBuildNight(context);
       stationStartSaving(context); // すべての物を置いた後
     }
   };

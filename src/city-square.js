@@ -14,11 +14,10 @@ function stationBuildCitySquare(context, city) {
   plaza.name = 'plaza';
   city.add(plaza);
   stationCityGround(context, plaza);
-  const lit = stationCityTown(context, plaza);
-  for (const material of lit) material.emissiveIntensity = 0.3;
+  stationCityTown(context, plaza);
   stationCityTrees(context, plaza);
   stationFlowerBeds(context, plaza);
-  const lamps = stationStreetLamps(plaza, [[632.4, -2.5], [642.6, 5], [632, 25.4], [642, 25.4], [609, 2], [609, 30], [665, 2], [665, 30], [600, -15.8], [625, -15.8], [647, -15.8], [672, -15.8], [592, -28], [622, -28], [652, -28], [684, -28]], 0);
+  stationStreetLamps(plaza, [[632.4, -2.5], [642.6, 5], [632, 25.4], [642, 25.4], [609, 2], [609, 30], [665, 2], [665, 30], [600, -15.8], [625, -15.8], [647, -15.8], [672, -15.8], [592, -28], [622, -28], [652, -28], [684, -28]], 0);
   const moves = [stationBuildFountain(context, plaza), stationPigeons(context, plaza), stationCityFlags(context, plaza)];
   stationCityFurniture(context, plaza);
   stationCityBounds(context, plaza);
@@ -27,7 +26,6 @@ function stationBuildCitySquare(context, city) {
   const show = () => {
     const { x = 0, y = 0, z = 0 } = context.player?.group.position ?? {};
     plaza.visible = x > STATION_CITY.border && (y > -8 || z > (Math.abs(x - STATION_CITY_EXIT.x) < 5 ? -35.6 : -30.6));
-    lamps.emissiveIntensity = 2 * (1 - THREE.MathUtils.smoothstep(STATION_DAWN.minutes, 390, 400));
   };
   context.hooks.on('simulation:tick', show);
   context.hooks.on('frame', (dt = 0) => {
@@ -85,7 +83,7 @@ function stationCityGround(context, plaza) {
   }
 }
 
-// 街並み。広場と道路の四方を建物で囲む。光る材質の一覧を返す
+// 街並み。広場と道路の四方を建物で囲む
 function stationCityTown(context, plaza) {
   const { x: [west, east], north } = STATION_SQUARE, { x: [roadWest, roadEast], south } = STATION_CITY_ROAD;
   const facades = stationFacades([
@@ -120,12 +118,10 @@ function stationCityTown(context, plaza) {
   }
   // 棟の間の細い隙間の奥
   for (const [x, z, w, d] of [[637, north - 4.5, 148, 0.3], [west - 4.5, 17.3, 0.3, 56], [east + 4.5, 17.3, 0.3, 56]]) details.push({ size: [w, 9.8, d], at: [x, 4.9, z], color: 0x4b4843 });
-  const far = stationTowers(place, [[574, -50, 27, 13], [593, -54, 21, 15], [612, -52, 33, 12], [632, -56, 24, 15], [651, -53, 30, 12], [671, -52, 22, 14], [690, -55, 34, 13], [707, -48, 24, 13],
+  stationTowers(place, [[574, -50, 27, 13], [593, -54, 21, 15], [612, -52, 33, 12], [632, -56, 24, 15], [651, -53, 30, 12], [671, -52, 22, 14], [690, -55, 34, 13], [707, -48, 24, 13],
     [552, -31, 30, 13], [550, -12, 23, 14], [574, 2, 26, 13], [572, 20, 33, 12], [575, 38, 22, 15], [722, -30, 28, 13], [723, -11, 22, 14], [700, 3, 31, 12], [702, 21, 23, 14], [699, 39, 28, 13],
     [588, 60, 29, 14], [605, 63, 22, 14], [622, 68, 31, 12], [638, 70, 25, 14], [654, 68, 34, 12], [671, 63, 23, 14], [688, 60, 30, 13]], 0);
-  far.color.setScalar(1.7); // 朝の空の下で沈まない明るさにする
   stationBoxes(plaza, details);
-  return [...facades.map(({ material }) => material), far];
 }
 
 // 動かない部品を材質ごとに1つの形にまとめ、描画の回数を減らす。色は頂点に書き込む。

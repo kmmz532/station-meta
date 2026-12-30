@@ -108,7 +108,6 @@ function stationStartSaving(context) {
     }
     if (player.sitState?.active) player.sitting.standUp();
     player.group.position.set(0, 0, 0);
-    STATION_DAWN.minutes = STATION_NIGHT;
   });
 
   const save = () => {

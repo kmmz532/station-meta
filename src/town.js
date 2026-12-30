@@ -84,7 +84,7 @@ function stationBuilding(context, { parent, details }, facade, [x, top, z], yaw)
   put([width, 0.5, 0.18], [0, height + 0.42, -0.02], wall);
 }
 
-// 遠くの高い建物。窓の並びと、まばらな明かり。places は [x, z, 高さ, 幅]。光る材質を返す
+// 遠くの高い建物。窓の並びと、まばらな明かり。places は [x, z, 高さ, 幅]
 function stationTowers({ parent, details }, places, top) {
   const { THREE } = Metaroom;
   const tall = (glow) => stationCanvasTexture((g, W, H) => {
@@ -106,7 +106,6 @@ function stationTowers({ parent, details }, places, top) {
     const roof = top + height - 1;
     details.push({ size: [width + 0.5, 0.7, width + 0.5], at: [x, roof + 0.2, z], color: 0x59627a }, { size: [width * 0.45, 2.4, width * 0.4], at: [x + (i % 3 - 1) * 1.5, roof + 1.6, z], color: 0x4f586e }, { size: [0.14, 5, 0.14], at: [x + (i % 3 - 1) * 1.5, roof + 5, z], color: 0x3c4356 });
   });
-  return far;
 }
 
 // パン屋の窓。2段の棚にパンを並べる。light は明るさの割合
@@ -131,7 +130,7 @@ function stationBakeryWindow(g, W, base, fy, light) {
   g.fillStyle = shade(92, 60, 36); for (const k of [0, 1 / 3, 2 / 3, 1]) g.fillRect(x0 + w * k - 3, y0, 6, h);
 }
 
-// 街灯。places は [x, z]。灯の材質を返す
+// 街灯。places は [x, z]
 function stationStreetLamps(parent, places, top) {
   const { THREE } = Metaroom;
   const bulb = new THREE.MeshStandardMaterial({ color: 0xf4efe0, emissive: 0xffdca0, emissiveIntensity: 2 });
@@ -145,8 +144,8 @@ function stationStreetLamps(parent, places, top) {
     add(new THREE.CylinderGeometry(0.03, 0.24, 0.16, 20), pole, 4.22);
     lamp.position.set(x, top, z);
     parent.add(lamp);
+    STATION_LAMP_PLACES.push([x, top + 3.7, z]);
   }
-  return bulb;
 }
 
 // 街路樹。枝分かれした幹と、葉の房を描いた小さな面を重ねた樹冠。形は3種類を使い回す

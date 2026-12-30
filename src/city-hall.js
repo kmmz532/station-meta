@@ -390,12 +390,12 @@ function stationHallClasses(pictures) {
       this.time = 0;
     }
 
-    animating() { return this.plaza.visible && (this.swing > 0 || this.left > 0 || Math.floor(STATION_DAWN.minutes) !== this.shown); }
+    animating() { return this.plaza.visible && (this.swing > 0 || this.left > 0 || Math.floor(STATION_CLOCK.minutes) !== this.shown); }
 
     update(dt = 0) {
-      const now = stationNow(), minutes = Math.floor(STATION_DAWN.minutes);
+      const now = stationNow(), minutes = Math.floor(STATION_CLOCK.minutes);
       if (minutes !== this.shown) {
-        // 正時をまたいだときだけ鳴らす。地上へ出て時刻が飛んだときは鳴らさない
+        // 正時に鳴らす
         if (minutes % 60 === 0 && minutes - this.shown === 1) { this.left = now.getHours() % 12 || 12; this.time = 0; }
         this.shown = minutes;
         const turn = new THREE.Matrix4(), at = new THREE.Matrix4(), m = now.getMinutes();
