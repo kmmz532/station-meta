@@ -14,8 +14,7 @@ function stationBuildTicket(context, concourse) {
       south: [{ at: 0, width: 1.6, height: doorHeight }] // 待合室との引き戸（後の段階で扉にする）
     }
   });
-  stationLamp(context, [ticket.position[0] - 2, ticketHeight, ticket.position[2]], { intensity: 6, distance: 13 });
-  stationLamp(context, [ticket.position[0] + 2, ticketHeight, ticket.position[2]], { intensity: 6, distance: 13 });
+  for (const dx of [-2, 2]) stationCeilingLight(context, [ticket.position[0] + dx, ticketHeight, ticket.position[2]], { intensity: 9, distance: 13 });
   return ticket;
 }
 
@@ -27,11 +26,10 @@ function stationBuildWaiting(context, ticket) {
     height: waitingHeight,
     beside: { room: ticket, side: 'south', at: 0 },
     floor: 'floorTile',
-    wall: 'wall',
+    wall: 'plaster', // 切符売場との間の壁と同じ質感にする
     ceiling: 'ceiling',
     openings: {}
   });
-  stationLamp(context, [-2.5, waitingHeight, 0], { color: 0xffc98a, intensity: 7, distance: 14 });
-  stationLamp(context, [2.5, waitingHeight, 0], { color: 0xffc98a, intensity: 7, distance: 14 });
+  for (const x of [-2.5, 2.5]) stationCeilingLight(context, [x, waitingHeight, 0], { color: 0xffd3a0, intensity: 9, distance: 14 });
   return waiting;
 }

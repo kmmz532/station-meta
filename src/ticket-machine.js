@@ -129,47 +129,80 @@ function stationTicketClasses() {
     constructor(machine, broken) {
       super(machine);
       this.broken = broken;
-      const { THREE, surfaceMesh } = Metaroom;
-      const body = surfaceMesh(new THREE.BoxGeometry(0.62, 1.7, 0.5), 'steel', { color: 0x9ea4aa });
-      body.position.set(0, 0.85, 0);
-      const top = surfaceMesh(new THREE.BoxGeometry(0.66, 0.1, 0.54), 'steel', { color: 0x6f757c });
-      top.position.set(0, 1.75, 0);
-      this.add(body, top);
-      const shelf = (y, depth, w) => {
-        const s = surfaceMesh(new THREE.BoxGeometry(w, 0.02, depth), 'steel', { color: 0x6f757c });
-        s.position.set(0, y, 0.25 + depth / 2);
-        this.add(s);
-      };
-      shelf(0.3, 0.16, 0.2);
-      shelf(0.52, 0.2, 0.2);
+      const { THREE } = Metaroom;
+      this.buildCabinet();
       // 画面（中身は paint か、故障の貼り紙）
       if (broken) {
-        this.plane([0.46, 0.29], [0, 1.3, 0.2565], 900, stationDrawBrokenSticker);
+        this.plane([0.46, 0.29], [0, 1.3, 0.262], 900, stationDrawBrokenSticker);
       } else {
         this.canvas = document.createElement('canvas');
         this.canvas.width = 512; this.canvas.height = 320;
         this.texture = new THREE.CanvasTexture(this.canvas);
         this.texture.colorSpace = THREE.SRGBColorSpace;
         const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.29), new THREE.MeshStandardMaterial({ map: this.texture, emissiveMap: this.texture, emissive: 0xffffff, emissiveIntensity: 0.3 }));
-        screen.position.set(0, 1.3, 0.2565);
+        screen.position.set(0, 1.3, 0.262);
         this.add(screen);
         [150, 200, 250, 300].forEach((fare, i) => {
-          const key = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 20), new THREE.MeshStandardMaterial({ color: 0xd8d6cf }));
+          const x = -0.18 + i * 0.12;
+          stationRod(this, [0.041, 0.044, 0.012], [x, 0.98, 0.262], 'chrome', 0xb9bdb8, [Math.PI / 2, 0, 0], 32);
+          const key = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.034, 0.022, 32), new THREE.MeshStandardMaterial({ color: 0xf4efdf, emissive: 0xffe2a8, emissiveIntensity: 0.28, roughness: 0.4 }));
           key.rotation.x = Math.PI / 2;
-          key.position.set(-0.18 + i * 0.12, 0.98, 0.26);
+          key.position.set(x, 0.98, 0.274);
+          this.plane([0.105, 0.046], [x, 1.052, 0.2605], 256, (g, W, H) => {
+            g.fillStyle = '#23324f'; g.fillRect(0, 0, W, H);
+            g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(H * 0.66)}px sans-serif`;
+            g.fillText(`${fare}円`, W / 2, H * 0.55);
+          });
           this.add(key);
           this.button(key, 'fare', fare, { label: `${fare}円` });
         });
         this.paint();
       }
-      // 帯（切符の絵と文字）、硬貨の投入口、返却口
-      this.plane([0.6, 0.1], [0, 1.62, 0.2615], 900, stationDrawTicketBand);
-      const slot = surfaceMesh(new THREE.BoxGeometry(0.12, 0.05, 0.03), 'steel', { color: 0x2b2f34 });
-      slot.position.set(0.13, 0.78, 0.2615);
-      this.add(slot);
-      const tray = surfaceMesh(new THREE.BoxGeometry(0.22, 0.09, 0.05), 'steel', { color: 0x2b2f34 });
-      tray.position.set(0, 0.3, 0.2815);
-      this.add(tray);
+      // 帯（切符の絵と文字）と、口の名前
+      this.plane([0.54, 0.1], [0, 1.6, 0.2615], 900, stationDrawTicketBand);
+      const name = (text, x, y, w) => this.plane([w, 0.035], [x, y, 0.2605], 256, (g, W, H) => {
+        g.fillStyle = '#e8e6de'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#23262a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(H * 0.72)}px sans-serif`;
+        g.fillText(text, W / 2, H * 0.55);
+      });
+      name('硬貨', 0.13, 0.862, 0.08);
+      name('切符', 0, 0.672, 0.08);
+      name('おつり・返却', 0, 0.452, 0.16);
+    }
+
+    // 箱。台輪・本体・前扉と、投入口・切符の口・返却口。前扉の面はローカルの z 0.258
+    buildCabinet() {
+      const { THREE } = Metaroom;
+      const body = 0xaab0b4, dark = 0x23272b;
+      const put = (size, at, kind, color, turn) => stationPart(this, size, at, kind, color, turn);
+      put([0.58, 0.08, 0.44], [0, 0.04, 0], 'paint', dark);
+      put([0.64, 1.66, 0.48], [0, 0.91, -0.01], 'paint', body);
+      put([0.66, 0.06, 0.52], [0, 1.77, 0], 'paint', 0x4d555c);
+      put([0.6, 1.6, 0.012], [0, 0.91, 0.234], 'dark', 0x15181a); // 扉の周りの隙間
+      put([0.585, 1.585, 0.016], [0, 0.91, 0.25], 'paint', 0xc3c8ca);
+      put([0.585, 0.012, 0.004], [0, 0.93, 0.259], 'chrome', 0x9aa0a6);
+      put([0.02, 0.09, 0.012], [0.265, 0.7, 0.262], 'chrome', 0xb9bdb8);
+      stationRod(this, [0.012, 0.012, 0.01], [0.265, 0.61, 0.262], 'chrome', 0xb9bdb8, [Math.PI / 2, 0, 0]); // 鍵穴
+      // 画面の枠とひさし
+      for (const side of [-1, 1]) {
+        put([0.51, 0.02, 0.03], [0, 1.3 + side * 0.157, 0.268], 'paint', dark);
+        put([0.02, 0.29, 0.03], [side * 0.243, 1.3, 0.268], 'paint', dark);
+      }
+      put([0.53, 0.012, 0.075], [0, 1.473, 0.295], 'paint', dark, [0.12, 0, 0]);
+      // 硬貨の投入口（縦の溝）
+      put([0.09, 0.085, 0.012], [0.13, 0.79, 0.262], 'chrome', 0xb9bdb8);
+      put([0.008, 0.045, 0.004], [0.13, 0.79, 0.2685], 'dark', 0x0c0d0e);
+      stationRod(this, [0.022, 0.024, 0.02], [-0.02, 0.79, 0.266], 'paint', 0xb3261e, [Math.PI / 2, 0, 0]);
+      // 切符の口と返却口。底の皿は y 0.53 と 0.31（切符と硬貨の置き場所）
+      for (const [y, w, h, depth] of [[0.53, 0.24, 0.11, 0.17], [0.31, 0.26, 0.11, 0.16]]) {
+        put([w, h, 0.006], [0, y + h / 2 - 0.004, 0.26], 'dark', 0x0c0d0e);
+        put([w + 0.03, 0.02, 0.05], [0, y + h, 0.28], 'chrome', 0xb9bdb8);
+        put([w + 0.03, 0.02, depth], [0, y - 0.01, 0.258 + depth / 2], 'chrome', 0x9aa0a6);
+        put([w + 0.03, 0.035, 0.012], [0, y + 0.006, 0.258 + depth], 'chrome', 0xb9bdb8);
+        for (const side of [-1, 1]) put([0.014, h, 0.06], [side * (w / 2 + 0.008), y + h / 2 - 0.01, 0.285], 'chrome', 0xb9bdb8);
+      }
+      // 側面の点検扉と通気口
+      for (const side of [-1, 1]) for (let k = 0; k < 6; k++) put([0.004, 0.008, 0.2], [side * 0.321, 0.3 + k * 0.024, 0], 'dark', 0x15181a);
     }
 
     // 機の正面に貼る絵（ローカル座標）。視点の子として付ける

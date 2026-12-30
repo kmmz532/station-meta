@@ -122,13 +122,24 @@ function stationBuildWaitingArt(context) {
     size: [0.52, 0.74], position: [-2.6, 1.7, -3.9], pixels: 1024, emissive: 0.04,
     draw: (g, W, H) => stationDrawNotice(g, W, H, "終業の仕事", ["時計を、今夜の", "終電の発車時刻に", "合わせること。", "合えば、鐘が鳴る。", "", "ほかの仕事は、", "コンコースの", "点検表にある。"])
   });
+  stationFrame(context, { at: [-2.6, 1.7, -4], size: [0.52, 0.74], bar: 0.04, depth: 0.03, kind: 'wood', color: 0x5b3b22 });
   o.addInteractable(check, { verb: "読む", name: "点検表", examine: true });
   const notice = stationCanvasPanel(context, {
     size: [0.52, 0.4], position: [3.1, 1.75, -3.9], pixels: 1024, emissive: 0.04,
     draw: (g, W, H) => stationDrawNotice(g, W, H, "お知らせ", ["本日の終電は、", "お別れのため", "6分遅れて", "発車します。"])
   });
+  stationPins(context, { at: [3.1, 1.75, -3.99], size: [0.52, 0.4] });
   o.addInteractable(notice, { verb: "読む", name: "貼り紙", examine: true });
   stationFramedPicture(context, { axis: 'x', at: 5, dir: -1, u: -0.5, y: 1.95, size: [2.24, 1.44], pixels: 1400, draw: (g, W, H) => stationDrawLighthouse(g, W, H) });
   stationCanvasPanel(context, { size: [0.9, 1.1], position: [-4.9, 1.85, 2.1], pixels: 720, draw: stationDrawTimetable });
-  stationCanvasPanel(context, { size: [0.42, 0.56], position: [4.9, 1.7, 2.9], pixels: 512, draw: stationDrawCalendar });
+  stationFrame(context, { at: [-5, 1.85, 2.1], yaw: Math.PI / 2, size: [0.9, 1.1], bar: 0.05, depth: 0.045, kind: 'wood', color: 0x5b3b22 });
+  // 日めくり。紙の束の厚みと、綴じた台紙
+  const pad = stationGroup(context, [5, 1.7, 2.9], -Math.PI / 2);
+  stationPart(pad, [0.5, 0.74, 0.012], [0, 0.04, 0.005], 'paper', 0x8c2f22);
+  stationPart(pad, [0.42, 0.56, 0.036], [0, 0, 0.026], 'paper', 0xf1ead6);
+  stationPart(pad, [0.43, 0.03, 0.046], [0, 0.272, 0.028], 'chrome', 0xb9bdb8);
+  stationRod(pad, [0.012, 0.012, 0.02], [0, 0.375, 0.014], 'brass', 0xb8934e, [Math.PI / 2, 0, 0]);
+  const day = new Metaroom.THREE.Mesh(new Metaroom.THREE.PlaneGeometry(0.42, 0.56), new Metaroom.THREE.MeshStandardMaterial({ map: stationCanvasTexture(stationDrawCalendar, 512, 0.42, 0.56), roughness: 0.85 }));
+  day.position.z = 0.046;
+  pad.add(day);
 }

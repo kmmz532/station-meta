@@ -9,35 +9,30 @@ function stationBuildWaitingProps(context) {
   bench([1.6, 0, -3.45], 0);
   bench([3.0, 0, 3.45], Math.PI);
 
-  // 黒電話の台（電話は phone-hints.js）
-  o.addBox({ size: [0.6, 0.7, 0.5], position: [-3.9, 0.35, -3.3], surface: 'wood', color: 0x5b3b22 });
-
-  // 傘立て
-  o.addCylinder({ radius: 0.16, height: 0.5, position: [4.3, 0.25, 3.5], surface: 'steel', color: 0x3c4046 });
-  [[-0.05, 0.05, 0x2f5d8a], [0.05, -0.04, 0x8a2f2f], [0.0, 0.08, 0x3a3a3a]].forEach(([dx, dz, c]) => {
-    o.addCylinder({ radius: 0.02, height: 0.7, position: [4.3 + dx, 0.6, 3.5 + dz], color: c, collider: false });
-  });
+  stationPhoneTable(context, [-3.9, -3.3]); // 黒電話の台（電話は phone-hints.js）
+  stationUmbrellaStand(context, [4.45, 3.62], undefined, 0);
 
   // 灰皿（砂の入った柱の灰皿）
-  o.addCylinder({ radius: 0.2, height: 0.04, position: [-2.9, 0.02, 0.6], surface: 'steel', color: 0x9aa0a6 });
-  o.addCylinder({ radius: 0.03, height: 0.9, position: [-2.9, 0.47, 0.6], surface: 'steel', color: 0x9aa0a6 });
-  o.addCylinder({ radius: 0.13, height: 0.12, position: [-2.9, 0.98, 0.6], surface: 'steel', color: 0x7d8389 });
+  const ash = stationGroup(context, [-2.9, 0, 0.6]);
+  o.addCylinder({ radius: 0.18, height: 0.75, position: [-2.9, 0.375, 0.6], opacity: 0 });
+  stationTurned(ash, [[0, 0], [0.17, 0], [0.175, 0.012], [0.16, 0.025], [0.05, 0.04], [0.03, 0.06], [0.028, 0.56], [0.045, 0.58], [0.13, 0.6], [0.145, 0.62], [0.145, 0.7], [0.138, 0.705], [0.132, 0.7], [0.13, 0.67]], [0, 0, 0], 'chrome', 0x9aa0a6);
+  stationRod(ash, [0.131, 0.131, 0.01], [0, 0.672, 0], 'gravel', 0xb9ad93);
 
   stationBuildWaitingPosters(context);
-  // 掲示板（自立。前後に貼り紙ができる板）
-  o.addBox({ size: [0.9, 1.1, 0.04], position: [-1.8, 1.45, 3.1], surface: 'wood', color: 0xc1a072 });
+  // 掲示板（自立。コルクの板を木の枠で囲み、脚に倒れ止めを付ける）
+  o.addBox({ size: [0.96, 1.16, 0.05], position: [-1.8, 1.45, 3.12], opacity: 0 });
+  const stand = stationGroup(context, [-1.8, 0, 3.12], Math.PI);
+  stationPart(stand, [0.9, 1.1, 0.024], [0, 1.45, 0], 'cloth', 0xb98f5c);
+  stationFrame(context, { at: [0, 1.45, -0.02], size: [0.9, 1.1], bar: 0.045, depth: 0.044, kind: 'wood', color: 0x5b3b22, parent: stand });
+  for (const sx of [-1, 1]) {
+    stationPart(stand, [0.045, 2.02, 0.04], [sx * 0.52, 1.01, 0], 'wood', 0x5b3b22);
+    stationPart(stand, [0.06, 0.05, 0.44], [sx * 0.52, 0.025, 0], 'wood', 0x5b3b22);
+  }
+  stationPart(stand, [1.0, 0.05, 0.03], [0, 0.42, 0], 'wood', 0x5b3b22);
   stationBoardNotes(context);
-  o.addBox({ size: [0.04, 0.9, 0.04], position: [-2.2, 0.45, 3.1], surface: 'steel', color: 0x6d7278 });
-  o.addBox({ size: [0.04, 0.9, 0.04], position: [-1.4, 0.45, 3.1], surface: 'steel', color: 0x6d7278 });
 
-  // 鉢植え（2つ）
-  const plant = (x, z) => {
-    o.addCylinder({ radius: 0.2, height: 0.36, position: [x, 0.18, z], surface: 'concrete', color: 0x9a6b4a });
-    o.addSphere({ radius: 0.34, position: [x, 0.66, z], color: 0x4f7a42 });
-    o.addSphere({ radius: 0.22, position: [x + 0.12, 0.9, z - 0.05], color: 0x5f8c4e });
-  };
-  plant(-4.25, 3.45);
-  plant(4.25, -3.3);
+  stationPlant(context, [-4.4, 3.45], 1.05, 1);
+  stationPlant(context, [4.4, -3.4], 1.15, 2);
 }
 
 // さようなら米田駅のポスター（南の壁。額入り）
@@ -49,18 +44,19 @@ function stationBuildWaitingPosters(context) {
 function stationBoardNotes(context) {
   const { THREE } = Metaroom;
   const notes = [
-    { at: [-2.05, 1.7], draw: (g, W, H) => stationDrawNoticeBox(g, W, H, '列車の案内', ['本日は最終日です。', '最終列車は、', '終点まで運転します。']) },
-    { at: [-1.55, 1.7], draw: (g, W, H) => stationDrawNoticeBox(g, W, H, '落とし物のお知らせ', ['傘・手袋・かさ袋', '忘れ物取扱所に', '預けています。']) },
-    { at: [-2.05, 1.2], draw: stationDrawChildTrain },
-    { at: [-1.55, 1.2], draw: (g, W, H) => stationDrawNoticeBox(g, W, H, '営業のお知らせ', ['米田駅は、', '本日で営業を', '終えます。']) }
+    { at: [-2.02, 1.72], draw: (g, W, H) => stationDrawNoticeBox(g, W, H, '列車の案内', ['本日は最終日です。', '最終列車は、', '終点まで運転します。']) },
+    { at: [-1.58, 1.71], draw: (g, W, H) => stationDrawNoticeBox(g, W, H, '落とし物のお知らせ', ['傘・手袋・かさ袋', '忘れ物取扱所に', '預けています。']) },
+    { at: [-2.02, 1.19], draw: stationDrawChildTrain },
+    { at: [-1.58, 1.2], draw: (g, W, H) => stationDrawNoticeBox(g, W, H, '営業のお知らせ', ['米田駅は、', '本日で営業を', '終えます。']) }
   ];
   notes.forEach((n) => {
-    const w = 0.36, h = 0.46;
+    const w = 0.37, h = 0.46;
     const texture = stationCanvasTexture(n.draw, 512, w, h);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.8 }));
-    mesh.position.set(n.at[0], n.at[1], 3.077);
+    mesh.position.set(n.at[0], n.at[1], 3.1);
     mesh.rotation.y = Math.PI;
     context.render.scene.add(mesh);
+    stationPins(context, { at: [n.at[0], n.at[1], 3.098], yaw: Math.PI, size: [w, h], color: [0xb3261e, 0x2c6fbf][Math.round(n.at[1] * 100) % 2] });
   });
 }
 
