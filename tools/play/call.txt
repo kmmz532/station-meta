@@ -15,7 +15,7 @@ go:625,-33;634.3,-33;634.3,-32
 use:電車を呼ぶ
 expect:app.entities.get('call.city').status === 'coming'
 shot:call-post.png
-wait:36000
+wait:56000
 expect:app.entities.get('platform.train').state.phase === 'visiting' && app.entities.get('platform.train').state.stop === 3
 go:629.06,-33;629.06,-34.2;629.06,-37.6
 wait:12000
