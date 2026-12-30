@@ -40,6 +40,7 @@ function stationBuildPassingStations(context) {
   const curtains = [
     curtain(eastX - 1, -Math.PI / 2, (x) => 1 - smoothstep(x, border + 5, border + 50)), // 東の口は、近づくまで外の光が見えない
     curtain(STATION_TRIAL.halt, Math.PI / 2, (x) => Number(x > border)),                  // 岬公園駅からは、米田駅のホームが見えない
+    curtain(mouth + 40, -Math.PI / 2, (x) => 1 - smoothstep(x, mouth - 30, mouth + 25)),  // 市役所前へ下るトンネルの奥。描く距離の端で、空が見えないようにする
     curtain(deep + 5, -Math.PI / 2, (x) => 1 - smoothstep(x, mouth, deep - 15)),          // 市役所前駅の灯
     curtain(mouth + 3, Math.PI / 2, (x) => smoothstep(x, mouth + 25, deep - 5))           // 市役所前駅からは、外が見えない
   ];
