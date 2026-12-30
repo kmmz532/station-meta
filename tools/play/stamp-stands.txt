@@ -1,11 +1,11 @@
 # 駅スタンプの台が、どの駅でも見えて押せる
 load:tools/play/state/free.json
 wait:2500
-at:172.8,-32.2
+at:191.4,-32.2
 wait:800
 press:stamp.kawabata/スタンプ
 expect:app.entities.get('stamp.kawabata').state.count === 1
-at:235.8,-32.2
+at:254.4,-32.2
 wait:800
 press:stamp.onsen/スタンプ
 expect:app.entities.get('stamp.onsen').state.count === 1

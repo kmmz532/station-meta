@@ -4,12 +4,12 @@ wait:3500
 go:648,-37.6;648.06,-34.2;637,-34.2
 press:stamp.ball/くす玉
 expect:app.entities.get('stamp.ball').state.open === false
-go:632.4,-34;632.4,-32.2;631.4,-31.7
+go:645,-34.2;649.4,-32
 press:stamp.city/スタンプ
 expect:app.entities.get('stamp.city').state.count === 1
 wait:900
 shot:stamp-card.png
-go:632.4,-32.2;632.4,-34.4;637,-34.6
+go:645,-34.2;637,-34.6
 press:stamp.ball/くす玉
 expect:app.entities.get('stamp.ball').state.open === true
 wait:1500

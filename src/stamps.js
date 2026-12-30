@@ -2,13 +2,13 @@
 // 地下の3駅へは、自由運転の各停で行く。本編の謎とは関係しない。
 
 const STATION_STAMPS = Object.freeze({
-  // 台の位置。stop は行先の番号（印の並びの順ではない）
+  // 台の位置。地下の3駅は、1両目の東の扉の横に置く（柱の前に置くと、3人称で柱に隠れて押せない）。stop は行先の番号（印の並びの順ではない）
   stands: [
     { id: 'meta', stop: 4, at: [1.93, 0, -26.89], color: '#2f6b54' },
-    { id: 'kawabata', stop: 0, at: [173.3, 0, -30.62], color: '#2f6f8f' },
-    { id: 'onsen', stop: 1, at: [236.3, 0, -30.62], color: '#b5532c' },
+    { id: 'kawabata', stop: 0, at: [191.9, 0, -30.62], color: '#2f6f8f' },
+    { id: 'onsen', stop: 1, at: [254.9, 0, -30.62], color: '#b5532c' },
     { id: 'misaki', stop: 2, at: [334.6, 0, -29.1], color: '#1f5fa8' },
-    { id: 'city', stop: 3, at: [631.3, -STATION_CITY.depth, -30.62], color: '#6b4a94' }
+    { id: 'city', stop: 3, at: [649.9, -STATION_CITY.depth, -30.62], color: '#6b4a94' }
   ],
   ball: [637, -STATION_CITY.depth, -32.6], // くす玉の真下の床
   height: 2.75,                            // くす玉の中心の高さ
