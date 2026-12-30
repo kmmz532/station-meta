@@ -145,7 +145,7 @@ function stationHallArchParts(p, x, half, bottom, spring, door, pick) {
     p.box(wood, [0.07, spring - bottom, 0.08], [x, (bottom + spring) / 2, z]);
     for (const t of [0.36, 0.7]) p.box(wood, [half * 2, 0.045, 0.06], [x, bottom + (spring - bottom) * t, z]);
     p.box(wood, [half * 2, 0.1, 0.1], [x, bottom + 0.05, z]);
-    p.box(trim, [half * 2 + 0.4, 0.14, 0.62], [x, bottom - 0.07, -0.07]);
+    p.box(trim, [half * 2 + 0.4, 0.14, 0.62], [x, bottom - 0.06, -0.06]);
   }
   for (let k = 0; k < 9; k++) { // せり石。中央は要石
     const a = (k + 0.5) * Math.PI / 9, key = k === 4, r = half + 0.21 + (key ? 0.05 : 0);
@@ -159,18 +159,18 @@ function stationHallWindow(p, x, half, bottom, height, gable, pick) {
   p.picture(pick, [half * 2, height], [x, bottom + height / 2, -0.26]);
   for (const s of [-1, 1]) {
     p.box(frame, [0.09, height, 0.1], [x + s * (half - 0.045), bottom + height / 2, z]);
-    p.box(trim, [0.17, height, 0.1], [x + s * (half + 0.085), bottom + height / 2, 0.03]);
+    p.box(trim, [0.17, height, 0.1], [x + s * (half + 0.09), bottom + height / 2, 0.03]);
     p.box(trim, [0.15, 0.22, 0.2], [x + s * (half - 0.05), bottom - 0.25, 0.08]);
     if (gable) p.box(trim, [0.16, 0.34, 0.26], [x + s * (half + 0.09), top + 0.12, 0.11]);
   }
   for (const [y, h, d] of [[0.05, 0.1, 0.1], [height - 0.05, 0.1, 0.1], [height * 0.62, 0.09, 0.1], [height * 0.31, 0.04, 0.06], [height * 0.81, 0.04, 0.06]]) p.box(frame, [half * 2, h, d], [x, bottom + y, z]);
   p.box(frame, [0.07, height, 0.08], [x, bottom + height / 2, z]);
-  p.box(trim, [half * 2 + 0.5, 0.14, 0.64], [x, bottom - 0.07, -0.05]);
+  p.box(trim, [half * 2 + 0.5, 0.14, 0.64], [x, bottom - 0.06, -0.04]);
   p.box(trim, [half * 2 + 0.34, 0.26, 0.14], [x, top + 0.13, 0.05]);
   p.box(trim, [half * 2 + 0.7, 0.1, 0.44], [x, top + 0.31, 0.17]);
   if (!gable) return p.box(trim, [0.3, 0.42, 0.24], [x, top + 0.13, 0.1]);
   const w = half + 0.35, hood = new THREE.Shape([new THREE.Vector2(x - w, 0), new THREE.Vector2(x + w, 0), new THREE.Vector2(x, 0.44)]);
-  p.shape(trim, hood, 0.22, [0, top + 0.36, 0]);
+  p.shape(trim, hood, 0.22, [0, top + 0.355, -0.02]);
   const slope = Math.atan2(0.44, w);
   for (const s of [-1, 1]) p.box(trim, [Math.hypot(w, 0.44) + 0.05, 0.09, 0.42], [x + s * w / 2, top + 0.36 + 0.25, 0.18], [0, 0, -s * slope]);
 }
@@ -186,8 +186,8 @@ function stationHallFace(p, { run: [a, b], trimRun = [a, b], ends = [0, 0], bays
   lows.forEach((x, k) => stationHallArchParts(p, x, half, low, 3.15, Boolean(doors), pick(k)));
   bays.forEach((x, k) => { if (!doors) stationHallWindow(p, x, 0.8, 5.9, 2.4, true, pick(k + 11)); stationHallWindow(p, x, 0.8, 10, 2.1, false, pick(k + 23)); });
   // 壁に沿って回す帯
-  const band = (key, y, h, d, gaps) => stationCut(trimRun[0] - ends[0] * d, trimRun[1] + ends[1] * d, gaps).forEach((part) => p.span(key, part, [y, y + h], [-Math.min(thick, 0.6), d]));
-  const gaps = lows.map((x) => [x - half, x + half]), openings = doors ? gaps : [];
+  const band = (key, y, h, d, gaps) => stationCut(trimRun[0] - ends[0] * d, trimRun[1] + ends[1] * d, gaps).forEach((part) => p.span(key, part, [y, y + h], [0.04 - Math.min(thick, 0.6), d]));
+  const gaps = lows.map((x) => [x - half - 0.006, x + half + 0.006]), openings = doors ? gaps : [];
   // 腰石と、1階の石積み。目地の分だけ間を空ける
   const course = (key, y, h, d, wide, row, holes) => stationCut(trimRun[0] - ends[0] * d, trimRun[1] + ends[1] * d, holes).forEach(([from, to]) => {
     const count = Math.max(1, Math.round((to - from) / wide)), step = (to - from) / count, shift = row % 2 && count > 1 ? step / 2 : 0;
@@ -202,12 +202,12 @@ function stationHallFace(p, { run: [a, b], trimRun = [a, b], ends = [0, 0], bays
   for (const [y, h, d] of [[4.6, 0.16, 0.16], [4.76, 0.22, 0.1], [4.98, 0.16, 0.28], [9.38, 0.1, 0.1], [9.48, 0.12, 0.18], [13.02, 0.2, 0.2], [13.22, 0.36, 0.14], [13.74, 0.2, 0.72], [13.94, 0.18, 0.84]]) band(trim, y, h, d, []);
   // 軒の歯形と持ち送り
   for (let u = trimRun[0] + 0.1; u < trimRun[1]; u += 0.3) p.box(trim, [0.16, 0.16, 0.24], [u, 13.64, 0.1]);
-  for (let u = trimRun[0] + 0.45; u < trimRun[1]; u += 0.9) p.box(trim, [0.2, 0.15, 0.56], [u, 13.67, 0.28]);
+  for (let u = trimRun[0] + 0.45; u < trimRun[1]; u += 0.9) p.box(trim, [0.2, 0.15, 0.56], [u, 13.67, 0.27]);
   for (const x of piers) { // 2階と3階を通す柱形
-    p.span(trim, [x - 0.42, x + 0.42], [5.14, 5.5], [0, 0.24]);
-    p.span(stone, [x - 0.33, x + 0.33], [5.5, 12.4], [0, 0.17]);
-    for (const s of [-1, 1]) p.span(trim, [x + s * 0.27 - 0.06, x + s * 0.27 + 0.06], [5.5, 12.4], [0, 0.2]);
-    p.span(trim, [x - 0.38, x + 0.38], [12.4, 12.55], [0, 0.24]); p.span(trim, [x - 0.35, x + 0.35], [12.55, 12.84], [0, 0.22]); p.span(trim, [x - 0.47, x + 0.47], [12.84, 13.02], [0, 0.32]);
+    p.span(trim, [x - 0.42, x + 0.42], [5.14, 5.5], [-0.02, 0.24]);
+    p.span(stone, [x - 0.33, x + 0.33], [5.5, 12.4], [-0.02, 0.17]);
+    for (const s of [-1, 1]) p.span(trim, [x + s * 0.28 - 0.06, x + s * 0.28 + 0.06], [5.5, 12.4], [-0.03, 0.2]);
+    p.span(trim, [x - 0.38, x + 0.38], [12.4, 12.55], [-0.02, 0.24]); p.span(trim, [x - 0.35, x + 0.35], [12.55, 12.84], [-0.02, 0.22]); p.span(trim, [x - 0.47, x + 0.47], [12.84, 13.02], [-0.02, 0.32]);
   }
 }
 
@@ -323,15 +323,15 @@ function stationHallTower(p) {
     p.span(stone, [-inner, inner], [14, 22.7], [inner - 0.1, half]);
     const arch = stationHallRect(new THREE.Shape(), -inner, inner, 23.2, 26.3);
     arch.holes.push(stationHallArch(new THREE.Path(), 0, 1.25, 23.3, 24.75));
-    p.shape(stone, arch, 0.35, [0, 0, inner]);
+    p.shape(stone, arch, 0.348, [0, 0, inner]);
     p.shape(trim, stationHallRing(0, 24.75, 1.25, 1.5), 0.1, [0, 0, half]); p.box(trim, [0.36, 0.52, 0.22], [0, 26.1, half + 0.04]);
     for (const s of [-1, 1]) { p.span(trim, s < 0 ? [-1.62, -1.2] : [1.2, 1.62], [24.6, 24.78], [half - 0.3, half + 0.14]); p.span(trim, [s * 1.4 - 0.13, s * 1.4 + 0.13], [23.3, 24.6], [half, half + 0.08]); }
     p.span(trim, [-1.25, 1.25], [23.6, 23.7], [half - 0.28, half - 0.08]);
     for (let u = -1.05; u < 1.2; u += 0.3) p.box(trim, [0.1, 0.3, 0.1], [u, 23.45, half - 0.18]);
     // 角の石。長短を交互に積む
-    for (let row = 0; row < 11; row++) { const w = row % 2 ? 0.78 : 0.56, yy = 18.62 + row * 0.37; for (const s of [-1, 1]) p.span(trim, s < 0 ? [-half, -half + w] : [half - w, half], [yy, yy + 0.34], [half - 0.2, half + 0.07]); }
+    for (let row = 0; row < 11; row++) { const w = row % 2 ? 0.78 : 0.56, yy = 18.62 + row * 0.37; for (const s of [-1, 1]) p.span(trim, s < 0 ? [-half - 0.07, -half + w] : [half - w, half + 0.07], [yy, yy + 0.34], [half - 0.2, half + 0.07]); }
     p.span(stone, [half - 0.35, half], [14, 26.3], [half - 0.35, half]);
-    for (const [y, h, d] of [[18.2, 0.16, 0.14], [18.36, 0.2, 0.26], [22.66, 0.16, 0.14], [22.82, 0.2, 0.42], [23.02, 0.18, 0.54], [26.2, 0.24, 0.12], [26.44, 0.18, 0.4], [26.62, 0.16, 0.52]]) p.span(trim, [-half - d, half], [y, y + h], [half - 0.3, half + d]);
+    for (const [y, h, d] of [[18.2, 0.16, 0.14], [18.36, 0.2, 0.26], [22.66, 0.16, 0.14], [22.82, 0.2, 0.42], [23.02, 0.18, 0.54], [26.2, 0.24, 0.12], [26.44, 0.18, 0.4], [26.62, 0.16, 0.52]]) p.span(trim, [-half - d, half - 0.05], [y, y + h], [half - 0.3, half + d]);
     for (let u = -half + 0.1; u < half; u += 0.32) { p.box(trim, [0.16, 0.16, 0.2], [u, 22.76, half + 0.18]); p.box(trim, [0.16, 0.14, 0.2], [u, 26.38, half + 0.16]); }
     // 文字盤と、その縁
     p.picture(STATION_HALL_CELLS.dial, [radius * 2, radius * 2], [0, dial, half + 0.05], true);
