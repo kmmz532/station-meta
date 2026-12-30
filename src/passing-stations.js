@@ -25,6 +25,8 @@ function stationBuildPassingStations(context) {
   scene.add(city);
   stationUndergroundStop(context, city, STATION_PASSING.city, stationTrackY(STATION_CITY.x));
   stationBuildCityTunnel(context);
+  stationBuildCityExit(context, city);
+  stationBuildCitySquare(context, city);
 
   // 幕。トンネルの先の、まだ見せない所を隠す。覗く位置 [透け始め, 透け終わり] で消える
   const { bed, mouthZ0, mouthZ1, mouthTop, trackZ } = PLATFORM_TRACK;

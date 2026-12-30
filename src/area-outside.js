@@ -3,6 +3,11 @@
 // 時刻は、出口に着いた人の画面で 5:30 から 6:20 まで約70秒かけて進む（stationNow を daylight プラグインが読む）。
 
 const STATION_DAWN = { minutes: 330 }; // 0時からの分
+// 屋外の場所ごとの、朝の光の [位置, 向ける先]
+const STATION_SUNS = Object.freeze({
+  station: [[60, 26, -34], [-40, STATION_SURFACE.top, -52]],
+  city: [[690, 46, -50], [637, 0, 20]] // 市役所の正面（北向き）に当てる
+});
 function stationNow() {
   return new Date(2026, 11, 28, 0, Math.floor(STATION_DAWN.minutes));
 }
@@ -57,13 +62,15 @@ function stationBuildOutside(context) {
 
   // 朝の光。東（駅の側）の低い所から差す。地下では強さを0にする
   const sun = new THREE.DirectionalLight(0xffc58a, 0);
-  sun.position.set(60, 26, -34);
-  sun.target.position.set(-40, top, -52);
   context.render.scene.add(sun, sun.target);
   const light = () => {
     const { x = 0, y = 0, z = 0 } = context.player?.group.position ?? {};
-    const outside = y > 3.2;
-    const seen = y > 0.1 || (x < 5 && z < -50.5); // 階段の下の通路から先
+    const city = x > STATION_CITY.border;
+    const outside = city ? y > -1.5 : y > 3.2;
+    const [from, target] = city ? STATION_SUNS.city : STATION_SUNS.station;
+    sun.position.set(...from);
+    sun.target.position.set(...target);
+    const seen = !city && (y > 0.1 || (x < 5 && z < -50.5)); // 階段の下の通路から先
     for (const object of outdoors) object.visible = seen;
     const day = THREE.MathUtils.smoothstep(STATION_DAWN.minutes, 330, 380);
     sun.intensity = outside ? 0.15 + day * 1.9 : 0;
@@ -71,8 +78,10 @@ function stationBuildOutside(context) {
     for (const material of lit) material.emissiveIntensity = 0.75 - day * 0.5;
   };
   context.hooks.on('simulation:tick', (dt = 0) => {
-    const y = context.player?.group.position.y ?? 0;
-    if (y > top - 0.5 && STATION_DAWN.minutes < 380) STATION_DAWN.minutes = Math.min(380, STATION_DAWN.minutes + dt * 50 / 70);
+    const { x = 0, y = 0 } = context.player?.group.position ?? {};
+    if (x > STATION_CITY.border) { // 市役所前では朝の続き。8:00 までは1秒で1分、その後は実際の速さで進む
+      if (y > -1.5) STATION_DAWN.minutes = Math.max(400, STATION_DAWN.minutes) + dt * (STATION_DAWN.minutes < 480 ? 1 : 1 / 60);
+    } else if (y > top - 0.5 && STATION_DAWN.minutes < 380) STATION_DAWN.minutes = Math.min(380, STATION_DAWN.minutes + dt * 50 / 70);
     light();
   });
   light();
