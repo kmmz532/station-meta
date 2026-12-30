@@ -68,11 +68,13 @@ function stationStaffClasses() {
       const { surfaceMesh } = Metaroom;
       const board = surfaceMesh(new THREE.BoxGeometry(1.8, 1.0, 0.1), 'wood', { color: 0x6b4426 });
       board.position.set(STATION_KEY_BOX.x, STATION_KEY_BOX.y, STATION_KEY_BOX.z + 0.06);
-      this.add(board);
-      this.button(board, 'putBack', undefined, { label: '戻す' });
+      // 枠・桟・釘を押しても鍵を戻せるよう、鍵箱の全体を1つの操作にする
+      const rack = new THREE.Group();
+      rack.add(board);
+      this.add(rack);
       const frame = new THREE.Group();
       frame.position.set(STATION_KEY_BOX.x, STATION_KEY_BOX.y, STATION_KEY_BOX.z);
-      this.add(frame);
+      rack.add(frame);
       stationFrame(null, { at: [0, 0, 0], size: [1.8, 1.0], bar: 0.05, depth: 0.15, kind: 'wood', color: 0x4f3019, parent: frame });
       stationPart(frame, [1.96, 0.04, 0.2], [0, 0.565, 0.098], 'wood', 0x4f3019);
       stationPart(frame, [1.8, 0.022, 0.03], [0, -0.02, 0.122], 'wood', 0x4f3019); // 段の仕切り
@@ -86,12 +88,13 @@ function stationStaffClasses() {
       name.position.set(0, 0.43, 0.1187);
       frame.add(name);
       // 釘（横4列・2段）。丸い座金と、先の上がった鉤
-      [1.85, 1.25].forEach((y) => [8.8, 9.2, 9.6, 10.0].forEach((x) => {
+      const turned = (r1, r0, h) => new THREE.CylinderGeometry(r1, r0, h, 20).rotateX(Math.PI / 2);
+      const nails = [1.85, 1.25].flatMap((y) => [8.8, 9.2, 9.6, 10.0].flatMap((x) => {
         const z = STATION_KEY_BOX.z;
-        stationRod(this, [0.02, 0.022, 0.008], [x, y, z + 0.114], 'brass', 0xb8934e, [Math.PI / 2, 0, 0], 24);
-        stationRod(this, [0.006, 0.006, 0.07], [x, y, z + 0.145], 'brass', 0xb8934e, [Math.PI / 2, 0, 0], 12);
-        stationRod(this, [0.006, 0.006, 0.022], [x, y + 0.009, z + 0.178], 'brass', 0xb8934e, null, 12);
+        return [turned(0.02, 0.022, 0.008).translate(x, y, z + 0.114), turned(0.006, 0.006, 0.07).translate(x, y, z + 0.145), new THREE.CylinderGeometry(0.006, 0.006, 0.022, 12).translate(x, y + 0.009, z + 0.178)];
       }));
+      stationMesh(rack, stationMerge(nails), [0, 0, 0], 'brass', 0xb8934e);
+      this.button(rack, 'putBack', undefined, { label: '戻す' });
       stationAnchorView(this, STATION_KEY_BOX_ANCHOR);
     }
   }
