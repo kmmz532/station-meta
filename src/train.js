@@ -142,6 +142,11 @@ function stationTrainClasses() {
       this.last = { phase: train.state.phase, x: stationTrainX(train.state) };
       this.leaves = [];
       this.model = objects.addModel('models/train', { height, rotationY: Math.PI / 2, position: [0, base, 0], collider: false, parent: this });
+      // 車体を隠している間（3人称）だけ見せる床
+      this.deck = surfaceMesh(new THREE.BoxGeometry(13.9, 0.04, 3), 'steel', { color: 0x6f6a62 });
+      this.deck.position.set(0, floor - 0.021, 0);
+      this.deck.visible = false;
+      this.add(this.deck);
       this.model.ready.then(() => { this.cutDoors(); this.clearWindows(); }).catch((error) => console.error(error));
       this.buildInside();
       this.buildLamps();
@@ -320,5 +325,6 @@ function stationBuildTrain(context) {
   context.hooks.on('frame', (dt, camera) => {
     const me = trainHere(train.world) && context.player?.group.position;
     view.model.visible = !(me && within(me) && !within(camera.position));
+    view.deck.visible = !view.model.visible;
   });
 }

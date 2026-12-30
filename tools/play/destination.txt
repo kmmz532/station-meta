@@ -1,4 +1,4 @@
-# 最後の行先（謎9）。終電の車内で、間違い→断られる→正しい行先→合図灯を拾う→色を変える。
+# 最後の行先（謎9）。終電の車内で、間違い→断られる→正しい行先→試運転→合図灯を拾う→色を変える。
 load:tools/play/state/train.json
 go:12.1,-37.6
 press:train.destination/行先の取っ手
@@ -6,6 +6,26 @@ press:train.destination/行先
 press:train.destination/行先の取っ手
 press:train.destination/行先
 expect:app.entities.get('train.destination').state.chosen === 2
+# 謎9の後半。点検盤から試運転に出て、消えている灯（2・5）を車窓から見つけ、赤信号で報告する
+go:-3.4,-37.6
+press:train.trial/出発
+look:north:10
+wait:9000
+expect:app.entities.get('platform.train').position.x > 30
+wait:9000
+wait:9000
+expect:app.entities.get('platform.train').state.leg === 'halt'
+press:train.trial/報告
+expect:app.entities.get('train.trial').state.message === 'none'
+press:train.trial/2番の点検灯
+press:train.trial/5番の点検灯
+press:train.trial/報告
+expect:app.entities.get('platform.train').state.passed === true
+wait:9000
+wait:9000
+wait:9000
+expect:app.entities.get('platform.train').state.phase === 'stopped' && app.entities.get('platform.train').state.tested
+go:12.1,-37.6
 expect:app.entities.get('train.locker').state.open === true
 use:合図灯
 eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
