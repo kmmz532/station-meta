@@ -60,7 +60,7 @@ function stationBuildBroadcastRoom(context, room, concourse) {
     root.add(face);
     stationFrame(null, { at: [0, 0, 0], size: [0.88, 0.78], bar: 0.02, depth: 0.052, kind: 'wood', color: 0x5b3b22, parent: root });
   };
-  [-12.6, -11.6, -10.6, -9.6, -8.6].forEach((x) => [0.75, 1.65].forEach((y) => board(x, y, z1, Math.PI)));
+  [-12.6, -11.6, -10.6, -9.6, -8.6].forEach((x) => (x === -8.6 ? [1.65] : [0.75, 1.65]).forEach((y) => board(x, y, z1, Math.PI)));
   [-12.2, -11.2, -10.2, -9.2, -8.2].forEach((x) => board(x, 2.2, z0, 0));
 
   // 放送卓の机（北の壁）。上の機械は broadcast-desk.js

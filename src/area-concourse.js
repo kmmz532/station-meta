@@ -152,7 +152,7 @@ function stationSwitchgear(context, [x, y, z]) {
       g.fillStyle = '#24282c'; g.textAlign = 'center'; g.font = `700 ${Math.round(H * 0.15)}px sans-serif`; g.fillText(['V', 'A', 'A'][k], W / 2, H * 0.92);
     }, 256, 0.17, 0.17);
     const meter = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17), new THREE.MeshStandardMaterial({ map, roughness: 0.3 }));
-    meter.position.set(cx - 0.16, 1.62, d + 0.0115);
+    meter.position.set(cx - 0.16, 1.62, d + 0.0145);
     root.add(meter);
     [0x2fbf5a, 0xff3b2e].forEach((color, i) => {
       stationRod(root, [0.028, 0.03, 0.014], [cx + 0.06 + i * 0.1, 1.65, d + 0.006], 'chrome', 0xb9bdb8, [Math.PI / 2, 0, 0], 24);

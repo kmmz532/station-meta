@@ -75,14 +75,14 @@ function stationTicketWindow(context) {
     root.add(mesh);
   };
   stationPart(root, [w + 0.02, 0.36, 0.09], [0, 2.42, 0.045], 'paint', 0x2b3134);
-  board([w - 0.06, 0.29], [0, 2.42, 0.0915], 1400, (g, W, H) => {
+  board([w - 0.06, 0.29], [0, 2.42, 0.096], 1400, (g, W, H) => {
     g.fillStyle = '#f7f4e8'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#2c3f6e'; g.fillRect(0, H * 0.86, W, H * 0.14);
     g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `700 ${Math.round(H * 0.5)}px sans-serif`;
     g.fillText('きっぷうりば', W / 2, H * 0.45);
   }, 0.12);
   stationPart(root, [0.84, 0.28, 0.012], [0, 1.86, 0.162], 'paint', 0x24282c);
-  board([0.8, 0.24], [0, 1.86, 0.1695], 900, stationDrawClosedSign, 0.06);
+  board([0.8, 0.24], [0, 1.86, 0.173], 900, stationDrawClosedSign, 0.06);
   for (const x of [-0.36, 0.36]) stationRod(root, [0.004, 0.004, 0.12], [x, 2.06, 0.16], 'chrome', 0xb9bdb8, null, 8);
 }
 
