@@ -1,0 +1,8 @@
+# 1両目から2両目へ、貫通路を通って歩き、2両目の扉からホームへ降りる
+load:tools/play/state/train.json
+wait:3000
+go:4,-37.6;-3.6,-37.6;-8,-37.6;-15.36,-37.6
+expect:Math.abs(player.group.position.y - 0.29) < 0.02
+shot:gangway-car2.png
+go:-23.42,-37.6;-23.42,-34.6
+expect:Math.abs(player.group.position.y) < 0.02

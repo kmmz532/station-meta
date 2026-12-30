@@ -55,15 +55,14 @@ const stationRoomAt = (x) => (x > STATION_CITY.border ? STATION_CITY.room : x > 
 // 米田駅の線路に人がいるか。ホームの床より低い所にいる人を数える
 const stationOnTrack = (world) => world.players.some(({ position: p }) => p && p.y < -0.3 && p.x > -PLATFORM_TRACK.westX && p.x < 46 && p.z < -33.6 && p.z > -41.7);
 
-// 米田駅の部屋を登録し、自分の部屋を位置に合わせる。電車に乗っている間は、電車の部屋に従う
+// 米田駅の部屋を登録し、自分の部屋を位置に合わせる。電車に乗っている間は、本体が電車の部屋へ移す
 function stationBuildRooms(context) {
   context.register('room', 'station', {});
   const wrong = () => {
-    const { player } = context, train = context.entities.get('platform.train');
-    if (!player || !train) return null;
-    const { x } = player.group.position;
-    const room = Math.abs(x - train.position.x) < 12 ? train.room : stationRoomAt(x);
-    return room && room !== player.rooms.currentId() ? room : null;
+    const { player } = context;
+    if (!player || context.entities.ride()) return null;
+    const room = stationRoomAt(player.group.position.x);
+    return room !== player.rooms.currentId() ? room : null;
   };
   context.hooks.on('player:before-update', () => {
     const room = wrong();

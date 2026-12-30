@@ -1,0 +1,15 @@
+# 2両目に乗ったまま、各停で市役所前から岬公園を経て米田温泉まで走る
+load:tools/play/state/city.json
+go:648,-37.6
+press:train.destination/行先の取っ手
+press:train.destination/種別
+press:train.destination/行先
+go:632.4,-37.6;627,-37.6;620,-37.6
+wait:30000
+expect:app.entities.get('platform.train').state.phase === 'visiting'
+expect:Math.abs(player.group.position.y - 0.29) < 0.02 && player.rooms.currentId() === 'misaki'
+wait:18000
+expect:app.entities.get('platform.train').state.stop === 1
+wait:12000
+expect:app.entities.get('platform.train').state.phase === 'visiting'
+expect:Math.abs(player.group.position.y - 0.29) < 0.02 && player.rooms.currentId() === 'station'
