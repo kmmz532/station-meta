@@ -22,7 +22,7 @@ function stationTrainVoice(view, state, dt, { cleared, target }) {
     say(...(voice.phase === 'testing' ? [] : [0.9, 'doors']), lead, ...about, `next-${stop}`, 0.4, exit);
     voice.soon = !long; // 短い区間は「次は」だけにする
   }
-  if (next && !voice.soon && stationTrialSeconds(state) - state.t < 15) {
+  if (next && !voice.soon && stationTrialSeconds(state) - state.t < 11) {
     voice.soon = true;
     say(`soon-${next.stop}`, 0.4, next.exit, ...(next.stop === 2 ? [0.4, 'short'] : []));
   }

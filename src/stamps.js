@@ -54,7 +54,7 @@ function stationStampClasses() {
 
   class StationStamp extends EntityObject {
     static state = { count: 0 }; // 押した回数
-    static actions = { stamp: { label: 'スタンプを押す', reach: 2.4 } };
+    static actions = { stamp: { label: '押す', reach: 2.4 } };
     stamp() { this.state.count += 1; }
   }
 
@@ -80,7 +80,7 @@ function stationStampClasses() {
       const grip = [[0, 0.14], [0.026, 0.138], [0.034, 0.118], [0.028, 0.092], [0.018, 0.068], [0.022, 0.045], [0.05, 0.036], [0.052, 0]].map(([r, y]) => new THREE.Vector2(r, y));
       add(this.tool, new THREE.LatheGeometry(grip.toReversed(), 36), matte(0x9a5b2e, 0.35, 0, 0.06), 0, 0.012, 0);
       add(this.tool, new THREE.CylinderGeometry(0.05, 0.05, 0.012, 36), matte(0x2b2b2d, 0.8), 0, 0.006, 0);
-      this.button(this.tool, 'stamp', null, { label: 'スタンプを押す' });
+      this.button(this.tool, 'stamp', null, { label: 'スタンプ' });
       add(this, new THREE.CylinderGeometry(0.075, 0.075, 0.024, 40), matte(0xb9bdb8, 0.3, 0.7), 0.39, 0.897, 0.06);
       add(this, new THREE.CylinderGeometry(0.064, 0.064, 0.004, 40), matte(place.color, 0.85, 0, 0.15), 0.39, 0.911, 0.06);
       add(this, new THREE.BoxGeometry(0.3, 0.004, 0.22), matte(0xf4f0e2, 0.9, 0, 0.2), -0.05, 0.887, 0.06); // 試し押しの紙
@@ -123,7 +123,7 @@ function stationStampClasses() {
 
   class StationStampBall extends EntityObject {
     static state = { open: false, pulls: 0 };
-    static actions = { pull: { label: '紐を引く', reach: 2.6 } };
+    static actions = { pull: { label: '紐を引く', reach: 2.6, when: (ball) => !ball.state.open } };
     pull() {
       this.state.pulls += 1;
       if (this.state.open) return;
@@ -152,13 +152,13 @@ function stationStampClasses() {
       });
       // 紐と、房
       this.cord = new THREE.Group();
-      this.cord.position.set(0, height - 0.34, 0);
+      this.cord.position.set(0, height - 0.34, -0.05); // 垂れ幕の後ろ
       this.add(this.cord);
       add(this.cord, new THREE.CylinderGeometry(0.008, 0.008, 0.78, 12), matte(0xc0392b, 0.7, 0, 0.3), 0, -0.39, 0);
       add(this.cord, new THREE.SphereGeometry(0.035, 24, 16), matte(0xc0392b, 0.6, 0, 0.3), 0, -0.8, 0);
       add(this.cord, new THREE.CylinderGeometry(0.02, 0.045, 0.16, 24), matte(0xe0b020, 0.7, 0, 0.3), 0, -0.9, 0);
       const grip = add(this.cord, new THREE.CylinderGeometry(0.09, 0.09, 0.6, 12), new THREE.MeshBasicMaterial({ visible: false }), 0, -0.72, 0); // 細い紐を狙いやすくする
-      this.button(grip, 'pull', null, { label: '紐を引く' });
+      this.button(grip, 'pull', null, { label: 'くす玉' });
       // 垂れ幕
       const map = stationCanvasTexture((g, W, H) => {
         g.fillStyle = '#f7f4ea'; g.fillRect(0, 0, W, H);
@@ -170,7 +170,7 @@ function stationStampClasses() {
         [...'米田線'].forEach((letter, k) => g.fillText(letter, W / 2, H * (0.73 + k * 0.095)));
       }, 512, 0.42, 1.3);
       this.banner = new THREE.Group();
-      this.banner.position.set(0, height + 0.3, 0);
+      this.banner.position.set(0, height + 0.3, 0.03);
       this.add(this.banner);
       const cloth = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.9 });
       for (const yaw of [0, Math.PI]) add(this.banner, new THREE.PlaneGeometry(0.42, 1.3), cloth, 0, -0.65, yaw ? -0.002 : 0.002).rotation.y = yaw;
