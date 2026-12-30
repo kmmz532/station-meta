@@ -111,7 +111,7 @@ function stationTrainGangway(view) {
   box([1, 0.16, 0.2], [x, -0.42, 0], matte(0x3b3632, 0.6));
 }
 
-// 車内。長い座席・仕切りの棒・つり革・LCD・灯。root は車両の中央で、客室の光源を返す
+// 車内。長い座席・仕切りの棒・つり革・LCD・灯。root は車両の中央で、客室の光源 inside と、つり革を揺らす sway を返す
 function stationTrainInside(view, root) {
   const { THREE, surfaceMesh } = Metaroom, { floor, doors } = STATION_TRAIN;
   const paint = (color, roughness = 0.5) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -134,13 +134,8 @@ function stationTrainInside(view, root) {
       room.add(root);
       view.seat(cushion, { yaw: side > 0 ? Math.PI : 0 });
     }
-    part(room, new THREE.CylinderGeometry(0.014, 0.014, 12.8, 12), steel(), 0, 2.1, side * 0.75).rotation.z = Math.PI / 2;
-    for (let k = 0; k < 16; k++) {
-      const x = -6 + k * 0.8;
-      part(room, new THREE.BoxGeometry(0.025, 0.24, 0.008), paint(0x3b2f28, 0.8), x, 1.98, side * 0.75);
-      part(room, new THREE.TorusGeometry(0.05, 0.009, 10, 24), paint(0xe9e4d6, 0.4), x, 1.81, side * 0.75).rotation.y = Math.PI / 2;
-    }
   }
+  const sway = stationTrainStraps(room, steel());
   // 出入口から客室へ上がる段
   for (const end of [-1, 1]) for (const [from, rate, to] of [[7.45, 1 / 3, 7.2], [7.2, 2 / 3, 6.9]]) {
     const step = surfaceMesh(new THREE.BoxGeometry(from - to, floor * rate, 2.9), 'steel', { color: 0x6f6a62 });
@@ -154,9 +149,9 @@ function stationTrainInside(view, root) {
     screen.rotation.set(0.32, side > 0 ? Math.PI : 0, 0, 'YXZ'); // 見上げて読めるよう、下へ傾ける
     root.add(screen);
   }
-  for (const x of [-4.5, -1.5, 1.5, 4.5]) part(room, new THREE.BoxGeometry(1.2, 0.05, 0.16), view.tubes, x, 2.5, 0);
+  for (const x of [-4.5, -1.5, 1.5, 4.5]) part(room, new THREE.BoxGeometry(1.2, 0.05, 0.16), view.tubes, x, 2.885, 0);
   const inside = new THREE.PointLight(0xfff0cf, 0, 13, 1.4);
   inside.position.set(0, 2.0, 0);
   room.add(inside);
-  return inside;
+  return { inside, sway };
 }

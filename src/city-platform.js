@@ -329,31 +329,7 @@ function stationVaultSigns({ context, root, face }) {
     }
     for (const dx of [-1, 1]) rod(x + dx, z, h + 0.5);
   }
-  // 発車の表示。種別と行先は運転台の設定、下の行は電車の様子に従う
-  const amber = '#ffb03a', green = '#7fe06a', times = stationCanvasTexture(() => {}, 768, 1.9, 0.55);
-  const notes = { away: '電車は、呼び出しのボタンでまいります', coming: 'まもなく、電車がまいります', here: '発車まで、車内でお待ちください' };
-  let shown = null;
-  context.hooks.on('frame', () => {
-    const next = stationDeparture(context.entities.get('train.destination'), stop), status = context.entities.get('call.city')?.status;
-    if (!next || !status) return;
-    const key = [next.kind, next.name, status].join();
-    if (key === shown) return;
-    shown = key;
-    const { width: W, height: H } = times.image, g = times.image.getContext('2d');
-    g.fillStyle = '#0c0d0f'; g.fillRect(0, 0, W, H);
-    g.fillStyle = STATION_LINE.color; g.fillRect(0, 0, W * 0.09, H);
-    stationCityText(g, next.kind, W * 0.13, H * 0.3, H * 0.26, next.led);
-    stationCityText(g, next.name, W * 0.36, H * 0.3, H * 0.3, amber, 'left', W * 0.42);
-    stationCityText(g, '2両', W * 0.94, H * 0.3, H * 0.22, green, 'right');
-    stationCityText(g, status === 'here' && next.last ? '次の行先は、運転台で選べます' : notes[status], W * 0.13, H * 0.74, H * 0.2, green, 'left', W * 0.82);
-    times.needsUpdate = true;
-  });
-  for (const x of [x0 + 14.9, x1 - 14.9]) {
-    const z = middle, h = 3.3;
-    items.push({ size: [0.16, 0.65, 2.0], at: [x, h, z], color: 0x1c1b1b });
-    for (const way of [-1, 1]) face([1.9, 0.55], [x + way * 0.085, h, z], way * Math.PI / 2, times, { glow: 1 });
-    for (const dz of [-0.6, 0.6]) rod(x, z + dz, h + 0.32);
-  }
+  stationDepartureBoards(context, root, [x0 + 14.9, x1 - 14.9].map((x) => [x, 3.3, middle]), stationVaultTop, { stop, status: () => context.entities.get('call.city')?.status });
   stationBoxes(root, items, { roughness: 0.4, metalness: 0.3, emissive: 0x2a2725, emissiveIntensity: 0.5 });
 }
 

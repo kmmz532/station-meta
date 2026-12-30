@@ -85,6 +85,10 @@ function stationBuildPlatformDecor(context) {
   stationHangingSign(context, [-20, 3.35, -32.6]);
   stationHangingSign(context, [-7, 3.35, -32.6]);
   stationHangingSign(context, [7, 3.35, -32.6]);
+  stationDepartureBoards(context, context.render.scene, [[-15.2, 3.35, -33], [2, 3.35, -33]], () => top, {
+    stop: STATION_HOME_STOP, status: () => stationHomeStatus(context),
+    notes: { first: '最終電車は、まもなくまいります', away: '電車は、合図の表から呼び出せます' }
+  });
 
   // 南の壁に沿うベンチと自動販売機
   for (const x of [-21.4, -19.4, -9.4, -7.4, 5.2, 7.2]) o.addModel('models/bench', { width: 1.6, position: [x, 0, south - 0.62], rotationY: Math.PI, seat: true });

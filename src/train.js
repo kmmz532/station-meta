@@ -259,7 +259,8 @@ function stationTrainClasses() {
       this.lcd = stationTrainLcd();
       this.lcdTime = 0;
       this.tubes = new THREE.MeshStandardMaterial({ color: 0xf4efe0, emissive: 0xfff0cf, emissiveIntensity: 1.2 });
-      for (const car of this.cars) car.inside = stationTrainInside(this, car.root);
+      for (const car of this.cars) Object.assign(car, stationTrainInside(this, car.root));
+      this.straps = stationStrapMotion(this.cars.map(({ sway }) => sway));
     }
 
     // 前照灯と尾灯。編成の両端に両方あり、進む向きの端に前照灯がつく
@@ -323,6 +324,7 @@ function stationTrainClasses() {
       const { intensity } = this.beam, want = phase === 'testing' ? 5 : 0;
       this.beam.intensity = phase === 'arriving' ? Math.min(1, t / 2) * 22 : intensity + Math.max(-dt * 6, Math.min(dt * 6, want - intensity));
       for (const { inside } of this.cars) inside.intensity = here ? 9 : 0;
+      if (here) this.straps(this.object.state, dt);
       if (this.doorsOpen || phase === 'testing' || this.lcdTime === 0) this.lcd.show(this.lcdTime += dt, target?.chosen ?? null, { ...this.object.state, free: cleared }, stationTrainX(this.object.state), target?.local);
       if (this.sign.show(returning ? STATION_HOME_STOP : target?.sign ?? null, target?.local, dt)) this.playSound('audio/switch', { range: 20 });
       // 扉
