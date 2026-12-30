@@ -135,8 +135,20 @@ function stationBuildStaffRoom(context, room) {
   o.addCylinder({ radius: 0.04, height: 0.08, position: [9.2, 0.79, -12.8], color: 0xf1ede4, surface: 'plaster' });
 
   // 書棚（西の壁の、駅員室の南寄り）
-  o.addBox({ size: [0.35, 2.0, 1.2], position: [7.375, 1.0, -11.02], surface: 'wood', color: 0x6b4426 }); // 西の壁の面 x 7.2 から
-  [0.5, 1.0, 1.5].forEach((y, i) => o.addBox({ size: [0.16, 0.3, 0.9], position: [7.45, y + 0.15, -11.02], color: [0x7a2e2a, 0x2f6b3a, 0x2c3f6e][i], collider: false }));
+  // 背板・側板・棚板で組み、棚ごとに背表紙を並べる。西の壁の面 x 7.2 から
+  const shelf = (size, position) => o.addBox({ size, position, surface: 'wood', color: 0x6b4426, collider: false });
+  o.addBox({ size: [0.35, 2, 1.2], position: [7.375, 1, -11.02], opacity: 0 }); // 当たり判定
+  shelf([0.02, 1.94, 1.14], [7.212, 1.0, -11.02]);
+  for (const z of [-11.605, -10.435]) shelf([0.34, 2, 0.03], [7.372, 1, z]);
+  for (const y of [0.05, 0.5, 0.98, 1.46, 1.985]) shelf([0.32, 0.03, 1.14], [7.38, y, -11.02]);
+  const spines = [0x7a2e2a, 0x2f6b3a, 0x2c3f6e, 0x8a7a4a, 0x3a3f43];
+  [0.065, 0.515, 0.995, 1.475].forEach((y, row) => {
+    for (let k = 0, z = -11.56; z < -10.62 + (row % 2) * 0.1; k++) {
+      const thick = 0.035 + ((k * 7 + row * 3) % 4) * 0.008, high = 0.26 + ((k * 5 + row) % 4) * 0.025;
+      o.addBox({ size: [0.2, high, thick], position: [7.4, y + high / 2, z + thick / 2], surface: 'paper', color: spines[(k * 3 + row) % 5], collider: false });
+      z += thick + 0.006;
+    }
+  });
 
   // 制服と帽子掛け（東の壁の、2.5 m の空きより南）
   o.addCylinder({ radius: 0.03, height: 1.8, position: [12.4, 0.9, -11.1], color: 0x6d7278, surface: 'steel' });
