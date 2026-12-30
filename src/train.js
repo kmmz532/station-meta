@@ -142,17 +142,13 @@ function stationTrainClasses() {
       this.last = { phase: train.state.phase, x: stationTrainX(train.state) };
       this.leaves = [];
       this.model = objects.addModel('models/train', { height, rotationY: Math.PI / 2, position: [0, base, 0], collider: false, parent: this });
-      // 車体を隠している間（3人称）だけ見せる床
-      this.deck = surfaceMesh(new THREE.BoxGeometry(13.9, 0.04, 3), 'steel', { color: 0x6f6a62 });
-      this.deck.position.set(0, floor - 0.021, 0);
-      this.deck.visible = false;
-      this.add(this.deck);
       this.model.ready.then(() => { this.cutDoors(); this.clearWindows(); }).catch((error) => console.error(error));
       this.buildInside();
       this.buildLamps();
       this.sign = stationTrainSign();
       this.add(this.sign.group);
       this.buildSolids();
+      this.interior({ size: [17.7, 2.2, 2.7], at: [0.15, floor, 0] }); // 3人称でも、カメラを車内に収める
     }
 
     // 窓ガラスの面（車体の側面の、窓の高さにある平らな面）を、車体から分けて透明にする
@@ -274,7 +270,7 @@ function stationTrainClasses() {
     }
 
     animating() {
-      return this.object.moving || this.doorsOpen || this.open !== Number(this.doorsOpen); // 停車中はLCDが流れる
+      return this.object.moving || this.loops.size > 0 || this.doorsOpen || this.open !== Number(this.doorsOpen); // 停車中はLCDが流れる
     }
 
     update(dt = 0) {
@@ -297,9 +293,11 @@ function stationTrainClasses() {
       }
       // 音。走る間は、3.2 m 進むごとにレールの継ぎ目が鳴る（遅くなるほど間が空く）
       const x = stationTrainX(this.object.state);
-      if (this.object.moving && Math.floor(x / 3.2) !== Math.floor(this.last.x / 3.2)) this.playSound('audio/door', { range: 45 });
+      if (this.object.moving && Math.floor(x / 3.2) !== Math.floor(this.last.x / 3.2)) this.playSound('audio/clack', { range: 45 });
+      stationTrainSound(this, this.object.state);
       if (phase !== this.last.phase) {
         if (phase !== 'arriving' && phase !== 'gone') this.playSound('audio/door', { range: 25 });
+        if (phase === 'stopped') this.playSound('audio/hiss', { range: 30 });
         if (phase === 'arriving' || phase === 'testing') this.playSound('audio/chime', { range: 60 });
       }
       this.last = { phase, x };
@@ -310,20 +308,9 @@ function stationTrainClasses() {
 }
 
 function stationBuildTrain(context) {
-  const { THREE } = Metaroom;
   const { StationTrain, StationTrainView } = stationTrainClasses();
   const { z, from } = STATION_TRAIN;
   const train = new StationTrain();
   const view = new StationTrainView(train, context.objects);
   context.entities.place('platform.train', train, { position: [from, 0, z], view, prompts: false });
-
-  // 3人称のとき、車内にいる人が車体に隠れないよう、カメラが車体の外にある間は車体を隠す（座席と灯は残る）
-  const local = new THREE.Vector3();
-  const within = (p) => { view.worldToLocal(local.copy(p)); return Math.abs(local.x) < 9.3 && Math.abs(local.z) < 1.5 && local.y < 3.2; };
-  context.hooks.on('frame', (dt, camera) => {
-    const me = trainHere(train.world) && context.player?.group.position;
-    view.model.visible = !(me && within(me) && !within(camera.position));
-    view.sign.group.visible = view.model.visible;
-    view.deck.visible = !view.model.visible;
-  });
 }
