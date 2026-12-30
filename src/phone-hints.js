@@ -200,7 +200,7 @@ function stationBuildPhones(context, misaki) {
   for (const [name, [x, z], yaw, table, room, parent] of [
     ['waiting', [-3.9, -3.3], 0, false], ['ticket', [-3.72, -9.0], 0, false],
     ['concourse', [6.6, -16.9], -Math.PI / 2, true], ['platform', [-5.4, -27], Math.PI, true],
-    ['misaki', [334.4, -29.1], Math.PI, true, STATION_MISAKI.room, misaki]
+    ['misaki', [333.0, -29.1], Math.PI, true, STATION_MISAKI.room, misaki]
   ]) {
     if (table) {
       stationPhoneTable(context, [x, z], yaw, { parent });
