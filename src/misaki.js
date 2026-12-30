@@ -20,8 +20,9 @@ const STATION_MISAKI = Object.freeze({
 const STATION_CITY = Object.freeze({
   room: 'city',
   x: 640,        // 止まった電車の、1両目の中央
-  slope: [350, 600], // 線路が下る区間
-  depth: 4,      // 下る深さ（m）
+  slope: [346, 595], // 線路が下る区間
+  ease: 24,      // 下り始めと下り終わりの、勾配が変わっていく長さ（m）
+  depth: 9,      // 下る深さ（m）。間の勾配は40‰になる
   border: 540,   // 部屋が切り替わる位置（トンネルの中）
   mouth: 400,    // トンネルの西の口（岬公園駅の東の口）
   end: 680       // トンネルの奥の壁
@@ -32,8 +33,13 @@ const stationStopName = (stop) => (stop === STATION_HOME_STOP ? '米田' : STATI
 // 駅に止まった電車の、1両目の中央の x
 const stationStopX = (stop) => [...STATION_PASSING.stops.map(({ x }) => x), STATION_MISAKI.x, STATION_CITY.x, STATION_TRAIN.x][stop];
 
-// 線路の高さ。岬公園駅の東で下り、市役所前駅の手前で平らになる
-const stationTrackY = (x) => -STATION_CITY.depth * Metaroom.THREE.MathUtils.smoothstep(x, ...STATION_CITY.slope);
+// 線路の高さ。岬公園駅の東から一定の勾配で下り、市役所前駅の手前で平らになる
+function stationTrackY(x) {
+  const { slope: [from, to], ease, depth } = STATION_CITY, length = to - from;
+  const gone = Math.min(length, Math.max(0, x - from)), left = length - gone, grade = depth / (length - ease);
+  if (gone < ease) return -grade * gone ** 2 / (2 * ease);
+  return left < ease ? grade * left ** 2 / (2 * ease) - depth : -grade * (gone - ease / 2);
+}
 
 // 各停が、x から行先までの間で、次に止まる駅。急行は、行先まで止まらない
 function stationNextStop(x, target, local) {

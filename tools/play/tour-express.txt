@@ -8,9 +8,9 @@ press:train.destination/行先
 expect:app.entities.get('platform.train').state.phase === 'testing'
 wait:14000
 shot:tour-slope.png
-wait:7000
+wait:17000
 expect:app.entities.get('platform.train').state.phase === 'visiting'
-expect:Math.abs(player.group.position.y + 4) < 0.02
+expect:Math.abs(player.group.position.y + 9) < 0.02
 wait:3000
 go:648,-37.6;648.06,-34.2;645,-32
 expect:player.rooms.currentId() === 'city'

@@ -10,7 +10,7 @@ const STATION_TRIAL = Object.freeze({
   empty: 8,         // 誰も乗っていないとき、駅へ戻るまで（秒）
   lamps: [40, 53, 66, 79, 92, 105], // 点検灯の位置（x）。1・3・5は北（進む向きの左）、2・4・6は南の壁
   dark: [2, 5],     // 消えている灯
-  board: [-4.06, 0, -38.83] // 点検盤の位置（停車中）。1両目の西の端の、扉の向かいの壁
+  board: [-4.93, 0, -38.66] // 点検盤の位置（停車中）。1両目の西の妻面の、貫通路の北の壁に掛かる
 });
 
 // 区間（leg）の終わりの位置と、最高の速さ（m/s）。out は赤信号まで、again は後退、onward は岬公園駅まで、home は米田駅まで
@@ -129,50 +129,45 @@ function stationTrialClasses() {
     g.fillText(value, W / 2, H * 0.54);
   };
 
-  // 点検盤。原点は壁際の床で、+Z が立つ人の側。上から、表示・灯の切り替え6つ・出発と報告
+  // 点検盤。原点は壁際の床で、+Z が立つ人の側。上から、表示・灯の切り替え（3つずつ2段）・出発と報告
   class TrainTrialView extends ObjectView {
     constructor(trial) {
       super(trial);
-      const shell = surfaceMesh(new THREE.BoxGeometry(1.5, 1.0, 0.32), 'steel', { color: 0x55625c });
-      shell.position.set(0, 1.4, -0.1);
+      const shell = surfaceMesh(new THREE.BoxGeometry(0.88, 1.24, 0.16), 'steel', { color: 0x55625c });
+      shell.position.set(0, 1.4, -0.02);
       this.add(shell);
-      for (const x of [-0.6, 0.6]) {
-        const leg = surfaceMesh(new THREE.BoxGeometry(0.09, 0.92, 0.2), 'steel', { color: 0x48534e });
-        leg.position.set(x, 0.46, -0.05);
-        this.add(leg);
-      }
       const trim = matte(0xb9bdb8, 0.3, 0.7);
-      add(this, new THREE.BoxGeometry(1.42, 0.92, 0.012), matte(0x22282a, 0.45, 0.2), 0, 1.4, 0.064);
-      for (const y of [0.935, 1.865]) add(this, new THREE.BoxGeometry(1.46, 0.014, 0.024), trim, 0, y, 0.066);
-      for (const x of [-0.723, 0.723]) add(this, new THREE.BoxGeometry(0.014, 0.944, 0.024), trim, x, 1.4, 0.066);
-      for (const x of [-0.68, 0.68]) for (const y of [0.98, 1.82]) add(this, new THREE.SphereGeometry(0.011, 14, 8), trim, x, y, 0.071);
+      add(this, new THREE.BoxGeometry(0.82, 1.18, 0.012), matte(0x22282a, 0.45, 0.2), 0, 1.4, 0.064);
+      for (const y of [0.805, 1.995]) add(this, new THREE.BoxGeometry(0.85, 0.014, 0.024), trim, 0, y, 0.066);
+      for (const x of [-0.418, 0.418]) add(this, new THREE.BoxGeometry(0.014, 1.204, 0.024), trim, x, 1.4, 0.066);
+      for (const x of [-0.385, 0.385]) for (const y of [0.835, 1.965]) add(this, new THREE.SphereGeometry(0.011, 14, 8), trim, x, y, 0.071);
 
-      this.screen = drawn(this, [1.3, 0.3], [0, 1.66, 0.073], 1300, () => {}, 0.55);
+      this.screen = drawn(this, [0.74, 0.36], [0, 1.76, 0.073], 1024, () => {}, 0.55);
       const on = 0xffd56a;
       this.lamps = [1, 2, 3, 4, 5, 6].map((no) => {
-        const x = (no - 3.5) * 0.215;
+        const x = ((no - 1) % 3 - 1) * 0.25, y = no > 3 ? 1.155 : 1.44;
         const key = new THREE.Group();
-        key.position.set(x, 1.33, 0.07);
+        key.position.set(x, y, 0.07);
         this.add(key);
         add(key, new THREE.CylinderGeometry(0.066, 0.07, 0.014, 40).rotateX(Math.PI / 2), trim, 0, 0, 0.006);
         const glass = matte(0x3a3426, 0.25);
         glass.emissive.setHex(on);
         add(key, new THREE.CylinderGeometry(0.052, 0.056, 0.03, 40).rotateX(Math.PI / 2), glass, 0, 0, 0.02);
-        drawn(this, [0.1, 0.07], [x, 1.442, 0.073], 200, label(String(no), '#22282a', '#f4f1e8', 0.95));
-        const tag = drawn(this, [0.13, 0.05], [x, 1.225, 0.073], 260, () => {}, 0.35);
+        drawn(this, [0.1, 0.07], [x, y + 0.1, 0.073], 200, label(String(no), '#22282a', '#f4f1e8', 0.95));
+        const tag = drawn(this, [0.13, 0.05], [x, y - 0.095, 0.073], 260, () => {}, 0.35);
         this.button(key, 'mark', no, { label: `${no}番の点検灯`, sound: 'audio/switch' });
         return { glass, tag };
       });
-      for (const [name, text, x, color] of [['go', '出発', -0.33, 0x2e8b57], ['report', '報告', 0.33, 0xc0392b]]) {
+      for (const [name, text, x, color] of [['go', '出発', -0.32, 0x2e8b57], ['report', '報告', 0.07, 0xc0392b]]) {
         const key = new THREE.Group();
-        key.position.set(x, 1.055, 0.07);
+        key.position.set(x, 0.905, 0.07);
         this.add(key);
         add(key, new THREE.CylinderGeometry(0.068, 0.072, 0.014, 40).rotateX(Math.PI / 2), trim, 0, 0, 0.006);
         add(key, new THREE.CylinderGeometry(0.052, 0.055, 0.036, 40).rotateX(Math.PI / 2), matte(color, 0.35), 0, 0, 0.024);
-        drawn(this, [0.2, 0.09], [x + 0.2, 1.055, 0.073], 400, label(text, '#e9e4d6', '#1d1d1f'));
+        drawn(this, [0.2, 0.09], [x + 0.18, 0.905, 0.073], 400, label(text, '#e9e4d6', '#1d1d1f'));
         this.button(key, name, null, { label: text, sound: 'audio/switch' });
       }
-      stationSolid(this, [1.5, 1.9, 0.32], [0, 0.95, -0.1]);
+      stationSolid(this, [0.88, 1.24, 0.16], [0, 1.4, -0.02]);
     }
 
     get text() {
@@ -206,8 +201,10 @@ function stationTrialClasses() {
         const { map } = this.screen.material, { width: W, height: H } = map.image, g = map.image.getContext('2d');
         g.fillStyle = '#10201a'; g.fillRect(0, 0, W, H);
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffb347';
-        g.font = `bold ${Math.round(H * 0.235)}px sans-serif`; g.fillText(lines[0], W / 2, H * 0.32);
-        g.font = `${Math.round(H * 0.17)}px sans-serif`; g.fillText(lines[1], W / 2, H * 0.72);
+        g.font = `bold ${Math.round(H * 0.16)}px sans-serif`; g.fillText(lines[0], W / 2, H * 0.22, W * 0.94);
+        g.font = `${Math.round(H * 0.125)}px sans-serif`;
+        const rows = lines[1].match(/.{1,15}/g); // 1行に15文字まで
+        rows.forEach((row, k) => g.fillText(row, W / 2, H * (rows.length > 1 ? 0.55 + k * 0.22 : 0.66)));
         map.needsUpdate = true;
       }
       if (message && message !== this.message) this.playSound('audio/error');
@@ -278,12 +275,12 @@ function stationTrialClasses() {
 function stationBuildTrainTrial(context) {
   const { TrainTrial, TrainTrialView, TunnelLamps, TunnelLampsView } = stationTrialClasses();
   const trial = new TrainTrial(), board = new TrainTrialView(trial);
-  context.entities.place('train.trial', trial, { position: STATION_TRIAL.board, yaw: 0, room: 'station', view: board, label: '点検盤', prompts: false });
+  context.entities.place('train.trial', trial, { position: STATION_TRIAL.board, yaw: Math.PI / 2, room: 'station', view: board, label: '点検盤', prompts: false });
   const lamps = new TunnelLamps();
   context.entities.place('tunnel.lamps', lamps, { position: [STATION_TRIAL.halt / 2, 0, PLATFORM_TRACK.trackZ], view: new TunnelLampsView(lamps), prompts: false });
   // 3人称のカメラが車体の外（盤の裏）にある間は、人を隠さないよう盤を消す
   context.hooks.on('frame', (dt, camera) => {
-    const front = camera.position.z > board.position.z - 0.1;
+    const front = camera.position.x > board.position.x - 0.1;
     for (const child of board.children) if (!board.solids.has(child)) child.visible = front;
   });
   // 天井の蛍光灯。光源は置かず、車内の灯で壁を照らす

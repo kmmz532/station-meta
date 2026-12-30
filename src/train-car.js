@@ -34,24 +34,51 @@ function stationClearTrainWindows(model, frame) {
   }
 }
 
-// 隣の車両へ通る所の、妻面の扉（車体の端の、中央の平らな面）を外す。end は、車両のどちらの端か（東が 1、西が -1）
+// 隣の車両へ通る所を、車体から箱の形に切り抜く。end は、車両のどちらの端か（東が 1、西が -1）
 function stationCutGangway(model, frame, end) {
-  const { THREE } = Metaroom, toView = new THREE.Matrix4(), at = new THREE.Vector3(), meshes = [];
+  const { THREE } = Metaroom, ends = [8.5 * end, 10 * end].sort((a, b) => a - b);
+  const hole = new THREE.Box3(new THREE.Vector3(ends[0], 0.012, -0.49), new THREE.Vector3(ends[1], 2.28, 0.49)), meshes = [];
   frame.updateWorldMatrix(true, true);
   model.traverse((node) => { if (node.isMesh) meshes.push(node); });
-  for (const mesh of meshes) {
-    const { geometry } = mesh, { position } = geometry.attributes;
-    const index = geometry.index ? [...geometry.index.array] : Array.from({ length: position.count }, (_, k) => k);
-    toView.copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld);
-    const door = (vertex) => {
-      at.fromBufferAttribute(position, vertex).applyMatrix4(toView);
-      return at.x * end > 8.5 && at.x * end < 9.8 && Math.abs(at.z) < 0.56 && at.y > -0.3 && at.y < 2.35;
-    };
-    const low = (face) => face.every((vertex) => at.fromBufferAttribute(position, vertex).applyMatrix4(toView).y < 0.06); // 床は残す
-    const kept = [];
-    for (let k = 0; k < index.length; k += 3) if (![index[k], index[k + 1], index[k + 2]].every(door) || low(index.slice(k, k + 3))) kept.push(index[k], index[k + 1], index[k + 2]);
-    if (kept.length < index.length) mesh.geometry = geometry.clone().setIndex(kept);
+  for (const mesh of meshes) mesh.geometry = stationCutBox(mesh.geometry, hole, frame.matrixWorld.clone().invert().multiply(mesh.matrixWorld));
+}
+
+// 形から、箱の中の部分を取り除く。箱の縁にかかる三角形は、縁で切り分ける。matrix は、形の座標から箱の座標へ直す行列
+function stationCutBox(geometry, box, matrix) {
+  const { THREE } = Metaroom, { position } = geometry.attributes, from = geometry.index?.array ?? Array.from({ length: position.count }, (_, k) => k);
+  const at = Array.from({ length: position.count }, (_, k) => new THREE.Vector3().fromBufferAttribute(position, k).applyMatrix4(matrix));
+  const planes = ['x', 'y', 'z'].flatMap((axis) => [[axis, box.min[axis], -1], [axis, box.max[axis], 1]]);
+  const index = [], added = [], reach = new THREE.Box3(); // added は、足した頂点。{ mix: [[元の頂点, 割合], ...] }
+  const fan = (shape) => { for (let k = 2; k < shape.length; k += 1) index.push(shape[0], shape[k - 1], shape[k]); };
+  const between = (a, b, t) => {
+    const mix = [[a, 1 - t], [b, t]].flatMap(([k, share]) => (k < position.count ? [[k, share]] : added[k - position.count].map(([source, part]) => [source, part * share])));
+    added.push(mix);
+    return at.push(at[a].clone().lerp(at[b], t)) - 1;
+  };
+  for (let k = 0; k < from.length; k += 3) {
+    let inside = [from[k], from[k + 1], from[k + 2]];
+    if (!reach.setFromPoints(inside.map((vertex) => at[vertex])).intersectsBox(box)) { fan(inside); continue; }
+    for (const [axis, limit, way] of planes) {
+      const outer = [], inner = [];
+      inside.forEach((vertex, n) => {
+        const next = inside[(n + 1) % inside.length], here = (at[vertex][axis] - limit) * way, there = (at[next][axis] - limit) * way;
+        (here > 0 ? outer : inner).push(vertex);
+        if ((here > 0) !== (there > 0)) { const cut = between(vertex, next, here / (here - there)); outer.push(cut); inner.push(cut); }
+      });
+      fan(outer); // この面の外側は残し、内側を次の面で切る
+      inside = inner;
+      if (inside.length < 3) break;
+    }
   }
+  if (!added.length) return index.length === from.length ? geometry : geometry.clone().setIndex(index);
+  const result = new THREE.BufferGeometry();
+  for (const [name, source] of Object.entries(geometry.attributes)) {
+    const size = source.itemSize, values = new Float32Array((source.count + added.length) * size);
+    for (let k = 0; k < source.count; k += 1) for (let n = 0; n < size; n += 1) values[k * size + n] = source.getComponent(k, n);
+    added.forEach((mix, k) => { for (const [vertex, share] of mix) for (let n = 0; n < size; n += 1) values[(source.count + k) * size + n] += source.getComponent(vertex, n) * share; });
+    result.setAttribute(name, new THREE.BufferAttribute(values, size));
+  }
+  return result.setIndex(index);
 }
 
 // 車両の間の、幌・渡り板・内張りと、連結器
@@ -72,13 +99,14 @@ function stationTrainGangway(view) {
     box([0.09, 0.06, 1.2 + out * 2], [at, -0.1 - out, 0], rubber);
   }
   // 両側の車両の、妻面の厚みを通る内張り
-  for (const way of [-1, 1]) {
-    for (const side of [-1, 1]) box([0.92, 2.3, 0.03], [x + way * 0.7, 1.15, side * 0.5], lining);
-    box([0.92, 0.03, 1.0], [x + way * 0.7, 2.29, 0], lining);
-    box([0.92, 0.02, 1.0], [x + way * 0.7, -0.012, 0], steel);
-    for (const side of [-1, 1]) box([0.02, 0.9, 0.02], [x + way * 1.17, 1.1, side * 0.47], steel); // 手すり
+  for (const [way, wall] of [[-1, 0.36], [1, 0.66]]) { // wall は、車両の間の中央から、車内の妻面まで
+    const long = wall - 0.16, at = x + way * (0.16 + long / 2);
+    for (const side of [-1, 1]) box([long, 2.3, 0.03], [at, 1.15, side * 0.5], lining);
+    box([long, 0.03, 1.0], [at, 2.29, 0], lining);
+    box([0.92, 0.02, 1.0], [x + way * 0.7, 0.004, 0], steel);
+    for (const side of [-1, 1]) box([0.02, 0.9, 0.02], [x + way * (wall - 0.02), 1.1, side * 0.475], steel); // 手すり
   }
-  box([0.62, 0.012, 0.86], [x, 0.004, 0], steel); // 渡り板
+  box([0.62, 0.012, 0.86], [x, 0.016, 0], steel); // 渡り板
   box([1, 0.16, 0.2], [x, -0.42, 0], matte(0x3b3632, 0.6));
 }
 

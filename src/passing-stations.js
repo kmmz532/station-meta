@@ -162,5 +162,35 @@ function stationBuildCityTunnel(context) {
   bent([x1, end], [mouthZ1, mouthZ1 + 0.2], high, 'concrete', 0x8d8b84);
   bent([from, end], [mouthZ0, mouthZ1], [mouthTop, mouthTop + 0.2], 'ceiling', 0x77756f);
   bent([end, end + 0.2], [mouthZ0 - 0.2, mouthZ1 + 0.2], high, 'plaster', 0x111113);
+  // 壁に沿うケーブルと受け金具。窓から、線路が下っていくのが分かる
+  for (const [z, way, to] of [[mouthZ0, 1, end], [mouthZ1, -1, x0]]) {
+    for (const [y, color] of [[0.75, 0x22262a], [1.0, 0x8a3b2a], [1.25, 0x22262a]]) bent([from, to], [z + way * 0.07, z + way * 0.13].sort((a, b) => a - b), [y - 0.03, y + 0.03], 'plaster', color);
+    const count = Math.floor((to - from) / 4), arms = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.74, 0.07), new THREE.MeshStandardMaterial({ color: 0x9aa0a0, metalness: 0.6, roughness: 0.4 }), count);
+    for (let k = 0; k < count; k += 1) arms.setMatrixAt(k, new THREE.Matrix4().setPosition(from + 2 + k * 4, 1 + stationTrackY(from + 2 + k * 4), z + way * 0.035));
+    scene.add(arms);
+  }
+  stationGradePost(context, STATION_CITY.slope[0] + STATION_CITY.ease / 2);
   for (let x = mouth + 12; x < end; x += 13) stationLamp(context, [x, mouthTop + stationTrackY(x) + 0.02, trackZ], { size: [1.4, 0.05, 0.14], color: 0xdfe9e4, light: false });
+}
+
+// 勾配標。線路の南の脇に立つ、白い柱と腕木。腕木は、勾配の向きへ下がる
+function stationGradePost(context, x) {
+  const { THREE } = Metaroom, { trackZ } = PLATFORM_TRACK, { slope: [from, to], ease, depth } = STATION_CITY;
+  const post = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: 0xf2f1ea, roughness: 0.6 });
+  const board = (w, h, draw) => {
+    const map = stationCanvasTexture((g, W, H) => {
+      g.fillStyle = '#f2f1ea'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#15181a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(H * 0.8)}px ${STATION_LCD.font}`;
+      draw(g, W, H);
+    }, 256, w, h);
+    return new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
+  };
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 0.12), white);
+  pole.position.y = 0.75;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.05), board(0.72, 0.24, (g, W, H) => g.fillText(Math.round(depth / (to - from - ease) * 1000), W / 2, H * 0.54)));
+  arm.position.set(0.36, 1.25, -0.09);
+  arm.rotation.z = -0.3;
+  post.add(pole, arm);
+  post.position.set(x, -1.1 + stationTrackY(x), trackZ + 2.35);
+  context.render.scene.add(post);
 }

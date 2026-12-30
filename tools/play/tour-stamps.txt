@@ -1,0 +1,16 @@
+# 駅スタンプ。4駅分を押した状態から、市役所前で5つめを押し、くす玉を割る
+load:tools/play/state/stamps.json
+wait:3500
+go:648,-37.6;648.06,-34.2;637,-34.2
+press:stamp.ball/紐を引く
+expect:app.entities.get('stamp.ball').state.open === false
+go:631.3,-33.6;631.3,-32
+press:stamp.city/スタンプを押す
+expect:app.entities.get('stamp.city').state.count === 1
+wait:900
+shot:stamp-card.png
+go:631.3,-34.2;637,-35
+press:stamp.ball/紐を引く
+expect:app.entities.get('stamp.ball').state.open === true
+wait:1500
+shot:stamp-ball.png

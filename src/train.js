@@ -295,7 +295,7 @@ function stationTrainClasses() {
     }
 
     animating() {
-      return this.object.moving || this.loops.size > 0 || this.doorsOpen || this.cars.some(({ open }) => open > 0); // 停車中はLCDが流れる
+      return this.object.moving || this.loops.size > 0 || this.talking || this.doorsOpen || this.cars.some(({ open }) => open > 0); // 停車中はLCDが流れる
     }
 
     update(dt = 0) {
@@ -337,6 +337,7 @@ function stationTrainClasses() {
       });
       const x = stationTrainX(this.object.state);
       stationTrainSound(this, this.object.state);
+      this.talking = stationTrainVoice(this, this.object.state, dt, { cleared, target });
       if (phase !== this.last.phase) {
         if (phase === 'testing' || phase === 'leaving') this.playSound(STATION_TRAIN.chimes.close, { range: 25 }); // 扉はこの後に閉まる
         else if (phase === 'arriving') this.playSound('audio/chime', { range: 60 });

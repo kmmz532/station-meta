@@ -35,6 +35,7 @@ function pluginStation() {
       stationBuildOutside(context);
       stationBuildEnding(context);
       const misaki = stationBuildMisaki(context);
+      stationBuildStamps(context);
       stationBuildPhones(context, misaki);
       stationBuildRestart(context);
       context.render.scene.add(context.plugin('daylight').createSky({ radius: 110 }));

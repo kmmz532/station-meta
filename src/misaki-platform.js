@@ -261,7 +261,7 @@ function stationMisakiLand(context, group) {
   // 掘割の壁。上の縁は地面より少し高い。一定の間隔で、控えの柱を付ける
   for (const place of [(x) => x, stationMisakiMirror]) for (const [side, z, end] of [['south', -34.6, cut], ['north', -41, 296]]) {
     const line = Array.from({ length: 29 }, (_, k) => front + (end - front) * k / 28);
-    const foot = place === stationMisakiMirror ? bedTop - 1.4 : bedTop; // 東は線路が下る
+    const foot = place === stationMisakiMirror ? bedTop + stationTrackY(STATION_CITY.mouth) - 0.6 : bedTop; // 東は線路が下る
     const outline = [[front, foot], ...line.map((x) => [x, stationMisakiCut(x, side) + 0.25]), [end, foot]];
     const make = (points, depth, at, color) => {
       const geometry = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(place(x), y))), { depth, bevelEnabled: false });

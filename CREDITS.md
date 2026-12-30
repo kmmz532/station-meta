@@ -19,4 +19,8 @@
 | assets/sounds/train-door-close.mp3（空気の音） | Kristoffer_Andersson_Transport_Subway_Door_Open_n_Close_XY_NR.wav | Kristoffer_Andersson | https://freesound.org/s/590144/ |
 | assets/sounds/train-door-close.mp3（閉まる音）、platform-gate.mp3（滑る音） | inside train between two Stations.wav | worldfire | https://freesound.org/s/150875/ |
 
+車内放送の声（`assets/voice/`、`assets/voice-embed.js`）は、VOICEVOX Nemo（女声1）で作成したものです。
+
+**VOICEVOX Nemo** — https://voicevox.hiroshiba.jp/nemo/
+
 ほかの造形・絵はこのリポジトリで作成したもの、質感・ほかの音はMetaroomに含まれるものです。

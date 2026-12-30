@@ -6,7 +6,7 @@ press:train.destination/種別
 expect:app.entities.get('train.destination').state.local === true
 shot:tour-local.png
 press:train.destination/行先
-wait:24000
+wait:32000
 expect:app.entities.get('platform.train').state.stop === 2
 expect:app.entities.get('platform.train').state.phase === 'visiting'
 wait:26000
