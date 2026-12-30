@@ -1,0 +1,22 @@
+# 駅スタンプの台が、どの駅でも見えて押せる
+load:tools/play/state/free.json
+wait:2500
+at:172.8,-32.2
+wait:800
+press:stamp.kawabata/スタンプ
+expect:app.entities.get('stamp.kawabata').state.count === 1
+at:235.8,-32.2
+wait:800
+press:stamp.onsen/スタンプ
+expect:app.entities.get('stamp.onsen').state.count === 1
+wait:900
+shot:stamp-onsen.png
+at:334,-30.8
+wait:800
+press:stamp.misaki/スタンプ
+expect:app.entities.get('stamp.misaki').state.count === 1
+at:1.9,-31
+go:1.5,-28.4
+wait:800
+press:stamp.meta/スタンプ
+expect:app.entities.get('stamp.meta').state.count === 1

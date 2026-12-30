@@ -4,11 +4,11 @@
 const STATION_STAMPS = Object.freeze({
   // 台の位置。stop は行先の番号（印の並びの順ではない）
   stands: [
-    { id: 'meta', stop: 4, room: 'station', at: [1.93, 0, -26.89], color: '#2f6b54' },
-    { id: 'kawabata', stop: 0, room: 'station', at: [173.3, 0, -30.62], color: '#2f6f8f' },
-    { id: 'onsen', stop: 1, room: 'station', at: [236.3, 0, -30.62], color: '#b5532c' },
-    { id: 'misaki', stop: 2, room: 'misaki', at: [334.6, 0, -29.1], color: '#1f5fa8' },
-    { id: 'city', stop: 3, room: 'city', at: [631.3, -STATION_CITY.depth, -30.62], color: '#6b4a94' }
+    { id: 'meta', stop: 4, at: [1.93, 0, -26.89], color: '#2f6b54' },
+    { id: 'kawabata', stop: 0, at: [173.3, 0, -30.62], color: '#2f6f8f' },
+    { id: 'onsen', stop: 1, at: [236.3, 0, -30.62], color: '#b5532c' },
+    { id: 'misaki', stop: 2, at: [334.6, 0, -29.1], color: '#1f5fa8' },
+    { id: 'city', stop: 3, at: [631.3, -STATION_CITY.depth, -30.62], color: '#6b4a94' }
   ],
   ball: [637, -STATION_CITY.depth, -32.6], // くす玉の真下の床
   height: 2.75,                            // くす玉の中心の高さ
@@ -224,7 +224,7 @@ function stationBuildStamps(context) {
   const { StationStamp, StationStampView, StationStampBall, StationStampBallView } = stationStampClasses();
   for (const place of STATION_STAMPS.stands) {
     const stamp = new StationStamp();
-    context.entities.place(`stamp.${place.id}`, stamp, { position: place.at, yaw: Math.PI, room: place.room, view: new StationStampView(stamp, place), label: '駅スタンプ', prompts: false });
+    context.entities.place(`stamp.${place.id}`, stamp, { position: place.at, yaw: Math.PI, room: stationRoomAt(place.at[0]), view: new StationStampView(stamp, place), label: '駅スタンプ', prompts: false });
   }
   const ball = new StationStampBall();
   context.entities.place('stamp.ball', ball, { position: STATION_STAMPS.ball, yaw: Math.PI, room: STATION_CITY.room, view: new StationStampBallView(ball), label: 'くす玉', prompts: false });
