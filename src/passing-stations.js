@@ -212,6 +212,7 @@ function stationBuildCityTunnel(context) {
     for (let k = 0; k < count; k += 1) arms.setMatrixAt(k, new THREE.Matrix4().setPosition(from + 2 + k * 4, 1 + stationTrackY(from + 2 + k * 4), z + way * 0.035));
     scene.add(arms);
   }
+  stationBuildDepthMarks(context, from, x0 - 0.1);
   stationGradePost(context, STATION_CITY.slope[0] + STATION_CITY.ease / 2);
   for (let x = mouth + 12; x < x0; x += 13) stationLamp(context, [x, mouthTop + stationTrackY(x) + 0.02, trackZ], { size: [1.4, 0.05, 0.14], color: 0xdfe9e4, light: false });
 }
