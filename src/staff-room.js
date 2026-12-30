@@ -23,21 +23,22 @@ function stationStaffClasses() {
 
   // 鍵。持つ・置くは Holdable の部品が受け持つ
   class StationKey extends EntityObject {
-    components = { holdable: new Holdable({ offset: { up: 0.12 } }) }; // 先を握り、色札と輪が手の上に出る
+    components = { holdable: new Holdable({ offset: { up: -0.055 }, turn: [0.35, 0, Math.PI] }) }; // 持ち手を握り、先を上に向ける
   }
 
+  // 見た目。釘に掛けると下がり、棚や床に置くと寝る。手に持つと先が上を向き、札は手の外へ垂れる
   class StationKeyView extends ObjectView {
-    constructor(key, color) {
+    constructor(key, color, name) {
       super(key);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 8, 16), new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.7, roughness: 0.35 }));
-      ring.position.set(0, -0.02, 0); // 輪の中を釘が通る
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.16, 0.008), new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.7, roughness: 0.35 }));
-      bar.position.set(0, -0.125, 0);
-      const bit = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 0.008), bar.material);
-      bit.position.set(0.024, -0.18, 0);
-      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.012), new THREE.MeshStandardMaterial({ color }));
-      tag.position.set(0, -0.085, 0.012);
-      this.add(ring, bar, bit, tag);
+      const { root, tag } = stationKeyModel(color, name);
+      Object.assign(this, { body: root, tag, hang: tag.rotation.z });
+      this.add(root);
+    }
+    update() {
+      const held = Boolean(this.object.component(Holdable).state.heldBy), lies = !held && this.object.position.y < 1;
+      this.body.rotation.x = lies ? -Math.PI / 2 : 0;
+      this.body.position.y = lies ? 0.012 : 0;
+      this.tag.rotation.z = held ? -Math.PI * 0.6 : this.hang;
     }
   }
 
@@ -113,7 +114,7 @@ function stationBuildStaffRoom(context, room) {
     const key = new StationKey();
     context.entities.place(k.id, key, {
       position: [k.nail[0], k.nail[1], STATION_KEY_BOX.z + 0.115],
-      view: new StationKeyView(key, STATION_KEY_COLORS[k.color]),
+      view: new StationKeyView(key, STATION_KEY_COLORS[k.color], '米田駅'),
       label: k.label
     });
   });

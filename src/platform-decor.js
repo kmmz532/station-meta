@@ -207,13 +207,24 @@ function stationHangingSign(context, [x, y, z]) {
   const w = 2.6, h = 0.5;
   context.objects.addBox({ size: [w + 0.06, h + 0.06, 0.14], position: [x, y, z], surface: 'steel', color: 0x2b3134, collider: false });
   for (const dx of [-0.95, 0.95]) context.objects.addBox({ size: [0.035, top - y - h / 2 - 0.03, 0.035], position: [x + dx, (top + y + h / 2 + 0.03) / 2, z], surface: 'steel', color: 0x8b9294, collider: false });
-  const map = stationCanvasTexture((g, W, H) => {
+  const draw = (g, W, H, last) => {
     g.fillStyle = '#0f1a20'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#e2572b'; g.beginPath(); g.arc(H * 0.55, H * 0.5, H * 0.34, 0, 7); g.fill();
     g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = `700 ${Math.round(H * 0.48)}px sans-serif`; g.fillText('1', H * 0.55, H * 0.53);
     g.textAlign = 'left'; g.font = `700 ${Math.round(H * 0.34)}px sans-serif`; g.fillText('川端・市役所前 方面', H * 1.08, H * 0.34);
-    g.fillStyle = '#ffb347'; g.font = `700 ${Math.round(H * 0.28)}px sans-serif`; g.fillText('終電  行先は 車内で決定', H * 1.08, H * 0.74);
-  }, 1024, w, h);
+    g.fillStyle = '#ffb347'; g.font = `700 ${Math.round(H * 0.28)}px sans-serif`; g.fillText(last, H * 1.08, H * 0.74);
+  };
+  const waiting = '終電  行先は 車内で決定';
+  const map = stationCanvasTexture((g, W, H) => draw(g, W, H, waiting), 1024, w, h);
+  let shown = waiting;
+  context.hooks.on('frame', () => {
+    const chosen = context.entities.get('train.destination')?.state.chosen ?? null;
+    const last = chosen === null ? waiting : `終電  ${STATION_LINE_STOPS[chosen].name} 行き`;
+    if (last === shown) return;
+    shown = last;
+    draw(map.image.getContext('2d'), map.image.width, map.image.height, last);
+    map.needsUpdate = true;
+  });
   const material = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.4 });
   for (const face of [-1, 1]) {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);

@@ -150,6 +150,8 @@ function stationTrainClasses() {
       this.model.ready.then(() => { this.cutDoors(); this.clearWindows(); }).catch((error) => console.error(error));
       this.buildInside();
       this.buildLamps();
+      this.sign = stationTrainSign();
+      this.add(this.sign.group);
       this.buildSolids();
     }
 
@@ -215,19 +217,14 @@ function stationTrainClasses() {
       const room = new THREE.Group();
       room.position.y = floor;
       this.add(room);
+      const makeSeat = stationTrainSeats();
       for (const side of [-1, 1]) {
         for (const x of [-4.3, 0, 4.3]) {
-          const wall = side * 1.5;
-          const seat = surfaceMesh(new THREE.BoxGeometry(3.8, 0.12, 0.5), 'velvet', { color: 0x7a2430 });
-          seat.position.set(x, 0.4, wall - side * 0.27);
-          room.add(seat);
-          this.seat(seat, { yaw: side > 0 ? Math.PI : 0 });
-          const back = surfaceMesh(new THREE.BoxGeometry(3.8, 0.46, 0.08), 'velvet', { color: 0x7a2430 });
-          back.position.set(x, 0.72, wall - side * 0.06);
-          back.rotation.x = side * 0.12;
-          room.add(back);
-          part(room, new THREE.BoxGeometry(3.7, 0.33, 0.36), paint(0x5c6468), x, 0.17, wall - side * 0.2);
-          for (const end of [-1.95, 1.95]) part(room, new THREE.CylinderGeometry(0.018, 0.018, 2.6, 16), steel(), x + end, 1.3, wall - side * 0.5);
+          const { root, cushion } = makeSeat();
+          root.position.set(x, 0, side * 1.5);
+          root.rotation.y = side > 0 ? Math.PI : 0;
+          room.add(root);
+          this.seat(cushion, { yaw: side > 0 ? Math.PI : 0 });
         }
         part(room, new THREE.CylinderGeometry(0.014, 0.014, 12.8, 12), steel(), 0, 2.1, side * 0.75).rotation.z = Math.PI / 2;
         for (let k = 0; k < 16; k++) {
@@ -247,8 +244,8 @@ function stationTrainClasses() {
       this.lcdTime = 0;
       for (const x of doors) for (const side of [-1, 1]) {
         const screen = this.lcd.panel();
-        screen.position.set(x, STATION_TRAIN.lcd, side * 1.42);
-        screen.rotation.set(0, side > 0 ? Math.PI : 0, 0);
+        screen.position.set(x, STATION_TRAIN.lcd, side * 1.37);
+        screen.rotation.set(0.32, side > 0 ? Math.PI : 0, 0, 'YXZ'); // 見上げて読めるよう、下へ傾ける
         this.add(screen);
       }
       this.tubes = new THREE.MeshStandardMaterial({ color: 0xf4efe0, emissive: 0xfff0cf, emissiveIntensity: 1.2 });
@@ -290,6 +287,7 @@ function stationTrainClasses() {
       this.inside.intensity = here ? 9 : 0;
       for (const door of this.shut) door.visible = !this.doorsOpen;
       if (this.doorsOpen || phase === 'testing') this.lcd.show(this.lcdTime += dt, this.object.world?.object('train.destination')?.state.chosen ?? null, this.object.state);
+      if (this.sign.show(this.object.world?.object('train.destination')?.state.sign ?? null, dt)) this.playSound('audio/switch', { range: 20 });
       // 扉
       const goal = Number(this.doorsOpen);
       if (this.open !== goal) {
@@ -325,6 +323,7 @@ function stationBuildTrain(context) {
   context.hooks.on('frame', (dt, camera) => {
     const me = trainHere(train.world) && context.player?.group.position;
     view.model.visible = !(me && within(me) && !within(camera.position));
+    view.sign.group.visible = view.model.visible;
     view.deck.visible = !view.model.visible;
   });
 }

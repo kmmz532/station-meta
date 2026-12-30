@@ -6,7 +6,7 @@ const STATION_DEST = Object.freeze({
   at: [13.05, 0, -37.6],  // 台の原点（台の中央、床の高さ）。東の端の壁の内側
   correct: 2,             // 正しい取っ手の向き（M03 のとき pointed が 2）
   note: ['最後の行先は、', '待合室で お客様を見守ってきた', '絵の場所。', '駅の番号は、', '車内の案内が知っている。'],
-  wrong: 'この行先ではないようです。\n書き置きを確かめてください。',
+  wrong: (name) => `${name} 行きではないようです。\n書き置きを確かめてください。`,
   colors: [0xff3b2f, 0xffd23f, 0x3ddc84, 0xffffff] // 0 赤・1 黄・2 緑・3 白
 });
 
@@ -23,7 +23,7 @@ function stationDestinationClasses() {
   const { THREE, EntityObject, Holdable, ObjectView, surfaceMesh } = Metaroom;
 
   class TrainDestination extends EntityObject {
-    static state = { pointed: 0, chosen: null, message: '' };
+    static state = { pointed: 0, sign: null, chosen: null, message: '' }; // sign は行先幕に出す行先。間違えた行先も出る
     static actions = {
       turn: { label: '回す', reach: 2.4 },
       decide: { label: '決定', reach: 2.4 }
@@ -43,11 +43,12 @@ function stationDestinationClasses() {
     decide() {
       const why = this.blocked();
       if (why) return this.refuse(why);
+      this.state.sign = this.state.pointed;
       if (this.state.pointed === STATION_DEST.correct) {
         this.state.chosen = STATION_DEST.correct;
         this.state.message = '';
       } else {
-        this.state.message = STATION_DEST.wrong;
+        this.state.message = STATION_DEST.wrong(STATION_LINE_STOPS[this.state.pointed].name);
       }
     }
   }

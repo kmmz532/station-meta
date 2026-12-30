@@ -209,27 +209,14 @@ function stationLostClasses() {
     }
   }
 
-  // 引き出しの中の鍵。手に持つまでは寝かせておく
-  class DrawerKeyView extends stationStaffClasses().StationKeyView {
-    constructor(key, color) {
-      super(key, color);
-      this.body = new THREE.Group();
-      this.body.add(...this.children);
-      this.add(this.body);
-    }
-    update() {
-      this.body.rotation.x = this.object.component(Holdable).state.heldBy ? 0 : -Math.PI / 2;
-    }
-  }
-
-  return { LostItem, LostItemView, LostCubby, LostCubbyView, DrawerKeyView };
+  return { LostItem, LostItemView, LostCubby, LostCubbyView };
 }
 
 function stationBuildLostRoom(context, room) {
   const o = context.objects;
   const { THREE } = Metaroom;
-  const { LostItem, LostItemView, LostCubby, LostCubbyView, DrawerKeyView } = stationLostClasses();
-  const { StationKey } = stationStaffClasses();
+  const { LostItem, LostItemView, LostCubby, LostCubbyView } = stationLostClasses();
+  const { StationKey, StationKeyView } = stationStaffClasses();
 
   // 品（棚の上に5つ）
   STATION_LOST_ITEMS.forEach((it) => {
@@ -243,7 +230,7 @@ function stationBuildLostRoom(context, room) {
   const key = new StationKey();
   context.entities.place('key.broadcast', key, {
     position: STATION_LOST_KEY,
-    view: new DrawerKeyView(key, 0x2f9a4e),
+    view: new StationKeyView(key, 0x2f9a4e, '放送室'),
     label: '放送室の鍵',
     prompts: () => cubby.state.solved // 引き出しが閉じている間は、案内を出さない
   });

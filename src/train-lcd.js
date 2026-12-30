@@ -1,5 +1,5 @@
-// 車内のLCD（扉の上の2面）。路線図と沿線の名所を順に流す。謎9の手掛かり（名所の絵と駅番号）になる。
-// 行先が決まると、行先の案内に変わる。画面は1枚を2面で共有し、内容が変わるときだけ描き直す。
+// 車内のLCD（4つの扉の上）。路線図と沿線の名所を順に流す。謎9の手掛かり（名所の絵と駅番号）になる。
+// 行先が決まると、行先の案内に変わる。画面は1枚を全部の面で共有し、内容が変わるときだけ描き直す。
 
 const STATION_LINE_STOPS = Object.freeze([
   { no: 'M01', name: '川端', spot: '鉄橋と柳の土手', draw: 'bridge' },
@@ -85,8 +85,8 @@ function stationTrainLcd() {
     text(no, 625, 238, 56, '#ffffff');
   };
   // 試運転の案内。大きい文と、その下の小さい文
-  const drawTrial = ([title, large, small]) => {
-    header(title, '試運転');
+  const drawTrial = ([title, large, small], { name }) => {
+    header(title, `試運転　${name} 行き`);
     text(large, W / 2, 156, 64, '#c33d1b');
     text(small, W / 2, 252, 38, '#10212b');
   };
@@ -103,7 +103,7 @@ function stationTrainLcd() {
     const page = trial ? `trial/${trial}` : chosen === null ? Math.floor(time / STATION_LCD_SECONDS) % (STATION_LINE_STOPS.length + 1) : `bound${chosen}`;
     if (page === shown) return;
     shown = page;
-    if (trial) drawTrial(STATION_TRIAL.lcd[trial]);
+    if (trial) drawTrial(STATION_TRIAL.lcd[trial], STATION_LINE_STOPS[chosen]);
     else if (chosen !== null) drawBound(STATION_LINE_STOPS[chosen]);
     else if (page === 0) drawLine();
     else drawSpot(STATION_LINE_STOPS[page - 1]);
