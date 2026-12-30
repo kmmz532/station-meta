@@ -28,7 +28,7 @@ function stationBuildTrainTilt(context, train) {
     turn.setFromAxisAngle(axis, angle);
     const nodes = scene.children.map(content).filter((node) => node !== camera && (node === train || rides(node)));
     if (camera && inside(camera)) nodes.push(camera);
-    const before = nodes.map(({ position, quaternion }) => [position.clone(), quaternion.clone()]);
+    const before = nodes.map(({ position, rotation }) => [position.clone(), rotation.clone()]); // 四元数で戻すと、真後ろを向いた体の rotation.y が変わる
     for (const { position, quaternion } of nodes) {
       position.sub(center).applyQuaternion(turn).add(center);
       quaternion.premultiply(turn);
@@ -40,7 +40,7 @@ function stationBuildTrainTilt(context, train) {
       drawing = false;
       nodes.forEach((node, k) => {
         node.position.copy(before[k][0]);
-        node.quaternion.copy(before[k][1]);
+        node.rotation.copy(before[k][1]);
         node.updateMatrixWorld(); // 次の描画までの、押す部品の判定に使う
       });
     }
