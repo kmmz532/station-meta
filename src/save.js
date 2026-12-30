@@ -72,7 +72,14 @@ function stationStartSaving(context) {
 
   try {
     const saved = JSON.parse(localStorage.getItem(STATION_SAVE_KEY));
-    if (saved) { entities.load(saved.entities); place = saved.at; }
+    if (saved) {
+      // 持ち運ぶ物と、電車に付いた物のほかは、保存した位置を使わず、今の配置に従う
+      const { objects } = saved.entities;
+      saved.entities.moved = Object.keys(objects).filter((id) => id === 'platform.train' || objects[id].parent || objects[id].following ||
+        entities.get(id)?.component(Metaroom.Holdable));
+      entities.load(saved.entities);
+      place = saved.at;
+    }
   } catch (error) { console.warn('保存した進行を読み込めないため、最初から始めます', error); }
 
   let round = record().round;
