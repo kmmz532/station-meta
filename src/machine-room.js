@@ -63,16 +63,21 @@ function stationMachineClasses() {
       const plate = surfaceMesh(new THREE.BoxGeometry(0.12, 2.7, 3.8), 'steel', { color: 0xa9b2b6 });
       plate.position.set(x, 1.65, z);
       this.add(plate);
+      this.buildFrame(x - 0.06, z);
 
       // 電流計（一辺 0.9 m）。面は西（-X）を向く
       this.gauge = new THREE.Group();
       this.gauge.position.set(12.87, 2.45, z);
       this.gauge.rotation.y = -Math.PI / 2;
-      const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ map: this.dialTexture(), roughness: 0.6 }));
+      const dial = new THREE.Mesh(new THREE.CircleGeometry(0.44, 64), new THREE.MeshStandardMaterial({ map: this.dialTexture(), roughness: 0.6, emissive: 0xfff1d6, emissiveIntensity: 0.06 }));
+      dial.position.z = 0.012;
       this.gauge.add(dial);
-      this.needle = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.3, 0.01).translate(0, 0.13, 0), new THREE.MeshStandardMaterial({ color: 0xb3261e }));
-      this.needle.position.set(0, 0, 0.02); // 文字盤の中心を軸に回る
+      stationMesh(this.gauge, new THREE.TorusGeometry(0.455, 0.026, 16, 72), [0, 0, 0.014], 'chrome', 0x8d949a);
+      stationRod(this.gauge, [0.47, 0.47, 0.02], [0, 0, 0], 'paint', 0x24282c, [Math.PI / 2, 0, 0], 64);
+      this.needle = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.011, 0.36, 12).translate(0, 0.13, 0), new THREE.MeshStandardMaterial({ color: 0xb3261e }));
+      this.needle.position.set(0, 0, 0.03); // 文字盤の中心を軸に回る
       this.gauge.add(this.needle);
+      stationRod(this.gauge, [0.034, 0.038, 0.03], [0, 0, 0.028], 'paint', 0x24282c, [Math.PI / 2, 0, 0], 32);
       this.add(this.gauge);
 
       // レバー6本。台・腕・握りをまとめて押せる。上げると上の灯が緑になる
@@ -90,15 +95,54 @@ function stationMachineClasses() {
       this.mainHandle = main.arm;
       this.add(main.root);
       this.button(main.root, 'switchMain', undefined, { label: '主開閉器' });
+      this.add(this.labelPlane({ name: '主開閉器', value: '' }, 12.87, 1.112, z, [0.34, 0.115]));
 
       // 分電盤の注意書き（レバーの前から読める大きさ）
       const note = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 0.44), new THREE.MeshStandardMaterial({ map: this.noteTexture(), roughness: 0.7 }));
       note.rotation.y = -Math.PI / 2;
       note.position.set(12.87, 2.45, z - 1.2);
       this.add(note);
+      const plaque = new THREE.Group();
+      plaque.position.copy(note.position);
+      plaque.rotation.y = -Math.PI / 2;
+      this.add(plaque);
+      stationFrame(null, { at: [0, 0, -0.005], size: [1.32, 0.44], bar: 0.022, depth: 0.02, color: 0x8b9294, parent: plaque });
 
       stationAnchorView(this, [STATION_PANEL.x, STATION_PANEL.y, STATION_PANEL.z], [0.2, 0, 0]); // 東の壁の面（x 13.2）に合わせて 0.2 m 寄せる
       this.update(0);
+    }
+
+    // 盤の外枠・継ぎ目・ねじ・銘板・上の配線管。front は盤の面の x。+X が南になる向きで組む
+    buildFrame(front, z) {
+      const root = new THREE.Group();
+      root.position.set(front, 1.65, z);
+      root.rotation.y = -Math.PI / 2; // +Z が手前（西）、+X が南
+      this.add(root);
+      const w = 3.8, h = 2.7, dark = 0x3c4349;
+      stationFrame(null, { at: [0, 0, -0.03], size: [w - 0.08, h - 0.08], bar: 0.06, depth: 0.06, kind: 'paint', color: 0x737c82, parent: root });
+      for (const x of [-0.62, 0.62]) stationPart(root, [0.008, 0.76, 0.004], [x, 0.93, 0.001], 'dark', 0x15181a);
+      stationPart(root, [w - 0.1, 0.008, 0.004], [0, 0.44, 0.001], 'dark', 0x15181a);
+      stationPart(root, [w - 0.1, 0.008, 0.004], [0, -0.56, 0.001], 'dark', 0x15181a);
+      // 右上の銘板と通気口、主開閉器の両脇の点検扉
+      for (const [x, y, a, b] of [[-1.25, -0.93, 1.1, 0.58], [1.25, -0.93, 1.1, 0.58], [1.25, 0.88, 1.1, 0.7]]) {
+        stationPart(root, [a, b, 0.012], [x, y, 0.004], 'paint', 0x9aa4a8);
+        stationPart(root, [0.024, 0.11, 0.03], [x + (x > 0 ? -1 : 1) * (a / 2 - 0.06), y, 0.022], 'chrome', 0xb9bdb8);
+        for (const s of [-1, 1]) stationPart(root, [0.02, 0.08, 0.016], [x + (x > 0 ? 1 : -1) * (a / 2 - 0.004), y + s * b * 0.32, 0.012], 'chrome', 0x8b9294);
+      }
+      for (const x of [-1.25, 1.25]) for (let k = 0; k < 6; k++) stationPart(root, [0.5, 0.012, 0.012], [x, -1.1 + k * 0.028, 0.014], 'paint', dark);
+      for (const x of [-1.84, -0.7, 0.7, 1.84]) for (const y of [-1.29, 1.29]) stationRod(root, [0.014, 0.014, 0.012], [x, y, 0.033], 'chrome', 0xb9bdb8, [Math.PI / 2, 0, 0], 6);
+      const map = stationCanvasTexture((g, W, H) => {
+        g.fillStyle = '#1f2a33'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#f1ecdc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(H * 0.62)}px sans-serif`;
+        g.fillText('構内 分電盤', W / 2, H * 0.54);
+      }, 640, 0.66, 0.13);
+      const name = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.13), new THREE.MeshStandardMaterial({ map, roughness: 0.5 }));
+      name.position.set(1.25, 0.98, 0.0115);
+      root.add(name);
+      // 盤の右端から天井へ上がる配線管（盤の上は天井まで 0 のため、脇を通す）
+      for (const [x, r] of [[1.99, 0.022], [2.05, 0.03], [-1.99, 0.022]]) stationRod(root, [r, r, 2.3], [x, 0.18, -0.06], 'paint', 0x8b9294, null, 16);
+      for (const x of [2.02, -1.99]) for (const y of [0.9, -0.5]) stationPart(root, [0.16, 0.03, 0.014], [x, y, -0.03], 'chrome', 0x9aa0a6);
+      for (const x of [1.99, -1.99]) stationPart(root, [0.2, 0.26, 0.11], [x, -0.99, -0.07], 'paint', 0x737c82);
     }
 
     // 壁の台から手前（-X）へ伸びる腕。arm.rotation.z が負で上、正で下を向く
@@ -113,23 +157,30 @@ function stationMachineClasses() {
       const grip = new THREE.Mesh(new THREE.SphereGeometry(radius * 2.4, 18, 12), new THREE.MeshStandardMaterial({ color, roughness: 0.4 }));
       grip.position.x = -length;
       arm.add(rod, grip);
-      root.add(new THREE.Mesh(new THREE.BoxGeometry(...plate), new THREE.MeshStandardMaterial({ color: 0x3c4147, metalness: 0.4, roughness: 0.5 })), arm);
+      const [thick, high, wide] = plate, bright = new THREE.MeshStandardMaterial({ color: 0xaab0b4, metalness: 0.55, roughness: 0.4, envMap: stationReflection() });
+      const slab = (size, material, at) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material); mesh.position.set(...at); root.add(mesh); };
+      slab([thick, high, wide], new THREE.MeshStandardMaterial({ color: 0x2b3035, metalness: 0.2, roughness: 0.55 }), [0, 0, 0]);
+      slab([0.006, high * 0.74, Math.max(0.03, wide * 0.22)], new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 1 }), [-thick / 2 - 0.001, 0, 0]);
+      for (const s of [-1, 1]) slab([0.012, high * 0.8, 0.012], bright, [-thick / 2 - 0.005, 0, s * Math.max(0.024, wide * 0.15)]);
+      for (const sy of [-1, 1]) slab([0.01, 0.014, 0.014], bright, [-thick / 2 - 0.004, sy * (high / 2 - 0.02), 0]);
+      root.add(arm);
       return { root, arm };
     }
 
-    labelPlane(lever, x, y, z) {
+    labelPlane(lever, x, y, z, [w, h] = [0.44, 0.16]) {
       const canvas = document.createElement('canvas');
       canvas.width = 256; canvas.height = 96;
       const g = canvas.getContext('2d');
       g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, 256, 96);
       g.fillStyle = '#2d2a24'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = '700 48px sans-serif';
-      g.fillText(`${lever.name} ${lever.value}`, 128, 50);
+      g.fillText(`${lever.name} ${lever.value}`.trim(), 128, 50);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.16), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 }));
+      stationPart(this, [0.012, h + 0.02, w + 0.02], [x + 0.004, y, z], 'paint', 0x3c4349);
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 }));
       plane.rotation.y = -Math.PI / 2;
-      plane.position.set(x, y, z);
+      plane.position.set(x - 0.004, y, z);
       return plane;
     }
 
@@ -227,24 +278,31 @@ function stationBuildMachineRoom(context, room, concourse) {
   const cx = (x0 + x1) / 2;
 
   // 非常灯（赤）と、送電後の照明（白）。光源は1つで、色と強さを変える
-  const emergency = stationLamp(context, [cx, height, cz], { size: [1.4, 0.05, 0.4], color: 0xff3b2e, light: false });
-  const light = o.addLight({ position: [cx, height - 0.4, cz], color: 0xff3b2e, intensity: 4, distance: 9 });
+  const emergency = stationCeilingLight(context, [cx, height, cz], { size: [1.4, 0.05, 0.4], color: 0xff3b2e, light: false });
+  const light = o.addLight({ position: [cx, height - 0.75, cz], color: 0xff3b2e, intensity: 4, distance: 9 });
 
   // 換気扇（北の壁。送電すると回る）
-  const fanRoot = new THREE.Group();
-  fanRoot.position.set(9.4, 1.9, z0 + 0.35); // 北の壁の面は z -26.2
-  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.5, roughness: 0.5 }));
-  housing.rotation.x = Math.PI / 2;
-  fanRoot.add(housing);
+  // 角い取付枠・丸い風洞・羽根・安全網の順に、手前へ重ねる
+  const fanRoot = stationGroup(context, [9.4, 1.9, z0 + 0.3]);
+  stationPart(fanRoot, [0.98, 0.98, 0.03], [0, 0, 0.013], 'steel', 0x8b9294);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) stationRod(fanRoot, [0.018, 0.018, 0.014], [sx * 0.44, sy * 0.44, 0.034], 'chrome', 0xb9bdb8, [Math.PI / 2, 0, 0], 6);
+  stationRod(fanRoot, [0.41, 0.41, 0.012], [0, 0, 0.03], 'dark', 0x0c0e10, [Math.PI / 2, 0, 0], 48);
+  stationMesh(fanRoot, new THREE.CylinderGeometry(0.43, 0.43, 0.15, 48, 1, true).rotateX(Math.PI / 2), [0, 0, 0.1], 'paint', 0x737c82);
+  stationMesh(fanRoot, new THREE.TorusGeometry(0.43, 0.014, 12, 60), [0, 0, 0.175], 'chrome', 0x9aa0a6);
   const fan = new THREE.Group();
-  fan.position.z = 0.07;
-  [0, 1, 2].forEach((i) => {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.7, 0.02), new THREE.MeshStandardMaterial({ color: 0x2d3238 }));
-    blade.rotation.z = (i * Math.PI * 2) / 3;
-    fan.add(blade);
-  });
+  fan.position.z = 0.09;
+  for (let k = 0; k < 5; k++) {
+    const blade = new THREE.Shape();
+    blade.moveTo(-0.035, 0.05); blade.quadraticCurveTo(-0.15, 0.24, -0.1, 0.37); blade.quadraticCurveTo(0.03, 0.42, 0.13, 0.35); blade.quadraticCurveTo(0.06, 0.2, 0.04, 0.05);
+    const turn = new THREE.Group();
+    turn.rotation.z = k * Math.PI * 2 / 5;
+    fan.add(turn);
+    stationMesh(turn, new THREE.ExtrudeGeometry(blade, { depth: 0.006, bevelEnabled: false }), [0, 0, 0], 'paint', 0xb9bdb8, [0, 0.32, 0]);
+  }
+  stationTurned(fan, [[0.075, -0.03], [0.075, 0.02], [0.05, 0.045], [0, 0.05]], [0, 0, 0], 'paint', 0x3c4349).rotation.x = Math.PI / 2;
   fanRoot.add(fan);
-  context.render.scene.add(fanRoot);
+  for (const r of [0.11, 0.2, 0.29, 0.37]) stationMesh(fanRoot, new THREE.TorusGeometry(r, 0.0035, 6, 48), [0, 0, 0.178], 'chrome', 0xb9bdb8);
+  for (let k = 0; k < 4; k++) stationPart(fanRoot, [0.86, 0.008, 0.006], [0, 0, 0.18], 'chrome', 0xb9bdb8, [0, 0, k * Math.PI / 4]);
 
   // 分電盤（東の壁）と、その中の集めた状態
   const panel = new MachinePanel();
@@ -265,23 +323,12 @@ function stationBuildMachineRoom(context, room, concourse) {
     label: '機械室の扉'
   });
 
-  // 配管・バルブ・工具の棚・注意の標識（北と西の壁）
-  // 配管は横向きに置く（addCylinder は縦向きのため、THREE の円柱を横に倒して置く）
-  [[2.82, 0x8a6d3b], [2.6, 0xb5651d]].forEach(([y, color]) => {
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.8, 16), new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.5 }));
-    pipe.rotation.z = Math.PI / 2;
-    pipe.position.set(10.1, y, z0 + 0.38);
-    context.render.scene.add(pipe);
-  });
-  const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 20), new THREE.MeshStandardMaterial({ color: 0xc0392b, metalness: 0.5, roughness: 0.4 }));
-  valve.rotation.x = Math.PI / 2;
-  valve.position.set(11.6, 2.6, z0 + 0.47);
-  context.render.scene.add(valve);
-  // 工具の棚（西の壁の面 x 7.2 から）
-  o.addBox({ size: [0.35, 1.6, 1.0], position: [7.375, 0.8, z0 + 1.5], surface: 'steel', color: 0x6d7278 });
-  [-0.3, 0, 0.3].forEach((dz, i) => o.addBox({ size: [0.05, 0.3, 0.05], position: [7.375, 1.75, z0 + 1.5 + dz], color: [0xc0392b, 0x2c6fbf, 0xe0b52e][i], collider: false }));
-  // 高電圧の標識（西の壁の面に、扉の北側）
-  stationPlane(context, { size: [0.8, 0.5], position: [7.205, 1.7, z0 + 4.2], rotationY: Math.PI / 2, pixels: 800, draw: (g, W, H) => stationDrawDangerSign(g, W, H) });
+  stationMachinePipes(context, z0 + 0.3);
+  stationToolRack(context, [7.2, 0, z0 + 1.5]);
+  stationSwitchgear(context, [10.4, 0, z1 + 0.3]);
+  // 高電圧の標識（西の壁の面に、扉の南側）
+  stationPlane(context, { size: [0.8, 0.5], position: [7.212, 1.7, z0 + 4.95], rotationY: Math.PI / 2, pixels: 800, draw: (g, W, H) => stationDrawDangerSign(g, W, H) });
+  stationFrame(context, { at: [7.2, 1.7, z0 + 4.95], yaw: Math.PI / 2, size: [0.8, 0.5], bar: 0.02, depth: 0.016, kind: 'paint', color: 0x2d2a24 });
 }
 
 // 扉の部品（機械室の扉。MachineDoor は駅員室の関数の中）

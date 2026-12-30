@@ -79,6 +79,18 @@ function stationTrim(context, room, profile) {
 }
 const stationCrown = (H, color = 0xf1ece0) => [[H - 0.13, 0.13, 0.035, 'plaster', color], [H - 0.06, 0.06, 0.08, 'plaster', color], [H - 0.145, 0.02, 0.05, 'plaster', color]];
 
+// 扉のない出入口の枠。壁の両面に縁を回し、内側を薄い鋼板で巻く。at は開口の中央（床）、yaw は通り抜ける向き
+function stationOpeningFrame(context, at, yaw, [w, h], wall = 0.2, color = 0x7d858a) {
+  const root = stationGroup(context, at, yaw);
+  for (const s of [-1, 1]) {
+    stationPart(root, [0.012, h, wall], [s * (w / 2 - 0.006), h / 2, 0], 'steel', color);
+    for (const face of [-1, 1]) stationPart(root, [0.1, h + 0.1, 0.025], [s * (w / 2 + 0.05), (h + 0.1) / 2, face * (wall / 2 + 0.01)], 'steel', color);
+    stationPart(root, [w, 0.1, 0.025], [0, h + 0.05, s * (wall / 2 + 0.01)], 'steel', color);
+  }
+  stationPart(root, [w, 0.012, wall], [0, h - 0.006, 0], 'steel', color);
+  stationPart(root, [w, 0.006, wall + 0.04], [0, 0.003, 0], 'chrome', 0x8b9294); // くつずり
+}
+
 // 腰壁（幅木・かまち・鏡板・笠木）と回り縁。待合室と切符売場で使う
 function stationWainscotRoom(context, room) {
   const wood = 0x7a5234, dark = 0x5b3b22;
@@ -174,9 +186,10 @@ function stationChair(context, [x, z], yaw, cushion = 0x3c4b5e) {
 }
 
 // 電話台。引き出しと棚板のある小机。上の面の高さは h
-function stationPhoneTable(context, [x, z], yaw = 0, [w, h, d] = [0.6, 0.7, 0.5]) {
+function stationPhoneTable(context, [x, z], yaw = 0, { size: [w, h, d] = [0.6, 0.7, 0.5], parent } = {}) {
   const root = stationGroup(context, [x, 0, z], yaw), wood = 0x5b3b22;
-  context.objects.addBox({ size: Math.abs(Math.sin(yaw)) > 0.5 ? [d, h, w] : [w, h, d], position: [x, h / 2, z], opacity: 0 });
+  parent?.add(root);
+  context.objects.addBox({ size: Math.abs(Math.sin(yaw)) > 0.5 ? [d, h, w] : [w, h, d], position: [x, h / 2, z], opacity: 0, parent });
   stationPart(root, [w, 0.03, d], [0, h - 0.015, 0], 'wood', 0x73492a);
   stationPart(root, [w - 0.06, 0.16, d - 0.06], [0, h - 0.11, 0], 'wood', wood);
   stationPart(root, [w - 0.16, 0.11, 0.015], [0, h - 0.11, d / 2 - 0.024], 'wood', 0x73492a);

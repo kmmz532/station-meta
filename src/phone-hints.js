@@ -193,7 +193,6 @@ function stationRecordClasses() {
 }
 
 function stationBuildPhones(context, misaki) {
-  const o = context.objects;
   const { StationRecord, StationPhone, StationPhoneView } = stationRecordClasses();
   const record = new StationRecord();
   context.entities.place('station.record', record, { position: [0, 0, 0], view: new Metaroom.ObjectView(record), prompts: false }); // 形のない記録
@@ -204,10 +203,7 @@ function stationBuildPhones(context, misaki) {
     ['misaki', [334.4, -29.1], Math.PI, true, STATION_MISAKI.room, misaki]
   ]) {
     if (table) {
-      const turned = Math.abs(Math.sin(yaw)) > 0.5;
-      const size = (w, h, d) => (turned ? [d, h, w] : [w, h, d]);
-      o.addBox({ size: size(0.6, 0.66, 0.46), position: [x, 0.33, z], surface: 'wood', color: 0x5b3b22, parent });
-      o.addBox({ size: size(0.66, 0.04, 0.52), position: [x, 0.68, z], surface: 'wood', color: 0x73492a, parent });
+      stationPhoneTable(context, [x, z], yaw, { parent });
     }
     const phone = new StationPhone();
     context.entities.place(`phone.${name}`, phone, { position: [x, 0.7, z], yaw, ...(room && { room, parent }), view: new StationPhoneView(phone), label: '黒電話' });

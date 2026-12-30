@@ -70,12 +70,27 @@ function stationStaffClasses() {
       board.position.set(STATION_KEY_BOX.x, STATION_KEY_BOX.y, STATION_KEY_BOX.z + 0.06);
       this.add(board);
       this.button(board, 'putBack', undefined, { label: '戻す' });
-      // 釘（横4列・2段）
+      const frame = new THREE.Group();
+      frame.position.set(STATION_KEY_BOX.x, STATION_KEY_BOX.y, STATION_KEY_BOX.z);
+      this.add(frame);
+      stationFrame(null, { at: [0, 0, 0], size: [1.8, 1.0], bar: 0.05, depth: 0.15, kind: 'wood', color: 0x4f3019, parent: frame });
+      stationPart(frame, [1.96, 0.04, 0.2], [0, 0.565, 0.098], 'wood', 0x4f3019);
+      stationPart(frame, [1.8, 0.022, 0.03], [0, -0.02, 0.122], 'wood', 0x4f3019); // 段の仕切り
+      const map = stationCanvasTexture((g, W, H) => {
+        g.fillStyle = '#e9d9a8'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#2b2118'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(H * 0.66)}px "Yu Mincho", serif`;
+        g.fillText('鍵 箱', W / 2, H * 0.54);
+      }, 384, 0.3, 0.075);
+      stationPart(frame, [0.32, 0.092, 0.008], [0, 0.43, 0.114], 'brass', 0xb8934e);
+      const name = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075), new THREE.MeshStandardMaterial({ map, roughness: 0.5 }));
+      name.position.set(0, 0.43, 0.1187);
+      frame.add(name);
+      // 釘（横4列・2段）。丸い座金と、先の上がった鉤
       [1.85, 1.25].forEach((y) => [8.8, 9.2, 9.6, 10.0].forEach((x) => {
-        const nail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.6, roughness: 0.4 }));
-        nail.rotation.x = Math.PI / 2;
-        nail.position.set(x, y, STATION_KEY_BOX.z + 0.115);
-        this.add(nail);
+        const z = STATION_KEY_BOX.z;
+        stationRod(this, [0.02, 0.022, 0.008], [x, y, z + 0.114], 'brass', 0xb8934e, [Math.PI / 2, 0, 0], 24);
+        stationRod(this, [0.006, 0.006, 0.07], [x, y, z + 0.145], 'brass', 0xb8934e, [Math.PI / 2, 0, 0], 12);
+        stationRod(this, [0.006, 0.006, 0.022], [x, y + 0.009, z + 0.178], 'brass', 0xb8934e, null, 12);
       }));
       stationAnchorView(this, STATION_KEY_BOX_ANCHOR);
     }
@@ -120,19 +135,39 @@ function stationBuildStaffRoom(context, room) {
   });
 
   // 鍵箱の横の3枚の紙（手掛かり。鍵箱の前から読める大きさ）
-  const hints = ['機械室の鍵は青い札', '下の段に掛ける', '白い札の隣に掛ける'];
+  const hints = ['機械室の鍵は/青い札', '下の段に/掛ける', '白い札の隣に/掛ける'];
   hints.forEach((text, i) => {
     stationPlane(context, { size: [0.42, 0.3], position: [7.9, 1.95 - i * 0.4, STATION_KEY_BOX.z + 0.005], pixels: 700, draw: (g, W, H) => stationDrawHintSheet(g, W, H, text) });
+    stationPins(context, { at: [7.9, 1.95 - i * 0.4, STATION_KEY_BOX.z + 0.005], size: [0.42, 0.3], color: 0x2c6fbf });
   });
 
   // 黒板（最終日の寄せ書き）。南の壁、部屋の中（北）を向く
   // 南の壁の面は z -10.4。黒板は面の少し手前に、北（部屋の中）を向けて置く
   stationPlane(context, { size: [1.6, 0.9], position: [9.5, 1.7, -10.405], rotationY: Math.PI, pixels: 1200, draw: (g, W, H) => stationDrawBlackboard(g, W, H) });
 
-  // 机と椅子（椅子は座れる）
-  o.addBox({ size: [1.4, 0.75, 0.7], position: [9.5, 0.375, -12.6], surface: 'wood', color: 0x8b5e34 });
-  o.addBox({ size: [0.45, 0.45, 0.45], position: [9.5, 0.225, -11.5], surface: 'wood', color: 0x3c4b5e, seat: true });
-  o.addCylinder({ radius: 0.04, height: 0.08, position: [9.2, 0.79, -12.8], color: 0xf1ede4, surface: 'plaster' });
+  // 黒板の枠と、粉受け・チョーク・黒板ふき
+  const board = stationGroup(context, [9.5, 1.7, -10.4], Math.PI);
+  stationFrame(context, { at: [0, 0, 0], size: [1.6, 0.9], bar: 0.045, depth: 0.03, kind: 'wood', color: 0x8b5e34, parent: board });
+  stationPart(board, [1.5, 0.018, 0.08], [0, -0.505, 0.04], 'wood', 0x8b5e34);
+  [[-0.5, 0xf4f1ea], [-0.42, 0xf4f1ea], [-0.33, 0xe8b7a0], [-0.26, 0xf0dc8a]].forEach(([x, color], k) => stationRod(board, [0.006, 0.006, 0.07 - k * 0.008], [x, -0.49, 0.045], 'plaster', color, [0, 0, Math.PI / 2 + 0.1 * (k % 2)], 10));
+  stationPart(board, [0.14, 0.03, 0.05], [0.45, -0.481, 0.045], 'cloth', 0x3c4b5e);
+  stationPart(board, [0.14, 0.02, 0.05], [0.45, -0.456, 0.045], 'wood', 0x9a6b3e);
+
+  // 机と椅子（椅子は座れる）。机の上に、下敷き・日誌・湯のみ・筆立て
+  const desk = stationDesk(context, [9.5, -12.6], { size: [1.4, 0.75, 0.7] });
+  stationChair(context, [9.62, -11.72], Math.PI);
+  stationPart(desk, [0.62, 0.004, 0.42], [0.12, 0.752, 0.08], 'velvet', 0x2f5d50);
+  stationPart(desk, [0.44, 0.022, 0.3], [0.12, 0.765, 0.06], 'paper', 0xefe6cf, [0, 0.08, 0]);
+  stationPart(desk, [0.456, 0.006, 0.316], [0.12, 0.757, 0.06], 'cloth', 0x5a2a26, [0, 0.08, 0]);
+  stationPart(desk, [0.004, 0.0235, 0.3], [0.12, 0.7655, 0.06], 'dark', 0x8a7a5a, [0, 0.08, 0]);
+  stationRod(desk, [0.004, 0.004, 0.14], [0.26, 0.781, 0.1], 'paint', 0x1d2530, [Math.PI / 2, 0, 0.5], 8);
+  stationTurned(desk, [[0, 0], [0.055, 0.002], [0.062, 0.01], [0.03, 0.012], [0, 0.012]].reverse(), [-0.36, 0.75, -0.16], 'wood', 0x5b3b22);
+  stationTurned(desk, [[0.02, 0], [0.026, 0.004], [0.033, 0.02], [0.036, 0.085], [0.0335, 0.086], [0.031, 0.03], [0, 0.026]], [-0.36, 0.76, -0.16], 'paint', 0xdfe3da);
+  stationRod(desk, [0.0333, 0.0333, 0.002], [-0.36, 0.826, -0.16], 'paint', 0x7d8a3a);
+  stationRod(desk, [0.0364, 0.0358, 0.012], [-0.36, 0.822, -0.16], 'paint', 0x2c4f8f);
+  stationTurned(desk, [[0.035, 0], [0.036, 0.1], [0.032, 0.1], [0.031, 0.01], [0, 0.01]], [-0.52, 0.75, -0.2], 'paint', 0x3a3f43);
+  [[0x2c6fbf, 0.12], [0xb3261e, -0.1], [0xe0b52e, 0.02]].forEach(([color, lean], k) => stationRod(desk, [0.004, 0.004, 0.17], [-0.53 + k * 0.012, 0.85, -0.2], 'paint', color, [lean, 0, -lean], 8));
+  stationDeskLamp(desk, [0.5, 0.75, -0.18]);
 
   // 書棚（西の壁の、駅員室の南寄り）
   // 背板・側板・棚板で組み、棚ごとに背表紙を並べる。西の壁の面 x 7.2 から
@@ -151,12 +186,67 @@ function stationBuildStaffRoom(context, room) {
   });
 
   // 制服と帽子掛け（東の壁の、2.5 m の空きより南）
-  o.addCylinder({ radius: 0.03, height: 1.8, position: [12.4, 0.9, -11.1], color: 0x6d7278, surface: 'steel' });
-  o.addBox({ size: [0.42, 0.7, 0.06], position: [12.4, 1.25, -11.04], color: 0x2c3f6e, surface: 'plaster', collider: false });
-  o.addCylinder({ radius: 0.09, height: 0.08, position: [12.4, 1.66, -11.1], color: 0x1d2530, surface: 'plaster' });
+  stationUniformStand(context, [12.45, -11.1]);
 
   // 駅長の写真（後ろ姿。顔は描かない）
   stationFramedPicture(context, { axis: 'z', at: -16.4, dir: 1, u: 11.4, y: 1.6, size: [0.6, 0.8], border: 0.05, depth: 0.1, pixels: 800, draw: (g, W, H) => stationDrawStationPhoto(g, W, H) });
+}
+
+// 卓上の灯。笠の内側だけが光って見える
+function stationDeskLamp(parent, [x, y, z]) {
+  const { THREE } = Metaroom;
+  const root = new THREE.Group();
+  root.position.set(x, y, z);
+  parent.add(root);
+  stationTurned(root, [[0.085, 0], [0.085, 0.012], [0.03, 0.022], [0.012, 0.03], [0, 0.03]], [0, 0, 0], 'brass', 0xb8934e);
+  stationRod(root, [0.007, 0.007, 0.3], [0, 0.17, 0], 'brass', 0xb8934e, null, 14);
+  const shade = new THREE.Shape([[-0.075, 0], [0.075, 0], [0.05, 0.06], [0.02, 0.08], [-0.02, 0.08], [-0.05, 0.06]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const cover = new THREE.Mesh(new THREE.ExtrudeGeometry(shade, { depth: 0.26, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }).translate(0, 0, -0.13).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1f6b4a, roughness: 0.18, metalness: 0.1, emissive: 0x0f5a38, emissiveIntensity: 0.1, envMap: stationReflection(), envMapIntensity: 0.5 }));
+  cover.position.set(0, 0.31, 0.02);
+  root.add(cover);
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.006, 0.13), new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xffe2a8, emissiveIntensity: 1 }));
+  glow.position.set(0, 0.305, 0.02);
+  root.add(glow);
+}
+
+// 制服掛け。上着は、身頃・袖・襟・ボタンに分けて作る。正面は西（部屋の中）を向く
+function stationUniformStand(context, [x, z]) {
+  const { THREE } = Metaroom;
+  context.objects.addCylinder({ radius: 0.2, height: 1.8, position: [x, 0.9, z], opacity: 0 });
+  const root = stationGroup(context, [x, 0, z], -Math.PI / 2 - 0.35), wood = 0x5b3b22, navy = 0x26364f;
+  stationTurned(root, [[0.2, 0], [0.2, 0.02], [0.06, 0.05], [0.03, 0.09], [0.022, 0.14], [0.02, 1.66], [0.03, 1.69], [0.02, 1.73], [0, 1.75]], [0, 0, 0], 'wood', wood);
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + Math.PI / 4;
+    stationRod(root, [0.009, 0.011, 0.17], [Math.sin(a) * 0.075, 1.6, Math.cos(a) * 0.075], 'wood', wood, [Math.cos(a) * 1.0, 0, -Math.sin(a) * 1.0], 12);
+  }
+  const cloth = (points, depth, at, turn) => {
+    const shape = new THREE.Shape(points.map(([a, b]) => new THREE.Vector2(a, b)));
+    return stationMesh(root, new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.016, bevelSegments: 4 }).translate(0, 0, -depth / 2), at, 'paint', navy, turn);
+  };
+  cloth([[-0.2, -0.72], [0.2, -0.72], [0.185, -0.4], [0.21, -0.12], [0.195, -0.045], [0.07, 0], [-0.07, 0], [-0.195, -0.045], [-0.21, -0.12], [-0.185, -0.4]], 0.12, [0, 1.5, 0.07]);
+  for (const s of [-1, 1]) {
+    cloth([[-0.055, -0.58], [0.05, -0.58], [0.06, -0.3], [0.05, 0], [-0.03, 0.02], [-0.06, -0.06]], 0.08, [s * 0.245, 1.44, 0.075], [0, s > 0 ? 0 : Math.PI, 0.06 * s]);
+    stationPart(root, [0.1, 0.012, 0.115], [s * 0.255, 0.95, 0.075], 'brass', 0xc9a24a, [0, 0, 0.06 * s]); // 袖の線
+    cloth([[0, 0], [s * 0.075, 0.01], [s * 0.1, -0.1], [s * 0.065, -0.13], [s * 0.004, -0.3]], 0.006, [0, 1.485, 0.152]); // 襟
+    stationPart(root, [0.1, 0.045, 0.012], [s * 0.115, 1.0, 0.152], 'paint', 0x202e44); // 胸と腰の物入れ
+  }
+  stationPart(root, [0.085, 0.045, 0.012], [0.115, 1.27, 0.152], 'paint', 0x202e44);
+  cloth([[-0.045, 0], [0.045, 0], [0, -0.26]], 0.002, [0, 1.49, 0.142]).material = stationMaterial('paint', 0xf0ede4); // 白い襟元
+  stationPart(root, [0.024, 0.2, 0.006], [0, 1.39, 0.163], 'paint', 0x5a2a26); // ネクタイ
+  for (let k = 0; k < 4; k++) stationRod(root, [0.011, 0.011, 0.008], [0.012, 1.17 - k * 0.09, 0.157], 'brass', 0xd2a94c, [Math.PI / 2, 0, 0], 18);
+  // 帽子。柱の頭に載せる
+  const cap = new THREE.Group();
+  cap.position.set(0, 1.7, 0);
+  cap.rotation.x = 0.12;
+  root.add(cap);
+  stationRod(cap, [0.1, 0.095, 0.055], [0, 0.02, 0], 'paint', 0x15181d, null, 36);
+  stationTurned(cap, [[0.1, 0.045], [0.142, 0.085], [0.14, 0.1], [0.09, 0.112], [0, 0.118]], [0, 0, 0], 'paint', navy);
+  stationRod(cap, [0.102, 0.102, 0.012], [0, 0.012, 0], 'brass', 0xc9a24a, null, 36);
+  const peak = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.008, 36, 1, false, -1.05, 2.1), stationMaterial('paint', 0x101318));
+  peak.position.set(0, 0, 0.012);
+  peak.rotation.x = 0.12;
+  cap.add(peak);
+  stationRod(cap, [0.02, 0.02, 0.008], [0, 0.056, 0.112], 'brass', 0xd2a94c, [Math.PI / 2 - 0.4, 0, 0], 20);
 }
 
 // 壁に付けない絵（面の位置を直接指定する）。向きは rotationY で決める
@@ -177,10 +267,11 @@ function stationDrawHintSheet(g, W, H, text) {
   g.fillStyle = '#2d2a24';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  let px = Math.round(H * 0.16);
+  const lines = text.split('/');
+  let px = Math.round(H * 0.26);
   g.font = `700 ${px}px sans-serif`;
-  while (g.measureText(text).width > W * 0.88 && px > 8) { px -= 2; g.font = `700 ${px}px sans-serif`; }
-  g.fillText(text, W / 2, H / 2);
+  while (lines.some((line) => g.measureText(line).width > W * 0.86) && px > 8) { px -= 2; g.font = `700 ${px}px sans-serif`; }
+  lines.forEach((line, i) => g.fillText(line, W / 2, H * (0.53 + (i - (lines.length - 1) / 2) * 0.34)));
 }
 
 // 黒板（最終日の寄せ書き。白いチョークの字）
@@ -199,18 +290,34 @@ function stationDrawBlackboard(g, W, H) {
   ['長い間、お世話になりました', 'またどこかの駅で', '米田駅 駅員一同'].forEach((line, i) => g.fillText(line, W / 2, H * (0.45 + i * 0.17)));
 }
 
-// 駅長の写真（後ろ姿の制服。顔は描かない）
+// 駅長の写真（ホームで電車を見送る後ろ姿。顔は描かない）
 function stationDrawStationPhoto(g, W, H) {
-  g.fillStyle = '#c9c3b2';
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = '#4a5f7a';
-  g.fillRect(W * 0.1, H * 0.12, W * 0.8, H * 0.8);
-  g.fillStyle = '#2c3f6e';
-  g.beginPath(); g.ellipse(W / 2, H * 0.42, W * 0.2, H * 0.3, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#c9a54a';
-  g.fillRect(W * 0.25, H * 0.66, W * 0.5, H * 0.03);
-  g.fillStyle = '#2d2a24';
-  g.font = `500 ${Math.round(H * 0.05)}px sans-serif`;
-  g.textAlign = 'center';
-  g.fillText('米田駅 駅長', W / 2, H * 0.9);
+  g.fillStyle = '#efe8d6'; g.fillRect(0, 0, W, H);
+  g.save();
+  g.beginPath(); g.rect(W * 0.08, H * 0.07, W * 0.84, H * 0.76); g.clip();
+  const sky = g.createLinearGradient(0, 0, 0, H * 0.6);
+  sky.addColorStop(0, '#6d6250'); sky.addColorStop(1, '#cdbd9a');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // 上屋・ホーム・去っていく電車
+  g.fillStyle = '#4a4030'; g.beginPath(); g.moveTo(W, 0); g.lineTo(W, H * 0.24); g.lineTo(W * 0.42, H * 0.4); g.lineTo(0, H * 0.02); g.lineTo(0, 0); g.fill();
+  g.fillStyle = '#8f8165'; g.beginPath(); g.moveTo(W * 0.44, H * 0.5); g.lineTo(W, H * 0.6); g.lineTo(W, H); g.lineTo(0, H); g.lineTo(W * 0.3, H * 0.62); g.fill();
+  g.fillStyle = '#e8ddc0'; g.beginPath(); g.moveTo(W * 0.43, H * 0.51); g.lineTo(W * 0.445, H * 0.51); g.lineTo(W * 0.24, H); g.lineTo(W * 0.14, H); g.fill();
+  g.fillStyle = '#5c5140'; g.fillRect(W * 0.2, H * 0.36, W * 0.19, H * 0.17); g.fillStyle = '#e6dab9'; g.fillRect(W * 0.225, H * 0.385, W * 0.06, H * 0.055); g.fillRect(W * 0.305, H * 0.385, W * 0.06, H * 0.055);
+  g.fillStyle = '#d8b48a'; for (const x of [0.225, 0.365]) { g.beginPath(); g.arc(W * x, H * 0.49, W * 0.011, 0, 7); g.fill(); }
+  for (const [x, w] of [[0.8, 0.045], [0.62, 0.028], [0.53, 0.018]]) { g.fillStyle = '#5a4f3c'; g.fillRect(W * x, H * 0.2, W * w, H * 0.38); }
+  // 後ろ姿。右手を帽子に当てる
+  const x = W * 0.6, coat = '#28241d';
+  g.fillStyle = coat;
+  g.beginPath(); g.moveTo(x - W * 0.05, H * 0.36); g.lineTo(x + W * 0.05, H * 0.36); g.lineTo(x + W * 0.115, H * 0.4); g.lineTo(x + W * 0.1, H * 0.62); g.lineTo(x - W * 0.1, H * 0.62); g.lineTo(x - W * 0.115, H * 0.4); g.fill();
+  g.fillRect(x - W * 0.085, H * 0.6, W * 0.075, H * 0.22); g.fillRect(x + W * 0.01, H * 0.6, W * 0.075, H * 0.22);
+  g.strokeStyle = coat; g.lineWidth = W * 0.045; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x - W * 0.1, H * 0.415); g.lineTo(x - W * 0.125, H * 0.59); g.stroke();
+  g.beginPath(); g.moveTo(x + W * 0.1, H * 0.415); g.lineTo(x + W * 0.185, H * 0.4); g.lineTo(x + W * 0.07, H * 0.305); g.stroke();
+  g.fillStyle = '#b79a76'; g.fillRect(x - W * 0.025, H * 0.33, W * 0.05, H * 0.04); g.beginPath(); g.ellipse(x, H * 0.305, W * 0.043, H * 0.038, 0, 0, 7); g.fill();
+  g.fillStyle = '#1d1a15'; g.beginPath(); g.ellipse(x, H * 0.268, W * 0.075, H * 0.022, 0, 0, 7); g.fill(); g.fillRect(x - W * 0.052, H * 0.27, W * 0.104, H * 0.024);
+  g.strokeStyle = '#17140f'; g.lineWidth = W * 0.004; g.beginPath(); g.moveTo(x, H * 0.4); g.lineTo(x, H * 0.61); g.stroke();
+  g.restore();
+  g.fillStyle = 'rgba(90,60,20,0.1)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#2d2a24'; g.font = `600 ${Math.round(H * 0.052)}px "Yu Mincho", serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('米田駅 駅長', W / 2, H * 0.915);
 }

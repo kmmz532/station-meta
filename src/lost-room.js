@@ -171,10 +171,12 @@ function stationLostClasses() {
           g.font = `700 ${Math.round(H * 0.8)}px sans-serif`;
           g.fillText(slot.label, W / 2, H * 0.54);
         }, 256, 0.22, 0.2);
+        stationPart(this, [0.24, 0.22, 0.006], [slot.x - 0.08, (head + top) / 2, front], 'brass', 0xb8934e);
+        stationRod(this, [0.046, 0.05, 0.016], [slot.x + 0.14, (head + top) / 2, front + 0.004], 'brass', 0xb8934e, [Math.PI / 2, 0, 0], 28);
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.2), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }));
-        plate.position.set(slot.x - 0.08, (head + top) / 2, front + 0.002);
+        plate.position.set(slot.x - 0.08, (head + top) / 2, front + 0.0045);
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), new THREE.MeshStandardMaterial({ color: 0x5a4a30, emissive: 0xffc24a, emissiveIntensity: 0, roughness: 0.3 }));
-        lamp.position.set(slot.x + 0.14, (head + top) / 2, front);
+        lamp.position.set(slot.x + 0.14, (head + top) / 2, front + 0.006);
         this.add(plate, lamp);
         return lamp;
       });
@@ -186,9 +188,20 @@ function stationLostClasses() {
       wood(this.drawer, [inner, 0.38, 0.04], [0, 0.45, front], 0x8b5e34);
       wood(this.drawer, [inner - 0.04, 0.02, depth - 0.06], [0, 0.31, middle], 0xb08a5a);
       [-1, 1].forEach((side) => wood(this.drawer, [0.02, 0.26, depth - 0.06], [side * (inner / 2 - 0.03), 0.43, middle], 0xb08a5a));
-      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.04), new THREE.MeshStandardMaterial({ color: 0xc9a54a, metalness: 0.6, roughness: 0.35 }));
-      handle.position.set(0, 0.47, front + 0.04);
-      this.drawer.add(handle);
+      stationRod(this.drawer, [0.011, 0.011, 0.3], [0, 0.45, front + 0.055], 'brass', 0xc9a54a, [0, 0, Math.PI / 2], 16);
+      for (const side of [-1, 1]) {
+        stationRod(this.drawer, [0.009, 0.009, 0.036], [side * 0.13, 0.45, front + 0.038], 'brass', 0xc9a54a, [Math.PI / 2, 0, 0], 14);
+        stationRod(this.drawer, [0.02, 0.022, 0.006], [side * 0.13, 0.45, front + 0.023], 'brass', 0xc9a54a, [Math.PI / 2, 0, 0], 20);
+        wood(this.drawer, [inner - 0.1, 0.012, 0.006], [0, 0.45 + side * 0.15, front + 0.021], 0x6b4426);
+        wood(this.drawer, [0.012, 0.3, 0.006], [side * (inner / 2 - 0.056), 0.45, front + 0.021], 0x6b4426);
+        // 両脇の鏡板
+        wood(this, [0.46, 0.62, 0.008], [x + side * (width / 2 - 0.3), 0.5, front + 0.002], 0x5b3a20);
+        wood(this, [0.4, 0.56, 0.01], [x + side * (width / 2 - 0.3), 0.5, front + 0.005], 0x8b5e34);
+      }
+      // 棚板の口金・台輪・天板の下の見切り
+      wood(this, [width + 0.02, 0.05, 0.02], [x, shelf - 0.025, front + 0.006], 0x5b3a20);
+      wood(this, [width + 0.1, 0.03, 0.02], [x, top - 0.015, front + 0.008], 0x5b3a20);
+      wood(this, [width + 0.02, 0.09, 0.02], [x, 0.045, front + 0.006], 0x4a2f1b);
       this.add(this.drawer);
       this.opened = cubby.state.solved;
       stationAnchorView(this, STATION_LOST_CUBBY_ANCHOR);
@@ -238,18 +251,28 @@ function stationBuildLostRoom(context, room) {
   o.addBox({ size: [width, 0.05, front - wall], position: [x, shelf - 0.025, (front + wall) / 2], surface: 'wood', color: 0x7a4f2c });
 
   // 棚（西の壁の面 x -13.2 から手前）
-  o.addBox({ size: [0.4, 1.0, 3.0], position: [-13.0, 0.5, -13.95], surface: 'wood', color: 0x6b4426 });
+  stationLostCabinet(context, [-13.2, 0, -13.95]);
 
   // 台帳（東の壁に、区画棚の南寄り。北の壁の方を向けない）
+  stationFrame(context, { at: [-7.2, 1.6, -11.5], yaw: -Math.PI / 2, size: [0.95, 1.2], bar: 0.045, depth: 0.035, kind: 'wood', color: 0x5b3b22 });
   stationPlane(context, { size: [0.95, 1.2], position: [-7.205, 1.6, -11.5], rotationY: -Math.PI / 2, pixels: 1000, draw: (g, W, H) => stationDrawLedger(g, W, H) });
 
   // 壁の棚と、荷札の付いた預かり箱（西の壁）
   o.addBox({ size: [0.36, 0.04, 3.0], position: [-13.02, 1.95, -13.95], surface: 'wood', color: 0x6b4426, collider: false });
+  const rack = stationGroup(context, [-13.2, 1.93, -13.95], Math.PI / 2);
+  for (const sx of [-1.25, 0, 1.25]) {
+    stationPart(rack, [0.03, 0.22, 0.012], [sx, -0.11, 0.006], 'paint', 0x2b3035);
+    stationPart(rack, [0.03, 0.012, 0.3], [sx, -0.006, 0.15], 'paint', 0x2b3035);
+    stationPart(rack, [0.012, 0.012, 0.32], [sx, -0.1, 0.12], 'paint', 0x2b3035, [-0.72, 0, 0]);
+  }
   [[-15.1, 0.3, 0.26], [-14.55, 0.42, 0.34], [-13.9, 0.36, 0.22], [-13.2, 0.44, 0.3], [-12.75, 0.28, 0.38]].forEach(([z, w, h]) => {
-    o.addBox({ size: [0.28, h, w], position: [-13.03, 1.97 + h / 2, z], surface: 'plaster', color: 0xa98455, collider: false });
-    o.addBox({ size: [0.004, 0.09, 0.13], position: [-12.888, 1.97 + h * 0.55, z], surface: 'plaster', color: 0xf4efdf, collider: false });
+    o.addBox({ size: [0.28, h, w], position: [-13.03, 1.97 + h / 2, z], surface: 'paper', color: 0xb08a5a, collider: false });
+    o.addBox({ size: [0.284, 0.003, 0.05], position: [-13.03, 1.972 + h, z], surface: 'plaster', color: 0xcbb079, collider: false });
+    o.addBox({ size: [0.003, 0.07, 0.05], position: [-12.889, 1.935 + h, z], surface: 'plaster', color: 0xcbb079, collider: false });
+    o.addBox({ size: [0.004, 0.09, 0.13], position: [-12.888, 1.97 + h * 0.45, z], surface: 'plaster', color: 0xf4efdf, collider: false });
   });
   // 案内の札（南の壁）
+  stationFrame(context, { at: [-10, 1.9, -10.4], yaw: Math.PI, size: [1.7, 0.5], bar: 0.03, depth: 0.03, color: 0x8b9294 });
   stationPlane(context, { size: [1.7, 0.5], position: [-10, 1.9, -10.405], rotationY: Math.PI, pixels: 1200, draw: (g, W, H) => {
     g.fillStyle = '#2c3f6e'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#f4efdf'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -259,10 +282,36 @@ function stationBuildLostRoom(context, room) {
   } });
 
   // 机と椅子（椅子は座れる）
-  o.addBox({ size: [1.2, 0.75, 0.6], position: [-10.0, 0.375, -11.4], surface: 'wood', color: 0x8b5e34 });
-  o.addBox({ size: [0.45, 0.45, 0.45], position: [-9.0, 0.225, -11.4], surface: 'wood', color: 0x3c4b5e, seat: true });
-  // 傘立て（入口の横）
-  o.addCylinder({ radius: 0.14, height: 0.6, position: [-8.2, 0.3, -15.2], color: 0x4b5057, surface: 'steel' });
+  const desk = stationDesk(context, [-10.0, -11.4], { size: [1.2, 0.75, 0.6] });
+  stationChair(context, [-9.9, -10.72], Math.PI);
+  // 机の上。受付簿・スタンプ台・呼び鈴
+  stationPart(desk, [0.36, 0.024, 0.25], [0.08, 0.764, 0.04], 'paper', 0xefe6cf, [0, -0.1, 0]);
+  stationPart(desk, [0.372, 0.008, 0.262], [0.08, 0.756, 0.04], 'cloth', 0x2f5d50, [0, -0.1, 0]);
+  stationRod(desk, [0.004, 0.004, 0.14], [0.2, 0.78, 0.05], 'paint', 0x1d2530, [Math.PI / 2, 0, 0.4], 8);
+  stationPart(desk, [0.12, 0.018, 0.08], [-0.34, 0.76, 0.02], 'paint', 0x24282c);
+  stationPart(desk, [0.1, 0.003, 0.06], [-0.34, 0.77, 0.02], 'velvet', 0x8c1f1a);
+  stationTurned(desk, [[0.014, 0], [0.014, 0.012], [0.008, 0.03], [0.014, 0.05], [0.012, 0.06], [0, 0.062]], [-0.24, 0.75, 0.04], 'wood', 0x6b4426);
+  stationTurned(desk, [[0.045, 0], [0.045, 0.008], [0.038, 0.01], [0.034, 0.028], [0.018, 0.04], [0.006, 0.043], [0.006, 0.052], [0, 0.053]], [0.45, 0.75, -0.12], 'brass', 0xd2a94c);
+  stationUmbrellaStand(context, [-7.36, -15.4], [0x3a3a3a, 0x2f5d8a, 0x5a4a6a, 0x31503c], Math.PI / 2); // 傘立て（東の壁ぎわ）
+}
+
+// 品を載せる戸棚。引き違いの戸が3組。at は西の壁の面と棚の中央
+function stationLostCabinet(context, [x, y, z]) {
+  const w = 3.0, h = 1.0, d = 0.4, wood = 0x6b4426, light = 0x8b5e34;
+  context.objects.addBox({ size: [d, h, w], position: [x + d / 2, h / 2, z], opacity: 0 });
+  const root = stationGroup(context, [x, y, z], Math.PI / 2);
+  stationPart(root, [w, 0.03, d], [0, h - 0.015, d / 2], 'wood', light);
+  stationPart(root, [w - 0.02, 0.03, d - 0.02], [0, h - 0.045, d / 2 - 0.01], 'wood', wood);
+  stationPart(root, [w - 0.04, 0.09, d - 0.05], [0, 0.045, d / 2 - 0.02], 'wood', 0x4a2f1b);
+  stationPart(root, [w - 0.02, h - 0.15, d - 0.05], [0, 0.09 + (h - 0.15) / 2, d / 2 - 0.02], 'wood', 0x4a2f1b);
+  for (let k = 0; k <= 3; k++) stationPart(root, [0.05, h - 0.15, 0.03], [-w / 2 + 0.03 + k * (w - 0.06) / 3, 0.09 + (h - 0.15) / 2, d - 0.03], 'wood', wood);
+  for (let k = 0; k < 6; k++) {
+    const x0 = -w / 2 + 0.03 + (k + 0.5) * (w - 0.06) / 6 + (k % 2 ? -0.012 : 0.012), front = d - 0.036 + (k % 2) * 0.012;
+    stationPart(root, [0.46, h - 0.19, 0.016], [x0, 0.51, front], 'wood', wood);
+    stationPart(root, [0.36, h - 0.31, 0.01], [x0, 0.51, front + 0.008], 'wood', light);
+    stationRod(root, [0.022, 0.022, 0.006], [x0 + (k % 2 ? 0.2 : -0.2), 0.55, front + 0.01], 'brass', 0xb8934e, [Math.PI / 2, 0, 0], 24);
+    stationRod(root, [0.015, 0.015, 0.002], [x0 + (k % 2 ? 0.2 : -0.2), 0.55, front + 0.0135], 'dark', 0x3a2a14, [Math.PI / 2, 0, 0], 20);
+  }
 }
 
 // 台帳（読める大きさ。4つの曜日の手掛かり）
