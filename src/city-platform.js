@@ -345,7 +345,7 @@ function stationVaultSigns({ context, root, face }) {
     stationCityText(g, next.kind, W * 0.13, H * 0.3, H * 0.26, next.led);
     stationCityText(g, next.name, W * 0.36, H * 0.3, H * 0.3, amber, 'left', W * 0.42);
     stationCityText(g, '2両', W * 0.94, H * 0.3, H * 0.22, green, 'right');
-    stationCityText(g, notes[status], W * 0.13, H * 0.74, H * 0.2, green, 'left', W * 0.82);
+    stationCityText(g, status === 'here' && next.last ? '次の行先は、運転台で選べます' : notes[status], W * 0.13, H * 0.74, H * 0.2, green, 'left', W * 0.82);
     times.needsUpdate = true;
   });
   for (const x of [x0 + 14.9, x1 - 14.9]) {

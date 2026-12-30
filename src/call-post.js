@@ -4,7 +4,7 @@
 const STATION_CALLS = Object.freeze([
   { id: 'kawabata', stop: 0, at: [188.2, 0, -30.36] },
   { id: 'onsen', stop: 1, at: [251.2, 0, -30.36] },
-  { id: 'misaki', stop: 2, at: [337.4, 0, -28.9] },
+  { id: 'misaki', stop: 2, at: [327.2, 0, -28.9] },
   { id: 'city', stop: 3, at: [634.3, -STATION_CITY.depth, -30.4] }
 ]);
 

@@ -67,6 +67,18 @@ function stationTrainClasses() {
     }
 
     tick(dt) {
+      this.advance(dt);
+      // 位置は、いつも進みから求める。駅の位置を変える前の保存から始めても、正しい所に止まる
+      const x = stationTrainX(this.state);
+      if (this.position.x !== x) this.position.x = x;
+      const y = stationTrainY(x);
+      if (this.position.y !== y) this.position.y = y;
+      // トンネルの中で部屋を切り替える。車内の物と、乗っている人も一緒に移る
+      const room = stationRoomAt(x);
+      if (this.room !== room) this.room = room;
+    }
+
+    advance(dt) {
       const { state } = this;
       if (state.phase === 'away') {
         if (this.world.object('concourse.shutter')?.state.open && this.world.players.some(({ position }) => position && position.z < near)) this.begin('arriving');
@@ -89,13 +101,6 @@ function stationTrainClasses() {
         if (state.phase === 'arriving' && state.t >= lead + arrive) this.begin('stopped');
         else if (state.phase === 'leaving' && state.t >= leave) this.begin('gone');
       }
-      const x = stationTrainX(state);
-      if (this.position.x !== x) this.position.x = x;
-      const y = stationTrainY(x);
-      if (this.position.y !== y) this.position.y = y;
-      // トンネルの中で部屋を切り替える。車内の物と、乗っている人も一緒に移る
-      const room = stationRoomAt(x);
-      if (this.room !== room) this.room = room;
     }
 
     // 電車と、電車が止まっている駅にいる人。東は、岬公園駅のホームの端（電車から 18 m）まで含める。市役所前は、地上の広場にいる人も含める

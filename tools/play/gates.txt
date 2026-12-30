@@ -1,0 +1,20 @@
+# 市役所前の可動柵と、発車の表示。電車がいない間は閉まり、着くと開き、出ると閉まる。表示は運転台の設定に従う
+load:tools/play/state/free.json
+eval:player.group.position.set(606,-9,-31.5)
+wait:2500
+expect:[1,2,3,4].every((k) => !app.entities.get(`gate.M04.${k}`).state.open)
+look:-35:-8
+shot:gate-shut.png
+load:tools/play/state/city.json
+eval:player.group.position.set(606,-9,-31.5)
+wait:3000
+expect:[1,2,3,4].every((k) => app.entities.get(`gate.M04.${k}`).state.open)
+shot:gate-open.png
+go:612.94,-33;612.94,-34.2;612.94,-37.6;629,-37.6
+look:east:-20
+press:train.destination/行先の取っ手
+press:train.destination/種別
+press:train.destination/行先
+wait:5000
+expect:[1,2,3,4].every((k) => !app.entities.get(`gate.M04.${k}`).state.open)
+expect:!app.entities.get('platform.gate.east').state.open

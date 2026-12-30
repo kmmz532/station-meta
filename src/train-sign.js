@@ -26,7 +26,7 @@ function stationDeparture(destination, stop) {
   const { chosen = null, local } = destination?.state ?? {};
   if (chosen === null) return null;
   const { name, led } = stationKind(local);
-  return { kind: name, led, name: chosen === stop ? '当駅止まり' : stationStopName(chosen) };
+  return { kind: name, led, last: chosen === stop, name: chosen === stop ? '当駅止まり' : stationStopName(chosen) };
 }
 
 // 幕1本。count 個の絵が縦に並ぶ。draw(g, k, y) で k 番目を描く
