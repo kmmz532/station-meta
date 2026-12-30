@@ -4,48 +4,66 @@
 const STATION_SIGN = Object.freeze({
   roman: ['Kawabata', 'Meta Onsen', 'Misaki-koen', 'Shiyakusho-mae'],
   seconds: 0.45, // 1つ分を巻く時間
-  // [幅, 高さ, x, y, z, 向き]。車体の中央の、車内の床の高さが原点
+  // [x, y, z, 向き]。箱の背面の位置。車体の中央の、車内の床の高さが原点
+  size: [1.1, 0.22],
   faces: [
-    [0.98, 0.25, 9.722, 2.66, 0, Math.PI / 2], [0.98, 0.25, -9.412, 2.66, 0, -Math.PI / 2],
-    [0.98, 0.25, -5, 2.42, 1.672, 0], [0.98, 0.25, 5, 2.42, 1.672, 0],
-    [0.98, 0.25, -5, 2.42, -1.672, Math.PI], [0.98, 0.25, 5, 2.42, -1.672, Math.PI]
+    [9.7, 2.66, 0, Math.PI / 2], [-9.39, 2.66, 0, -Math.PI / 2],
+    [-5, 2.365, 1.645, 0], [5, 2.365, 1.645, 0], [-5, 2.365, -1.645, Math.PI], [5, 2.365, -1.645, Math.PI]
   ]
 });
 
 function stationTrainSign() {
   const { THREE } = Metaroom;
-  const rows = [['終　電', 'Last Train', ''], ...STATION_LINE_STOPS.map(({ no, name }, k) => [`${name} 行き`, STATION_SIGN.roman[k], no]), ['米田 行き', 'Meta', '']];
-  const W = 1024, H = 256;
+  const [w, h] = STATION_SIGN.size, font = STATION_LCD.font;
+  const rows = [['終電', 'Last Train', ''], ...STATION_LINE_STOPS.map(({ no, name }, k) => [name, `for ${STATION_SIGN.roman[k]}`, no]), ['米田', 'for Meta', '']];
+  const W = 1280, H = 256;
   const map = stationCanvasTexture((g) => rows.forEach(([name, roman, no], k) => {
-    const y = k * H;
-    g.fillStyle = '#16233f'; g.fillRect(0, y, W, H);
-    g.fillStyle = '#0a1120'; g.fillRect(0, y, W, 5); g.fillRect(0, y + H - 5, W, 5); // 幕の継ぎ目
-    g.textBaseline = 'middle'; g.textAlign = 'center';
-    const middle = no ? W / 2 + 90 : W / 2;
-    g.fillStyle = no ? '#ffffff' : '#ffc55c'; g.font = `700 ${name.length > 6 ? 116 : 132}px sans-serif`; g.fillText(name, middle, y + 102, no ? 780 : 940);
-    g.fillStyle = '#d8dfeb'; g.font = '600 46px sans-serif'; g.fillText(roman, middle, y + 208);
-    if (!no) return;
-    g.fillStyle = '#d5482c'; g.beginPath(); g.arc(112, y + H / 2, 88, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffffff'; g.font = '700 74px sans-serif'; g.fillText(no, 112, y + H / 2 + 5);
+    const y = k * H, last = k === 0;
+    // 中の灯で、幕の中央がわずかに明るい
+    const glow = g.createLinearGradient(0, y, 0, y + H);
+    glow.addColorStop(0, '#0f1a30'); glow.addColorStop(0.5, '#1c2c4e'); glow.addColorStop(1, '#0f1a30');
+    g.fillStyle = glow; g.fillRect(0, y, W, H);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    const write = (value, x, size, base, color) => { g.font = `700 ${size}px ${font}`; g.fillStyle = color; g.fillText(value, x, y + base); return g.measureText(value).width; };
+    const width = (value, size) => { g.font = `700 ${size}px ${font}`; return g.measureText(value).width; };
+    // 駅番号・駅名・行き を1つのまとまりとして、中央に置く
+    const title = name.length === 2 ? [...name].join('\u2002') : name, mark = no ? 168 : 0, gap = no ? 44 : 0;
+    const nameWide = width(title, 138), tail = last ? 0 : 26 + width('行き', 78);
+    let x = (W - mark - gap - nameWide - tail) / 2;
+    if (no) {
+      g.fillStyle = '#d5482c'; g.beginPath(); g.roundRect(x, y + 44, mark, mark, 24); g.fill();
+      g.textAlign = 'center';
+      write(no.slice(0, 1), x + mark / 2, 62, 106, '#ffffff'); write(no.slice(1), x + mark / 2, 82, 190, '#ffffff');
+      g.textAlign = 'left';
+    }
+    x += mark + gap;
+    write(title, x, 138, 158, last ? '#ffc55c' : '#ffffff');
+    if (!last) write('行き', x + nameWide + 26, 78, 156, '#ffffff');
+    g.textAlign = 'center';
+    write(roman, x + (nameWide + tail) / 2, 44, 218, '#c9d3e3');
   }), W, W, H * rows.length);
   map.wrapT = THREE.RepeatWrapping;
   map.repeat.y = 1 / rows.length;
-  const cloth = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.6 });
-  const frame = new THREE.MeshStandardMaterial({ color: 0x24272a, roughness: 0.5, metalness: 0.5 });
+  const cloth = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.8 });
+  const frame = new THREE.MeshStandardMaterial({ color: 0x3a3634, roughness: 0.55, metalness: 0.55 });
+  const pane = new THREE.MeshStandardMaterial({ color: 0xbfd0d8, transparent: true, opacity: 0.1, roughness: 0.08, metalness: 0.2, depthWrite: false });
 
-  const group = new THREE.Group();
-  for (const [w, h, x, y, z, yaw] of STATION_SIGN.faces) {
+  // 車体に付けた箱。奥まった所に幕があり、手前にガラスがはまる
+  const group = new THREE.Group(), depth = 0.075, rim = 0.022;
+  for (const [x, y, z, yaw] of STATION_SIGN.faces) {
     const face = new THREE.Group();
     face.position.set(x, y, z);
     face.rotation.y = yaw;
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cloth);
-    sheet.position.z = 0.004;
-    face.add(sheet);
-    for (const [fw, fh, fx, fy] of [[w + 0.06, 0.03, 0, h / 2 + 0.012], [w + 0.06, 0.03, 0, -h / 2 - 0.012], [0.03, h, w / 2 + 0.015, 0], [0.03, h, -w / 2 - 0.015, 0]]) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.04), frame);
-      bar.position.set(fx, fy, 0);
-      face.add(bar);
+    const add = (geometry, material, px, py, pz) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(px, py, pz); face.add(mesh); };
+    add(new THREE.PlaneGeometry(w, h), cloth, 0, 0, depth - 0.03);
+    add(new THREE.PlaneGeometry(w, h), pane, 0, 0, depth - 0.008);
+    for (const side of [-1, 1]) {
+      add(new THREE.BoxGeometry(w + rim * 2, rim, depth), frame, 0, side * (h + rim) / 2, depth / 2);
+      add(new THREE.BoxGeometry(rim, h, depth), frame, side * (w + rim) / 2, 0, depth / 2);
+      for (const end of [-1, 1]) add(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 12).rotateX(Math.PI / 2), pane, end * (w + rim) / 2, side * (h + rim) / 2, depth + 0.001);
     }
+    // 上の水切り
+    add(new THREE.BoxGeometry(w + rim * 2 + 0.03, 0.008, depth + 0.02), frame, 0, h / 2 + rim + 0.003, depth / 2 + 0.008);
     group.add(face);
   }
 

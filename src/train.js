@@ -15,7 +15,11 @@ const STATION_TRAIN = Object.freeze({
   near: -28.2,        // ホームのここまで人が来ると始まる
   lead: 3.5,          // 灯が見えてから動き出すまで（秒）
   arrive: 9,          // 動き出してから止まるまで（秒）
-  leave: 9            // 扉が閉まってから見えなくなるまで（秒）
+  leave: 9,           // 合図から見えなくなるまで（秒）
+  chime: 1.1,         // 扉が閉まる合図を鳴らしてから、閉まり始めるまで（秒）
+  start: 2.6,         // 合図を鳴らしてから、動き出すまで（秒）
+  after: 0.9,         // 止まってから、ホームの柵に続いて扉が開くまで（秒）
+  chimes: { open: 'audio/notes@0.3:G5 D#5 - G5 D#5', close: 'audio/notes@0.17:A5 F5 A5 F5 A5 F5' }
 });
 
 // 進みの段階。away（来ていない）→ arriving（入ってくる）→ stopped（米田駅に停車）⇄ testing（人を乗せて走る）⇄ visiting（岬公園駅に停車）
@@ -24,13 +28,13 @@ function stationTrainX(state) {
   const { phase, t } = state;
   if (phase === 'testing') return stationTrialX(state);
   if (phase === 'visiting') return STATION_MISAKI.x;
-  const { x, from, to, lead, arrive, leave } = STATION_TRAIN;
+  const { x, from, to, lead, arrive, leave, start } = STATION_TRAIN;
   if (phase === 'away') return from;
   if (phase === 'arriving') {
     const left = 1 - Math.min(1, Math.max(0, t - lead) / arrive);
     return x - (x - from) * left ** 2; // 一定の強さで減速する
   }
-  if (phase === 'leaving') return x + (to - x) * Math.min(1, Math.max(0, t - 2) / (leave - 2)) ** 2; // 扉が閉まる2秒の後に動く
+  if (phase === 'leaving') return x + (to - x) * Math.min(1, Math.max(0, t - start) / (leave - start)) ** 2; // 扉が閉まった後に動く
   return phase === 'gone' ? from : x; // 去った後は、次に来るときの所で待つ
 }
 
@@ -98,7 +102,7 @@ function stationTrainClasses() {
     // 人を乗せて走り出す。着くまで扉は開かない
     depart(leg) {
       this.board();
-      Object.assign(this.state, { phase: 'testing', t: -2, leg, from: this.position.x, empty: 0 }); // 扉が閉まる2秒の後に動く
+      Object.assign(this.state, { phase: 'testing', t: -STATION_TRAIN.start, leg, from: this.position.x, empty: 0 }); // 扉が閉まった後に動く
     }
 
     go(leg) {
@@ -283,6 +287,12 @@ function stationTrainClasses() {
       return ['stopped', 'visiting'].includes(this.object.state.phase);
     }
 
+    // 扉が閉まる合図を鳴らしている間。通れないが、扉はまだ開いて見える
+    get closing() {
+      const { phase, t } = this.object.state, { start, chime } = STATION_TRAIN;
+      return (phase === 'testing' && t < chime - start) || (phase === 'leaving' && t < chime);
+    }
+
     animating() {
       return this.object.moving || this.loops.size > 0 || this.doorsOpen || this.open !== Number(this.doorsOpen); // 停車中はLCDが流れる
     }
@@ -295,12 +305,20 @@ function stationTrainClasses() {
       this.beam.intensity = phase === 'arriving' ? Math.min(1, t / 2) * 22 : here ? 5 : 0;
       this.tail.emissiveIntensity = here ? 1.6 : 0;
       this.inside.intensity = here ? 9 : 0;
-      for (const door of this.shut) door.visible = !this.doorsOpen;
-      if (this.doorsOpen || phase === 'testing') this.lcd.show(this.lcdTime += dt, this.object.world?.object('train.destination')?.state.chosen ?? null, this.object.state);
+      if (this.doorsOpen || phase === 'testing' || this.lcdTime === 0) this.lcd.show(this.lcdTime += dt, this.object.world?.object('train.destination')?.state.chosen ?? null, this.object.state, stationTrainX(this.object.state));
       const returning = phase === 'visiting' || (phase === 'testing' && leg === 'home');
       if (this.sign.show(returning ? STATION_LINE_STOPS.length : this.object.world?.object('train.destination')?.state.sign ?? null, dt)) this.playSound('audio/switch', { range: 20 });
       // 扉
-      const goal = Number(this.doorsOpen);
+      if (this.doorsOpen && phase !== this.last.phase) this.wait = STATION_TRAIN.after;
+      this.wait = Math.max(0, (this.wait ?? 0) - dt);
+      const goal = Number((this.doorsOpen && !this.wait) || this.closing);
+      if (goal !== (this.goal ?? goal)) {
+        this.playSound('audio/door', { range: 25 });
+        this.playSound('audio/hiss', { range: 30 });
+        if (goal) this.playSound(STATION_TRAIN.chimes.open, { range: 25 });
+      }
+      this.goal = goal;
+      for (const door of this.shut) door.visible = !(this.doorsOpen && goal);
       if (this.open !== goal) {
         const step = Math.min(dt, 0.1) / 1.4;
         this.open = goal > this.open ? Math.min(goal, this.open + step) : Math.max(goal, this.open - step);
@@ -311,9 +329,8 @@ function stationTrainClasses() {
       if (this.object.moving && Math.floor(x / 3.2) !== Math.floor(this.last.x / 3.2)) this.playSound('audio/clack', { range: 45 });
       stationTrainSound(this, this.object.state);
       if (phase !== this.last.phase) {
-        if (phase !== 'arriving' && phase !== 'gone') this.playSound('audio/door', { range: 25 });
-        if (this.doorsOpen) this.playSound('audio/hiss', { range: 30 });
-        if (phase === 'arriving' || phase === 'testing') this.playSound('audio/chime', { range: 60 });
+        if (phase === 'testing' || phase === 'leaving') this.playSound(STATION_TRAIN.chimes.close, { range: 25 }); // 扉はこの後に閉まる
+        else if (phase === 'arriving') this.playSound('audio/chime', { range: 60 });
       }
       this.last = { phase, x };
     }

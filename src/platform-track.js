@@ -94,8 +94,13 @@ function stationBuildPlatformFence(context) {
     Object.assign(gate, { opens, hold });
     context.entities.place(id, gate, { position, view: new PlatformGateView(gate), label, prompts: () => !gate.state.open });
   };
-  place('platform.gate.west', { width: 1.6, position: [-4.2, 0, z], opens: trainStopped, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
-  place('platform.gate.east', { width: 1.6, position: [12.2, 0, z], opens: trainStopped, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
+  // 電車の扉が閉まり始めてから、柵が閉まる
+  const beside = (world) => {
+    const { phase, t } = world?.object('platform.train')?.state ?? {}, { start, chime } = STATION_TRAIN, after = chime + 0.8;
+    return phase === 'stopped' || (phase === 'testing' && t < after - start) || (phase === 'leaving' && t < after);
+  };
+  place('platform.gate.west', { width: 1.6, position: [-4.2, 0, z], opens: beside, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
+  place('platform.gate.east', { width: 1.6, position: [12.2, 0, z], opens: beside, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
   // 階段の柵。地上に出た後は、電車が岬公園駅にいる間も開ける
   const clear = (world) => ['gone', ...(stationCleared(world) ? ['visiting'] : [])].includes(world?.object('platform.train')?.state.phase);
   place('platform.gate.stairs', { width: 3, position: [8, 0, -33.5], opens: clear, locked: '電車が出るまで、線路には下りられません', label: '階段の柵' });
@@ -171,8 +176,9 @@ function stationPlatformGateClasses() {
       if (this.amount === null) this.amount = goal;
       else if (this.amount !== goal) {
         if (this.amount === 1 - goal) {
-          this.playSound('audio/door', { range: 14 });
-          this.playSound(goal ? 'audio/notes:G5 C6' : 'audio/notes:E6 C6 E6 C6', { range: 22 }); // 開閉の合図
+          this.playSound('audio/door', { range: 9 });
+          // 柵の合図。電車のドアチャイム（train.js の chimes）とは、高さも節も変える
+          this.playSound(goal ? 'audio/notes@0.1:G6 C7 E7' : 'audio/notes@0.13:C7 - - C7 - - C7', { range: 16 });
         }
         const step = Math.min(dt, 0.1) / 1.2;
         this.amount = goal > this.amount ? Math.min(goal, this.amount + step) : Math.max(goal, this.amount - step);
