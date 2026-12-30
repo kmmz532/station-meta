@@ -75,9 +75,9 @@ function stationUndergroundStop(context, parent, place, y) {
   glowing([width, -bed, depth], [cx, bed / 2, middle], 'floorTile', 0xb9b4a8, 0.16);
   glowing([width, 0.012, 0.4], [cx, 0.006, front + 0.55], 'tactileBars', 0xe3b21c, 0.3, thin);
   glowing([width, top - 1.15, 0.2], [cx, (top + 1.15) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
-  glowing([width, 1.15, 0.22], [cx, 0.575, back + 0.1], 'tile', tile, 0.3);
+  glowing([width - 0.02, 1.15, 0.22], [cx, 0.575, back + 0.1], 'tile', tile, 0.3);
   for (const end of [x0 + 0.1, x1 - 0.1]) glowing([0.2, top, depth], [end, top / 2, middle], 'tile', 0xe9e4d6, 0.2);
-  glowing([width, 0.2, back - mouthZ1 + 0.2], [cx, top + 0.1, (back + 0.2 + mouthZ1) / 2], 'ceiling', 0xb8b4aa, 0.15);
+  glowing([width, 0.2, back - mouthZ1], [cx, top + 0.1, (back + mouthZ1) / 2 + 0.2], 'ceiling', 0xb8b4aa, 0.15);
   glowing([width, mouthTop + 0.2 - top, 0.2], [cx, (mouthTop + 0.2 + top) / 2, mouthZ1 + 0.1], 'concrete', 0x8d8b84, 0.05);
   for (let k = 0; k < 11; k += 1) stationLamp({ ...context, render: { scene: parent } }, [x0 + 2.3 + k * 3.7, y + top, -33], { size: [1.7, 0.05, 0.2], light: false });
 
@@ -105,7 +105,7 @@ function stationUndergroundStop(context, parent, place, y) {
   const door = x - 3.1;
   glowing([1.9, 2.3, 0.05], [door, 1.15, back - 0.025], 'steel', 0x7f888a, 0.14, thin);
   for (let k = 1; k < 15; k += 1) glowing([1.8, 0.025, 0.02], [door, k * 0.15, back - 0.06], 'steel', 0x596164, 0.1, thin);
-  for (const side of [-1, 1]) glowing([0.1, 2.4, 0.14], [door + side * 0.98, 1.2, back - 0.07], 'steel', 0x3f4648, 0.1, thin);
+  for (const side of [-1, 1]) glowing([0.1, 2.4, 0.15], [door + side * 0.98, 1.2, back - 0.065], 'steel', 0x3f4648, 0.1, thin);
   const label = (value, w, h, back_, ink, at) => {
     const map = stationCanvasTexture((g, W, H) => {
       g.fillStyle = back_; g.fillRect(0, 0, W, H);

@@ -234,7 +234,7 @@ expect:app.entities.get('platform.signal').state.given === true
 wait:6000
 expect:app.entities.get('platform.train').state.phase === 'gone'
 expect:app.entities.get('platform.gate.stairs').state.open === true
-go:8,-31.5
+go:-20.5,-32;-2,-32.5;8,-31.5
 go:8,-34.2
 go:8,-35.3
 go:8,-38

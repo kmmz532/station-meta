@@ -37,7 +37,7 @@ function stationBuildWaitingProps(context) {
 
 // さようなら米田駅のポスター（南の壁。額入り）
 function stationBuildWaitingPosters(context) {
-  stationFramedPicture(context, { axis: 'z', at: 4, dir: -1, u: 0, y: 1.9, size: [1.4, 1.9], border: 0.07, depth: 0.12, pixels: 1000, draw: (g, W, H) => stationDrawPoster(g, W, H) });
+  stationFramedPicture(context, { axis: 'z', at: 4, dir: -1, u: 0, y: 1.9, size: [1.4, 1.9], border: 0.07, depth: 0.18, pixels: 1000, draw: (g, W, H) => stationDrawPoster(g, W, H) });
 }
 
 // 掲示板に貼る紙（4枚。列車の案内、落とし物、子どもの絵、営業の終わり）

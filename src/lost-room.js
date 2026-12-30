@@ -174,7 +174,7 @@ function stationLostClasses() {
         stationPart(this, [0.24, 0.22, 0.006], [slot.x - 0.08, (head + top) / 2, front], 'brass', 0xb8934e);
         stationRod(this, [0.046, 0.05, 0.016], [slot.x + 0.14, (head + top) / 2, front + 0.004], 'brass', 0xb8934e, [Math.PI / 2, 0, 0], 28);
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.2), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }));
-        plate.position.set(slot.x - 0.08, (head + top) / 2, front + 0.0045);
+        plate.position.set(slot.x - 0.08, (head + top) / 2, front + 0.0055);
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), new THREE.MeshStandardMaterial({ color: 0x5a4a30, emissive: 0xffc24a, emissiveIntensity: 0, roughness: 0.3 }));
         lamp.position.set(slot.x + 0.14, (head + top) / 2, front + 0.006);
         this.add(plate, lamp);
@@ -199,7 +199,7 @@ function stationLostClasses() {
         wood(this, [0.4, 0.56, 0.01], [x + side * (width / 2 - 0.3), 0.5, front + 0.005], 0x8b5e34);
       }
       // 棚板の口金・台輪・天板の下の見切り
-      wood(this, [width + 0.02, 0.05, 0.02], [x, shelf - 0.025, front + 0.006], 0x5b3a20);
+      wood(this, [width + 0.02, 0.05, 0.02], [x, shelf - 0.028, front + 0.006], 0x5b3a20);
       wood(this, [width + 0.1, 0.03, 0.02], [x, top - 0.015, front + 0.008], 0x5b3a20);
       wood(this, [width + 0.02, 0.09, 0.02], [x, 0.045, front + 0.006], 0x4a2f1b);
       this.add(this.drawer);

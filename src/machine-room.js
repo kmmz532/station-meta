@@ -137,7 +137,7 @@ function stationMachineClasses() {
         g.fillText('構内 分電盤', W / 2, H * 0.54);
       }, 640, 0.66, 0.13);
       const name = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.13), new THREE.MeshStandardMaterial({ map, roughness: 0.5 }));
-      name.position.set(1.25, 0.98, 0.0115);
+      name.position.set(1.25, 0.98, 0.0125);
       root.add(name);
       // 盤の右端から天井へ上がる配線管（盤の上は天井まで 0 のため、脇を通す）
       for (const [x, r] of [[1.99, 0.022], [2.05, 0.03], [-1.99, 0.022]]) stationRod(root, [r, r, 2.3], [x, 0.18, -0.06], 'paint', 0x8b9294, null, 16);

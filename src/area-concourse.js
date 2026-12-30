@@ -119,7 +119,7 @@ function stationToolRack(context, [x, y, z]) {
   can(0.2, 1.13, 0.2, 0.07, 0.17, 0xd9a92c); can(0.38, 1.13, 0.17, 0.055, 0.13, 0x5b7d6b); can(-0.36, 0.13, 0.2, 0.12, 0.3, 0x3f4d49);
   for (const [px, color] of [[-0.3, 0x15181a], [0.02, 0xb3261e], [0.34, 0x2c6fbf]]) for (let k = 0; k < 3; k++) stationMesh(root, new THREE.TorusGeometry(0.105 - k * 0.006, 0.012, 8, 32), [px, 0.644 + k * 0.022, 0.2], 'paint', color, [Math.PI / 2, 0, 0]);
   stationPart(root, [0.34, 0.2, 0.26], [-0.28, 1.73, 0.2], 'paper', 0xa98455);
-  stationPart(root, [0.342, 0.202, 0.05], [-0.28, 1.73, 0.2], 'paper', 0xc9b083);
+  stationPart(root, [0.346, 0.206, 0.05], [-0.28, 1.73, 0.2], 'paper', 0xc9b083);
   stationRod(root, [0.05, 0.05, 0.3], [0.25, 1.682, 0.18], 'paint', 0xe0b52e, [0, 0.3, Math.PI / 2], 20); // 懐中電灯
   stationRod(root, [0.068, 0.052, 0.06], [0.42, 1.7, 0.235], 'paint', 0x24282c, [0, 0.3, Math.PI / 2], 24);
 }

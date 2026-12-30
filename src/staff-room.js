@@ -85,7 +85,7 @@ function stationStaffClasses() {
       }, 384, 0.3, 0.075);
       stationPart(frame, [0.32, 0.092, 0.008], [0, 0.43, 0.114], 'brass', 0xb8934e);
       const name = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075), new THREE.MeshStandardMaterial({ map, roughness: 0.5 }));
-      name.position.set(0, 0.43, 0.1187);
+      name.position.set(0, 0.43, 0.1205);
       frame.add(name);
       // 釘（横4列・2段）。丸い座金と、先の上がった鉤
       const turned = (r1, r0, h) => new THREE.CylinderGeometry(r1, r0, h, 20).rotateX(Math.PI / 2);

@@ -85,7 +85,7 @@ function stationStampClasses() {
       add(this, new THREE.CylinderGeometry(0.064, 0.064, 0.004, 40), matte(place.color, 0.85, 0, 0.15), 0.39, 0.911, 0.06);
       add(this, new THREE.BoxGeometry(0.3, 0.004, 0.22), matte(0xf4f0e2, 0.9, 0, 0.2), -0.05, 0.887, 0.06); // 試し押しの紙
       const map = stationCanvasTexture(() => {}, 1024, 0.88, 0.58);
-      this.card = add(this, new THREE.PlaneGeometry(0.88, 0.58), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.8 }), 0, 1.21, -0.184);
+      this.card = add(this, new THREE.PlaneGeometry(0.88, 0.58), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.8 }), 0, 1.21, -0.18);
       stationSolid(this, [0.96, 1.5, 0.46], [0, 0.75, 0]);
     }
 

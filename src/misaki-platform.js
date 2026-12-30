@@ -58,10 +58,10 @@ function stationMisakiPortal(context, group, x, drop = 0) {
   const { THREE, surfaceMesh } = Metaroom;
   const { mouthZ, mouthTop, bedTop } = STATION_MISAKI_PLATFORM;
   const box = (size, position, surface, color, extra = {}) => context.objects.addBox({ size, position, surface, color, parent: group, ...extra });
-  const thick = 1.6, cx = x + thick / 2, h = mouthTop - bedTop + drop, cy = (bedTop - drop + mouthTop) / 2;
+  const thick = 1.6, cx = x + thick / 2, low = drop; // 横木の下の縁は、トンネルの天井に合わせる
+  const h = mouthTop - bedTop, cy = (bedTop + mouthTop) / 2 - drop;
   box([thick, h, 1.0], [cx, cy, (-41.2 + mouthZ[0]) / 2], 'concrete', 0x77756f);
   box([thick, h, 0.8], [cx, cy, (mouthZ[1] + -34.2) / 2], 'concrete', 0x77756f);
-  const low = drop; // 横木の下の縁は、トンネルの天井に合わせる
   box([thick, 1.2 + low, 7.0], [cx, mouthTop + 0.6 - low / 2, -37.7], 'concrete', 0x77756f);
   box([thick + 0.1, 0.12, 7.2], [cx, mouthTop + 1.26, -37.7], 'steel', 0x3f4648, { collider: false });
 }

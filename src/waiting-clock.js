@@ -215,7 +215,7 @@ function stationBuildClockAndDoor(context) {
   });
   const door = new WaitingSlideDoor({ width: 1.6, height: STATION_SIZE.doorHeight });
   context.entities.place('waiting.door', door, {
-    position: [0, 0, -4],
+    position: [0, 0, -4.1], // 開いた扉は壁の中へ収まる
     view: new DoorView(door, { style: 'slide', surface: 'wood', color: 0x6b4426 }),
     label: '引き戸',
     prompts: () => !door.state.open // 時計が合うと開き、以後は開いたまま
