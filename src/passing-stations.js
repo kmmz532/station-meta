@@ -83,7 +83,7 @@ function stationUndergroundStop(context, parent, place, y) {
   stationStopFence(context, parent, place, y);
 
   // 柱。駅の色の帯を巻く
-  for (const dx of [-26, -18, -10, 3.4]) {
+  for (const dx of [-24.2, -16.4, -8.6, 3.4]) {
     glowing([0.5, top, 0.5], [x + dx, top / 2, -32.6], 'tile', 0xd9d4c4, 0.22);
     glowing([0.54, 0.3, 0.54], [x + dx, 1.9, -32.6], 'tile', tile, 0.35, thin);
   }
@@ -118,11 +118,12 @@ function stationUndergroundStop(context, parent, place, y) {
   label('本日の営業は終了', 1.0, 0.2, '#f7f6f0', '#a3231a', [door, 1.5, back - 0.074]);
 }
 
-// ホームの柵。1両目の扉の所だけを空ける
+// ホームの柵。扉の所を空ける
 function stationStopFence(context, parent, place, y) {
   const { THREE } = Metaroom, z = PLATFORM_TRACK.edge + 0.14, posts = [];
-  const [x0, x1] = stationPlatformSpan(place), [a, b] = STATION_TRAIN.doors.map((at) => place.x + at), half = 0.75;
-  for (const [from, to] of [[x0 + 0.2, a - half], [a + half, b - half], [b + half, x1 - 0.2]]) {
+  const [x0, x1] = stationPlatformSpan(place), half = 0.75;
+  const doors = [-STATION_TRAIN_CAR.pitch, 0].flatMap((car) => STATION_TRAIN.doors.map((at) => place.x + car + at));
+  for (const [from, to] of [x0 + 0.2, ...doors, x1 - 0.2].slice(0, -1).map((from, k, line) => [from + (k ? half : 0), k < doors.length ? line[k + 1] - half : x1 - 0.2])) {
     for (const h of [0.09, 0.97]) context.objects.addBox({ size: [to - from, 0.06, 0.08], position: [(from + to) / 2, y + h, z], surface: 'steel', color: 0xb9bcc0, parent });
     const n = Math.round((to - from) / 0.25);
     for (let k = 0; k <= n; k += 1) posts.push([from + (to - from) * k / n, y + 0.47, z]);

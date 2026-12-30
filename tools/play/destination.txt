@@ -7,7 +7,7 @@ press:train.destination/行先の取っ手
 press:train.destination/行先
 expect:app.entities.get('train.destination').state.chosen === 2
 # 謎9の後半。点検盤から試運転に出て、消えている灯（2・5）を車窓から見つけ、赤信号で報告する
-go:-3.4,-37.6
+go:-4.06,-37.7
 press:train.trial/出発
 look:north:10
 wait:9000
@@ -46,7 +46,7 @@ expect:app.entities.get('misaki.beacon').state.accepted
 wait:1500
 look:north:-30
 use:合図灯
-go:338,-34;338,-37.6;330,-37.6;322.6,-37.6
+go:338,-34;338,-37.6;330,-37.6;321.94,-37.7
 press:train.trial/出発
 expect:app.entities.get('platform.train').state.leg === 'home'
 wait:9000

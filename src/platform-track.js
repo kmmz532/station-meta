@@ -69,7 +69,7 @@ function stationBuildPlatformFence(context) {
   const o = context.objects;
   const { edge } = PLATFORM_TRACK;
   const z = edge + 0.1; // 縁の内側（ホームの上）
-  const segments = [[-27, -5.0], [-3.4, 6.5], [9.5, 11.4], [13.0, 15]];
+  const segments = [[-25.6, -24.22], [-22.62, -8.1], [-6.5, -5.0], [-3.4, 6.5], [9.5, 11.4], [13.0, 15]];
   segments.forEach(([x0, x1]) => {
     const len = x1 - x0, cx = (x0 + x1) / 2;
     o.addBox({ size: [len, 0.06, 0.08], position: [cx, 0.97, z], surface: 'steel', color: 0xb9bcc0 });  // 上の手すり
@@ -81,7 +81,7 @@ function stationBuildPlatformFence(context) {
   });
 
   // 階段の両脇の手すり（ホームの床から、階段の穴へ落ちないようにする）
-  [6.42, 9.58].forEach((x) => {
+  [-25.52, 6.42, 9.58].forEach((x) => {
     o.addBox({ size: [0.08, 0.06, 2.0], position: [x, 0.97, -34.6], surface: 'steel', color: 0xb9bcc0 });
     o.addBox({ size: [0.08, 0.06, 2.0], position: [x, 0.09, -34.6], surface: 'steel', color: 0xb9bcc0 });
     for (let k = 0; k <= 8; k += 1) o.addBox({ size: [0.04, 0.94, 0.04], position: [x, 0.47, -35.58 + k * 0.245], surface: 'steel', color: 0xb9bcc0 });
@@ -89,9 +89,9 @@ function stationBuildPlatformFence(context) {
 
   // 可動柵。電車の動きに合わせて自動で開閉する。閉じている間は通れない。hold を付けた柵は、電車がいないときも手で開く
   const { PlatformGate, PlatformGateView } = stationPlatformGateClasses();
-  const place = (id, { width, position, opens, hold = 0, locked, label }) => {
+  const place = (id, { width, position, opens, hold = 0, below = false, locked, label }) => {
     const gate = new PlatformGate({ width, height: 1.1, thickness: 0.1, locked: () => locked });
-    Object.assign(gate, { opens, hold });
+    Object.assign(gate, { opens, hold, below });
     context.entities.place(id, gate, { position, view: new PlatformGateView(gate), label, prompts: () => !gate.state.open });
   };
   // 電車の扉が閉まり始めてから、柵が閉まる
@@ -99,29 +99,37 @@ function stationBuildPlatformFence(context) {
     const { phase, t } = world?.object('platform.train')?.state ?? {}, { start, chime } = STATION_TRAIN, after = chime + 0.8;
     return phase === 'stopped' || (phase === 'testing' && t < after - start) || (phase === 'leaving' && t < after);
   };
-  place('platform.gate.west', { width: 1.6, position: [-4.2, 0, z], opens: beside, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
-  place('platform.gate.east', { width: 1.6, position: [12.2, 0, z], opens: beside, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
+  for (const [name, x] of [['west', -4.2], ['east', 12.2], ['rear.west', -23.42], ['rear.east', -7.3]])
+    place(`platform.gate.${name}`, { width: 1.6, position: [x, 0, z], opens: beside, hold: 6, locked: '電車が動いています。下がってお待ちください', label: '可動柵' });
   // 階段の柵。地上に出た後は、電車が岬公園駅にいる間も開ける
   const clear = (world) => ['gone', ...(stationCleared(world) ? ['visiting'] : [])].includes(world?.object('platform.train')?.state.phase);
   place('platform.gate.stairs', { width: 3, position: [8, 0, -33.5], opens: clear, locked: '電車が出るまで、線路には下りられません', label: '階段の柵' });
+  // 西の端の柵。線路に取り残された人が、電車がいる間もホームへ上がれる。ホームの側からは開かない
+  place('platform.gate.end', { width: 1.2, position: [-26.3, 0, -33.5], opens: () => false, hold: 6, below: true, locked: '電車が動いています', label: '係員用の柵' });
 }
 
 function stationPlatformGateClasses() {
   const { THREE, Door, ObjectView, surfaceMesh } = Metaroom;
 
-  // opens(world) は、自動で開いている間か。hold は、手で開けたときに閉まるまでの秒数（0 なら手では開かない）
+  // opens(world) は、自動で開いている間か。hold は、手で開けたときに閉まるまでの秒数（0 なら手では開かない）。
+  // below なら、線路の側にいる人だけが、いつでも開けられる
   class PlatformGate extends Door {
     static state = { left: 0 };
 
     get train() { return this.world?.object('platform.train')?.state.phase; }
 
-    toggle() {
+    toggle(player) {
+      if (this.below) {
+        if (this.world.player(player.id).position.y > -0.2) return this.refuse('線路の側からだけ開きます');
+        this.state.left = this.hold;
+        return;
+      }
       if (!this.hold || !['away', 'gone', 'testing', 'visiting'].includes(this.train)) return super.toggle();
       this.state.left = this.hold;
     }
 
     tick(dt) {
-      if (this.state.left > 0) this.state.left = ['arriving', 'leaving'].includes(this.train) ? 0 : Math.max(0, this.state.left - dt);
+      if (this.state.left > 0) this.state.left = !this.below && ['arriving', 'leaving'].includes(this.train) ? 0 : Math.max(0, this.state.left - dt);
       const open = this.opens(this.world) || this.state.left > 0;
       if (this.state.open !== open) this.state.open = open;
     }
@@ -148,7 +156,7 @@ function stationPlatformGateClasses() {
         return lamp.material;
       });
       // 電車がいない間は、柵が開いていても、ホームの縁で体を止める
-      if (gate.hold) {
+      if (gate.hold && !gate.below) {
         this.edge = new THREE.Mesh(new THREE.BoxGeometry(width, 1.1, 0.04), new THREE.MeshBasicMaterial({ visible: false }));
         this.edge.position.set(0, 0.55, -0.12);
         this.add(this.solid(this.edge, { top: false }));

@@ -1,6 +1,6 @@
 # 地上に出た後の自由運転。各停で市役所前から、岬公園・米田温泉・川端を経て米田へ戻る
 load:tools/play/state/city.json
-go:548,-37.6
+go:648,-37.6
 press:train.destination/行先の取っ手
 press:train.destination/種別
 expect:app.entities.get('train.destination').state.local === true

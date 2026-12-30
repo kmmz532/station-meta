@@ -77,6 +77,10 @@ function stationStartSaving(context) {
       const { objects } = saved.entities;
       saved.entities.moved = Object.keys(objects).filter((id) => id === 'platform.train' || objects[id].parent || objects[id].following ||
         entities.get(id)?.component(Metaroom.Holdable));
+      // 車内の台は、今の配置に合わせる
+      const { x, z } = STATION_TRAIN;
+      for (const [id, at, yaw] of [['train.destination', STATION_DEST.at, -Math.PI / 2], ['train.trial', STATION_TRIAL.board, 0]])
+        if (objects[id]?.parent) Object.assign(objects[id], { position: { x: at[0] - x, y: at[1], z: at[2] - z }, yaw });
       entities.load(saved.entities);
       place = saved.at;
     }

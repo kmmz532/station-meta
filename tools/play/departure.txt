@@ -2,11 +2,11 @@
 load:tools/play/state/lantern.json
 go:12.1,-35.0
 go:12.1,-32.5
-go:-22.5,-32.5
-go:-22.5,-33.6
+go:-20.5,-32
+go:-23.6,-30
 use:合図を出す
 expect:app.entities.get('platform.signal').state.message.includes('白い丸')
-go:-23.5,-33.6
+go:-24.6,-30
 eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
 use:合図を出す
 expect:app.entities.get('platform.signal').state.message.includes('発車の合図ではありません')

@@ -10,7 +10,7 @@ const STATION_TRIAL = Object.freeze({
   empty: 8,         // 誰も乗っていないとき、駅へ戻るまで（秒）
   lamps: [40, 53, 66, 79, 92, 105], // 点検灯の位置（x）。1・3・5は北（進む向きの左）、2・4・6は南の壁
   dark: [2, 5],     // 消えている灯
-  board: [-4.68, 0, -37.6] // 点検盤の位置（停車中）。西の端の、貫通扉の手前
+  board: [-4.06, 0, -38.83] // 点検盤の位置（停車中）。1両目の西の端の、扉の向かいの壁
 });
 
 // 区間（leg）の終わりの位置と、最高の速さ（m/s）。out は赤信号まで、again は後退、onward は岬公園駅まで、home は米田駅まで
@@ -73,7 +73,7 @@ function stationTrialClasses() {
       if (tested && phase === 'stopped' && !free) return this.refuse('試運転は済んでいます。ホームで出発の合図を出してください');
       if (this.world.object('train.destination').state.chosen === null) return this.refuse('先に、運転台で行先を決めてください');
       // 閉まる扉に挟まれる所に人がいないか
-      const inDoorway = ({ position: p }) => p && STATION_TRAIN.doors.some((at) => Math.abs(p.x - train.position.x - at) < 0.8) && Math.abs(p.z - train.position.z - 1.6) < 0.36;
+      const inDoorway = ({ position: p }) => p && [0, STATION_TRAIN_CAR.pitch].some((back) => STATION_TRAIN.doors.some((at) => Math.abs(p.x - train.position.x + back - at) < 0.8)) && Math.abs(p.z - train.position.z - 1.6) < 0.36;
       if (this.world.players.some(inDoorway)) return this.refuse('扉の前に人がいます。奥へ進んでください');
       if (free && Math.abs(stationStopX(target) - train.position.x) < 1) return this.refuse(`ここは ${stationStopName(target)}駅です。運転台で、ほかの行先を選んでください`);
       if (free && !this.world.object('train.destination').state.local && STATION_LINE_STOPS[target]?.pass) return this.refuse(`急行は、${stationStopName(target)}駅に止まりません。種別を「各停」にしてください`);
@@ -278,12 +278,12 @@ function stationTrialClasses() {
 function stationBuildTrainTrial(context) {
   const { TrainTrial, TrainTrialView, TunnelLamps, TunnelLampsView } = stationTrialClasses();
   const trial = new TrainTrial(), board = new TrainTrialView(trial);
-  context.entities.place('train.trial', trial, { position: STATION_TRIAL.board, yaw: Math.PI / 2, room: 'station', view: board, label: '点検盤', prompts: false });
+  context.entities.place('train.trial', trial, { position: STATION_TRIAL.board, yaw: 0, room: 'station', view: board, label: '点検盤', prompts: false });
   const lamps = new TunnelLamps();
   context.entities.place('tunnel.lamps', lamps, { position: [STATION_TRIAL.halt / 2, 0, PLATFORM_TRACK.trackZ], view: new TunnelLampsView(lamps), prompts: false });
   // 3人称のカメラが車体の外（盤の裏）にある間は、人を隠さないよう盤を消す
   context.hooks.on('frame', (dt, camera) => {
-    const front = camera.position.x > board.position.x - 0.1;
+    const front = camera.position.z > board.position.z - 0.1;
     for (const child of board.children) if (!board.solids.has(child)) child.visible = front;
   });
   // 天井の蛍光灯。光源は置かず、車内の灯で壁を照らす

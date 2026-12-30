@@ -1,7 +1,8 @@
 // 終電（謎8）。シャッターが開いた後、最初の1人がホームの中ほどまで進むと、西のトンネルから入ってきて止まり、扉が開く。
 // 規則（進みと位置）は StationTrain、見た目（モデル・扉・車内・灯）と音は StationTrainView に分ける。
 // 行先が決まると、人を乗せて試運転に出る（train-trial.js）。
-// 2両編成の急行。乗れるのは東の1両目だけで、西の2両目（train-car.js）は扉を締め切っている。
+// 2両編成の急行。車両の作りは train-car.js。x は東の1両目の中央で、西の2両目へは貫通路を歩いて移れる。
+// 岬公園駅だけはホームが短く、2両目の扉は開かない。
 // 位置は進み（phase・leg・t）だけから求めるため、後から参加しても、保存から始めても、同じ所に見える。
 
 const STATION_TRAIN = Object.freeze({
@@ -40,6 +41,9 @@ function stationTrainX(state) {
   if (phase === 'leaving') return x + (to - x) * Math.min(1, Math.max(0, t - start) / (leave - start)) ** 2; // 扉が閉まった後に動く
   return phase === 'gone' ? from : x; // 去った後は、次に来るときの所で待つ
 }
+
+// 床の高さ。勾配では、編成の中央の線路に合わせる
+const stationTrainY = (x) => stationTrackY(x - STATION_TRAIN_CAR.pitch / 2);
 
 function stationTrainClasses() {
   const { THREE, Carrier, EntityObject, Holdable, ObjectView, detachParts, surfaceMesh } = Metaroom;
@@ -86,7 +90,7 @@ function stationTrainClasses() {
       }
       const x = stationTrainX(state);
       if (this.position.x !== x) this.position.x = x;
-      const y = stationTrackY(x);
+      const y = stationTrainY(x);
       if (this.position.y !== y) this.position.y = y;
       // トンネルの中で部屋を切り替える。車内の物と、乗っている人も一緒に移る
       const room = stationRoomAt(x);
@@ -108,7 +112,7 @@ function stationTrainClasses() {
       this.state.phase = phase;
       this.state.t = 0;
       this.position.x = stationTrainX(this.state);
-      this.position.y = stationTrackY(this.position.x);
+      this.position.y = stationTrainY(this.position.x);
       this.state.empty = 0;
       if (phase === 'stopped' || phase === 'visiting') this.board();
       if (phase === 'leaving') this.returnBelongings();
@@ -162,7 +166,7 @@ function stationTrainClasses() {
     // 車内に置いたままの持ち物を、東の扉の前のホームへ移す（電車が去った後に、宙に残らないようにする）
     returnBelongings() {
       const left = this.world.components(Holdable).filter((part) => !part.state.heldBy).map((part) => part.object)
-        .filter(({ position }) => Math.abs(position.x - stopX) < 9.4 && Math.abs(position.z - z) < 1.8);
+        .filter(({ position }) => position.x > stopX - STATION_TRAIN_CAR.pitch - 9.4 && position.x < stopX + 9.4 && Math.abs(position.z - z) < 1.8);
       left.forEach((object, k) => { object.attachTo(null); object.position = { x: stopX + doors[1] - 0.8 + k * 0.4, y: 0, z: -34.4 }; });
     }
   }
@@ -183,104 +187,85 @@ function stationTrainClasses() {
       this.objects = objects;
       this.open = Number(this.doorsOpen); // 途中から参加した人には、開いた扉を見せる
       this.last = { phase: train.state.phase, x: stationTrainX(train.state) };
-      this.leaves = [];
-      this.model = objects.addModel('models/train', { height, rotationY: Math.PI / 2, position: [0, base, 0], collider: false, parent: this });
-      this.model.ready.then(() => { this.cutDoors(); this.clearWindows(); }).catch((error) => console.error(error));
+      // 1両目（東）と2両目（西）。root は車両の中央の、車内の床の高さが原点
+      this.cars = [0, -STATION_TRAIN_CAR.pitch].map((x, k) => {
+        const root = new THREE.Group();
+        root.position.x = x;
+        this.add(root);
+        const model = objects.addModel('models/train', { height, rotationY: Math.PI / 2, position: [0, base, 0], collider: false, parent: root });
+        const car = { x, root, model, leaves: [], shut: [], open: this.open };
+        model.ready.then(() => { this.cutDoors(car); stationClearTrainWindows(model, root); stationCutGangway(model, root, k ? 1 : -1); }).catch((error) => console.error(error));
+        return car;
+      });
       this.buildInside();
-      this.trailer = stationTrainTrailer(objects, this);
+      stationTrainGangway(this);
       this.buildLamps();
       this.sign = stationTrainSign();
       this.add(this.sign.front);
-      this.trailer.root.add(this.sign.rear);
+      this.cars[1].root.add(this.sign.rear);
       this.buildSolids();
-      this.interior({ size: [17.7, 2.2, 2.7], at: [0.15, floor, 0] }); // 3人称でも、カメラを車内に収める
-    }
-
-    // 窓ガラスの面（車体の側面の、窓の高さにある平らな面）を、車体から分けて透明にする
-    clearWindows() {
-      stationClearTrainWindows(this.model, this);
+      // 3人称でも、カメラを車内に収める
+      for (const { x } of this.cars) this.interior({ size: [17.7, 2.2, 2.7], at: [x, floor, 0] });
+      this.interior({ size: [2.6, 2, 0.8], at: [-STATION_TRAIN_CAR.pitch / 2, 0, 0] });
     }
 
     // 体を止める所と、立てる所（床・壁・座席）。車体と一緒に動く。扉の所は、開いている間だけ通れる
     buildSolids() {
-      const wall = (x0, x1, z0, z1, y0, y1, top = false) => stationSolid(this, [x1 - x0, y1 - y0, z1 - z0], [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], top);
-      const half = 0.58; // 扉の幅の半分
-      wall(-9.3, 9.3, -1.6, 1.86, -0.2, 0, true); // 出入口の床。ホームの縁まで届く
-      for (const [end, rate] of steps) wall(-end, end, -1.6, 1.6, 0, floor * rate, true); // 段と、客室の床
-      [[-9.3, doors[0] - half], [doors[0] + half, doors[1] - half], [doors[1] + half, 9.3]].forEach(([a, b]) => wall(a, b, 1.5, 1.62, 0, 2.6));
-      this.shut = doors.map((at) => wall(at - half, at + half, 1.5, 1.62, 0, 2.6));
-      wall(-9.3, 9.3, -1.62, -1.5, 0, 2.6);
-      for (const end of [-9.4, 9.3]) wall(end, end + 0.1, -1.6, 1.6, 0, 2.6);
-      for (const side of [-1, 1]) for (const cx of [-4.3, 0, 4.3]) wall(cx - 1.9, cx + 1.9, side > 0 ? 0.98 : -1.5, side > 0 ? 1.5 : -0.98, floor, floor + 0.46, true);
+      const half = 0.58, pass = 0.45; // 扉と、貫通路の幅の半分
+      this.cars.forEach((car, k) => {
+        const wall = (x0, x1, z0, z1, y0, y1, top = false) => stationSolid(this, [x1 - x0, y1 - y0, z1 - z0], [car.x + (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], top);
+        wall(-9.3, 9.3, -1.6, 1.86, -0.2, 0, true); // 出入口の床。ホームの縁まで届く
+        for (const [end, rate] of steps) wall(-end, end, -1.6, 1.6, 0, floor * rate, true); // 段と、客室の床
+        [[-9.3, doors[0] - half], [doors[0] + half, doors[1] - half], [doors[1] + half, 9.3]].forEach(([a, b]) => wall(a, b, 1.5, 1.62, 0, 2.6));
+        car.shut = doors.map((at) => wall(at - half, at + half, 1.5, 1.62, 0, 2.6));
+        wall(-9.3, 9.3, -1.62, -1.5, 0, 2.6);
+        for (const side of [-1, 1]) {
+          const x = side > 0 ? 9.3 : -9.4;
+          if ((side < 0) === (k === 0)) for (const [a, b] of [[-1.6, -pass], [pass, 1.6]]) wall(x, x + 0.1, a, b, 0, 2.6);
+          else wall(x, x + 0.1, -1.6, 1.6, 0, 2.6);
+          for (const cx of [-4.3, 0, 4.3]) wall(cx - 1.9, cx + 1.9, side > 0 ? 0.98 : -1.5, side > 0 ? 1.5 : -0.98, floor, floor + 0.46, true);
+        }
+      });
+      // 貫通路
+      const x0 = 9.3 - STATION_TRAIN_CAR.pitch, w = -9.3 - x0, cx = x0 + w / 2;
+      stationSolid(this, [w, 0.2, pass * 2 + 0.2], [cx, -0.1, 0], true);
+      for (const side of [-1, 1]) stationSolid(this, [w, 2.4, 0.1], [cx, 1.2, side * (pass + 0.05)]);
     }
 
     // 車体と一体の扉4枚（ホーム側の2か所）を切り離す。モデルから見て -X がホーム側、+Z が進む向き
-    cutDoors() {
-      const parts = detachParts(this.model, (center, size) => {
+    cutDoors(car) {
+      const parts = detachParts(car.model, (center, size) => {
         if (center.x > -1.35 || size.z > 0.7 || center.y < 0.7 || center.y > 3.3) return null;
         const door = doors.findIndex((at) => Math.abs(center.z - at) < 0.6);
         return door < 0 ? null : `${door}:${center.z < doors[door] ? -1 : 1}`;
       });
-      this.leaves = Object.entries(parts).map(([name, leaf]) => ({ leaf, side: Number(name.split(':')[1]) }));
-      this.slideDoors();
+      car.leaves = Object.entries(parts).map(([name, leaf]) => ({ leaf, side: Number(name.split(':')[1]) }));
+      this.slideDoors(car);
     }
 
-    slideDoors() {
-      for (const { leaf, side } of this.leaves) leaf.position.set(this.open > 0 ? -0.05 : 0, 0, side * 0.56 * this.open);
+    slideDoors({ leaves, open }) {
+      for (const { leaf, side } of leaves) leaf.position.set(open > 0 ? -0.05 : 0, 0, side * 0.56 * open);
     }
 
-    // 車内。長い座席・仕切りの棒・つり革・灯
+    // 車内。両方の車両に同じ物を付ける
     buildInside() {
-      const room = new THREE.Group();
-      room.position.y = floor;
-      this.add(room);
-      const makeSeat = stationTrainSeats();
-      for (const side of [-1, 1]) {
-        for (const x of [-4.3, 0, 4.3]) {
-          const { root, cushion } = makeSeat();
-          root.position.set(x, 0, side * 1.5);
-          root.rotation.y = side > 0 ? Math.PI : 0;
-          room.add(root);
-          this.seat(cushion, { yaw: side > 0 ? Math.PI : 0 });
-        }
-        part(room, new THREE.CylinderGeometry(0.014, 0.014, 12.8, 12), steel(), 0, 2.1, side * 0.75).rotation.z = Math.PI / 2;
-        for (let k = 0; k < 16; k++) {
-          const x = -6 + k * 0.8;
-          part(room, new THREE.BoxGeometry(0.025, 0.24, 0.008), paint(0x3b2f28, 0.8), x, 1.98, side * 0.75);
-          part(room, new THREE.TorusGeometry(0.05, 0.009, 10, 24), paint(0xe9e4d6, 0.4), x, 1.81, side * 0.75).rotation.y = Math.PI / 2;
-        }
-      }
-      // 出入口から客室へ上がる段
-      for (const end of [-1, 1]) for (const [from, rate, to] of [[7.45, 1 / 3, 7.2], [7.2, 2 / 3, 6.9]]) {
-        const step = surfaceMesh(new THREE.BoxGeometry(from - to, floor * rate, 2.9), 'steel', { color: 0x6f6a62 });
-        step.position.set(end * (from + to) / 2, floor * rate / 2, 0);
-        this.add(step);
-      }
-      // LCD。4つの扉の上に、車内へ向けて付ける
       this.lcd = stationTrainLcd();
       this.lcdTime = 0;
-      for (const x of doors) for (const side of [-1, 1]) {
-        const screen = this.lcd.panel();
-        screen.position.set(x, STATION_TRAIN.lcd, side * 1.37);
-        screen.rotation.set(0.32, side > 0 ? Math.PI : 0, 0, 'YXZ'); // 見上げて読めるよう、下へ傾ける
-        this.add(screen);
-      }
       this.tubes = new THREE.MeshStandardMaterial({ color: 0xf4efe0, emissive: 0xfff0cf, emissiveIntensity: 1.2 });
-      for (const x of [-4.5, -1.5, 1.5, 4.5]) part(room, new THREE.BoxGeometry(1.2, 0.05, 0.16), this.tubes, x, 2.5, 0);
-      this.inside = new THREE.PointLight(0xfff0cf, 0, 13, 1.4);
-      this.inside.position.set(0, 2.0, 0);
-      room.add(this.inside);
+      for (const car of this.cars) car.inside = stationTrainInside(this, car.root);
     }
 
     // 前照灯と尾灯。編成の両端に両方あり、進む向きの端に前照灯がつく
     buildLamps() {
+      const rim = new THREE.MeshStandardMaterial({ color: 0x3a3634, roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide });
       const glow = (color) => new THREE.MeshStandardMaterial({ color: 0x55534c, emissive: color, emissiveIntensity: 0, roughness: 0.3 });
-      this.lamps = [[this, 1], [this.trailer.root, -1]].map(([car, way]) => {
-        const x = way * 9.37;
+      this.lamps = [1, -1].map((way) => {
+        const car = this.cars[way > 0 ? 0 : 1].root, x = way * (way > 0 ? 9.44 : 9.66); // 2両目の端には、モデルの灯具がある
         const head = glow(0xfff3d0), tail = glow(0xff2a1c);
         for (const side of [-1, 1]) {
-          part(car, new THREE.CircleGeometry(0.11, 28), head, x, 0.35, side * 1.0).rotation.y = way * Math.PI / 2;
-          part(car, new THREE.CircleGeometry(0.07, 24), tail, x, 0.35, side * 1.24).rotation.y = way * Math.PI / 2;
+          part(car, new THREE.CircleGeometry(0.085, 28), head, x, 0.66, side * 0.96).rotation.y = way * Math.PI / 2;
+          part(car, new THREE.CircleGeometry(0.085, 28), tail, x, 0.66, side * 1.36).rotation.y = way * Math.PI / 2;
+          if (way > 0) for (const z of [0.96, 1.36]) part(car, new THREE.CylinderGeometry(0.105, 0.12, 0.1, 28, 1, true).rotateZ(-Math.PI / 2), rim, 9.4, 0.66, side * z);
         }
         return { x: car.position.x * (way < 0) + x, way, head, tail };
       });
@@ -289,7 +274,7 @@ function stationTrainClasses() {
       this.add(this.beam);
       // 地下駅のホームに降りた人を照らす灯。止まっている間だけともる
       this.platformLight = new THREE.PointLight(0xfff1d6, 0, 30, 1.2);
-      this.platformLight.position.set(-3, 2.9, 4.4);
+      this.platformLight.position.set(-STATION_TRAIN_CAR.pitch / 2, 2.9, 4.4);
       this.add(this.platformLight);
     }
 
@@ -303,8 +288,14 @@ function stationTrainClasses() {
       return (phase === 'testing' && t < chime - start) || (phase === 'leaving' && t < chime);
     }
 
+    // 岬公園駅では、2両目がホームから外れる
+    get short() {
+      const { phase, stop } = this.object.state;
+      return phase === 'visiting' && stop === 2;
+    }
+
     animating() {
-      return this.object.moving || this.loops.size > 0 || this.doorsOpen || this.open !== Number(this.doorsOpen); // 停車中はLCDが流れる
+      return this.object.moving || this.loops.size > 0 || this.doorsOpen || this.cars.some(({ open }) => open > 0); // 停車中はLCDが流れる
     }
 
     update(dt = 0) {
@@ -320,11 +311,9 @@ function stationTrainClasses() {
         tail.emissiveIntensity = here && !front ? 1.6 : 0;
         if (front) this.beam.position.x = x + way * 1.1;
       }
-      this.trailer.light.intensity = here ? 7 : 0;
-      this.trailer.settle(this.object.position.x);
       this.platformLight.intensity = phase === 'visiting' && this.object.state.stop !== 2 ? 24 : 0;
       this.beam.intensity = phase === 'arriving' ? Math.min(1, t / 2) * 22 : here ? 5 : 0;
-      this.inside.intensity = here ? 9 : 0;
+      for (const { inside } of this.cars) inside.intensity = here ? 9 : 0;
       if (this.doorsOpen || phase === 'testing' || this.lcdTime === 0) this.lcd.show(this.lcdTime += dt, target?.chosen ?? null, { ...this.object.state, free: cleared }, stationTrainX(this.object.state), target?.local);
       if (this.sign.show(returning ? STATION_HOME_STOP : target?.sign ?? null, target?.local, dt)) this.playSound('audio/switch', { range: 20 });
       // 扉
@@ -337,12 +326,16 @@ function stationTrainClasses() {
         if (goal) this.playSound(STATION_TRAIN.chimes.open, { range: 25 });
       }
       this.goal = goal;
-      for (const door of this.shut) door.visible = !(this.doorsOpen && goal);
-      if (this.open !== goal) {
+      this.open = goal;
+      if (this.doorsOpen) this.partial = this.short;
+      this.cars.forEach((car, k) => {
+        const want = k && this.partial ? 0 : goal;
+        for (const door of car.shut) door.visible = !(this.doorsOpen && want);
+        if (car.open === want) return;
         const step = Math.min(dt, 0.1) / 1.4;
-        this.open = goal > this.open ? Math.min(goal, this.open + step) : Math.max(goal, this.open - step);
-        this.slideDoors();
-      }
+        car.open = want > car.open ? Math.min(want, car.open + step) : Math.max(want, car.open - step);
+        this.slideDoors(car);
+      });
       // 音。走る間は、3.2 m 進むごとにレールの継ぎ目が鳴る（遅くなるほど間が空く）
       const x = stationTrainX(this.object.state);
       if (this.object.moving && Math.floor(x / 3.2) !== Math.floor(this.last.x / 3.2)) this.playSound('audio/clack', { range: 45 });
