@@ -30,7 +30,7 @@ function stationBuildPassingStations(context) {
     glowing([half * 2, top - 1.15, 0.2], [x, (top + 1.15) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
     glowing([half * 2, 1.15, 0.22], [x, 0.575, back + 0.1], 'tile', tile, 0.3);
     for (const side of [-1, 1]) glowing([0.2, top, back - mouthZ1], [x + side * (half - 0.1), top / 2, (back + mouthZ1) / 2], 'tile', 0xe9e4d6, 0.2);
-    glowing([half * 2, 0.2, back - mouthZ1 + 0.2], [x, top + 0.1, (back + mouthZ1) / 2 + 0.1], 'ceiling', 0xb8b4aa, 0.15);
+    glowing([half * 2, 0.2, back - mouthZ1], [x, top + 0.1, (back + mouthZ1) / 2 + 0.2], 'ceiling', 0xb8b4aa, 0.15);
     glowing([half * 2, mouthTop + 0.2 - top, 0.2], [x, (mouthTop + 0.2 + top) / 2, mouthZ1 + 0.1], 'concrete', 0x8d8b84, 0.05); // 天井から上の、線路側の垂れ壁
     for (const dx of [-7, -3.5, 0, 3.5, 7]) stationLamp(context, [x + dx, top, -33.8], { size: [1.6, 0.05, 0.2], light: false });
     // 駅名標。窓の高さに3枚

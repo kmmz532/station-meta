@@ -145,26 +145,43 @@ function stationMisakiStreet(context, group) {
     return mesh;
   };
 
+  // 立て札。3人称のカメラと人の間に入ったときに隠れるよう、部品を1枚の面（userData.panel）にまとめる
+  const standing = (x, width, height, build) => {
+    const sign = new THREE.Group(), before = group.children.length;
+    build();
+    sign.position.set(x, height / 2, -29.3);
+    sign.userData.panel = { width, height, depth: 0.1 };
+    for (const part of group.children.slice(before)) {
+      part.position.sub(sign.position);
+      sign.add(part);
+    }
+    group.add(sign);
+  };
+
   // 駅名標。電車の窓からも読める、柱2本の横長の板
-  for (const dx of [-1.42, 1.42]) box([0.09, 2.3, 0.09], [330 + dx, 1.15, -29.3], 'steel', 0x4a4f52, { collider: false });
-  box([2.76, 0.94, 0.06], [330, 1.78, -29.3], 'steel', 0x8b9294, { collider: false });
-  const name = stationNameFace(2, 'south', 2.7, 0.5);
-  name.position.set(330, 1.78, -29.334);
-  name.rotation.y = Math.PI;
-  group.add(name);
+  standing(330, 2.93, 2.3, () => {
+    for (const dx of [-1.42, 1.42]) box([0.09, 2.3, 0.09], [330 + dx, 1.15, -29.3], 'steel', 0x4a4f52, { collider: false });
+    box([2.76, 0.94, 0.06], [330, 1.78, -29.3], 'steel', 0x8b9294, { collider: false });
+    const name = stationNameFace(2, 'south', 2.7, 0.5);
+    name.position.set(330, 1.78, -29.334);
+    name.rotation.y = Math.PI;
+    group.add(name);
+  });
 
   // お知らせ
-  for (const dx of [-0.36, 0.36]) box([0.07, 2.0, 0.07], [325 + dx, 1.0, -29.3], 'wood', 0x5b3b22, { collider: false });
-  box([0.72, 1.0, 0.05], [325, 1.45, -29.3], 'wood', 0x5b3b22, { collider: false });
-  board(0.66, 0.92, [325, 1.45, -29.328], (g, W, H) => {
-    g.fillStyle = '#f1ecdb'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#20453c'; g.fillRect(0, 0, W, H * 0.17);
-    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `700 ${Math.round(H * 0.085)}px "Yu Gothic", sans-serif`; g.fillText('お知らせ', W / 2, H * 0.09);
-    g.fillStyle = '#2b2520'; g.textAlign = 'left'; g.font = `600 ${Math.round(H * 0.052)}px "Yu Gothic", sans-serif`;
-    ['米田線は、本日の終電を', 'もちまして、運転を終了', 'いたしました。', '', '合図灯は、備品箱に', 'お預かりしています。'].forEach((row, i) => g.fillText(row, W * 0.08, H * (0.28 + i * 0.105)));
-    g.textAlign = 'right'; g.fillText('米田駅長', W * 0.92, H * 0.92);
-  }, 900, 0.35);
+  standing(325, 0.79, 2, () => {
+    for (const dx of [-0.36, 0.36]) box([0.07, 2.0, 0.07], [325 + dx, 1.0, -29.3], 'wood', 0x5b3b22, { collider: false });
+    box([0.72, 1.0, 0.05], [325, 1.45, -29.3], 'wood', 0x5b3b22, { collider: false });
+    board(0.66, 0.92, [325, 1.45, -29.328], (g, W, H) => {
+      g.fillStyle = '#f1ecdb'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#20453c'; g.fillRect(0, 0, W, H * 0.17);
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `700 ${Math.round(H * 0.085)}px "Yu Gothic", sans-serif`; g.fillText('お知らせ', W / 2, H * 0.09);
+      g.fillStyle = '#2b2520'; g.textAlign = 'left'; g.font = `600 ${Math.round(H * 0.052)}px "Yu Gothic", sans-serif`;
+      ['米田線は、本日の終電を', 'もちまして、運転を終了', 'いたしました。', '', '合図灯は、備品箱に', 'お預かりしています。'].forEach((row, i) => g.fillText(row, W * 0.08, H * (0.28 + i * 0.105)));
+      g.textAlign = 'right'; g.fillText('米田駅長', W * 0.92, H * 0.92);
+    }, 900, 0.35);
+  });
 
   // 街灯。ホームの南の外側に立つ。球は発光する材質で表す
   const pole = new THREE.MeshStandardMaterial({ color: 0x2f3a36, metalness: 0.5, roughness: 0.45 });
