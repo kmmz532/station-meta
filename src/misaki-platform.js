@@ -216,11 +216,13 @@ function stationMisakiLand(context, group) {
     for (let k = 0; k < position.count; k += 1) {
       const x = position.getX(k), z = position.getZ(k);
       position.setY(k, height(x, z));
+      geometry.attributes.uv.setXY(k, x, z);
       const patch = 0.5 + 0.3 * Math.sin(x * 0.31 + z * 0.13) + 0.2 * Math.sin(z * 0.47 - x * 0.11);
       color.setHex(0x4d6a38).lerp(new THREE.Color(0x7c8450), patch * 0.55).toArray(colors, k * 3);
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
+    geometry.userData.metricUV = true; // 模様を、大きさによらず同じ細かさで敷く
     const mesh = surfaceMesh(geometry, 'soil', { color: 0xffffff });
     mesh.material = mesh.material.clone();
     mesh.material.vertexColors = true;
@@ -251,7 +253,9 @@ function stationMisakiLand(context, group) {
     const line = Array.from({ length: 29 }, (_, k) => front + (end - front) * k / 28);
     const outline = [[front, bedTop], ...line.map((x) => [x, stationMisakiCut(x, side) + 0.25]), [end, bedTop]];
     const make = (points, depth, at, color) => {
-      const wall = surfaceMesh(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(place(x), y))), { depth, bevelEnabled: false }), 'concrete', { color });
+      const geometry = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(place(x), y))), { depth, bevelEnabled: false });
+      geometry.userData.metricUV = true;
+      const wall = surfaceMesh(geometry, 'concrete', { color });
       wall.position.z = at;
       group.add(wall);
     };

@@ -228,11 +228,10 @@ expect:player.rooms.currentId() === 'station'
 expect:app.entities.get('platform.train').room === 'station'
 who:1
 wait:1500
-go:12.1,-37.6
 eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
 eval:(async () => { await app.entities.perform('train.lantern', 'recolor'); return app.entities.get('train.lantern').state.color })()
 # 謎10。2人目が車内に残っていると断り、降りると発車する
-go:12.1,-35;12.1,-32.5;-10.5,-32.5;-11.5,-33.6
+go:-4.1,-37.6;-4.1,-34.6;-4.1,-32.5;-10.5,-32.5;-11.5,-33.6
 use:合図を出す
 expect:app.entities.get('platform.signal').state.message.includes('車内')
 who:2
