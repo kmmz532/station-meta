@@ -1,0 +1,16 @@
+# 市役所前駅のホームから、通路と階段で地上の広場へ歩いて出て、同じ道で戻る
+load:tools/play/state/free.json
+# at: は直前の高さを使うため、ホームの高さは eval で指定する
+eval:player.group.position.set(636.9, -9, -32)
+wait:1500
+expect:Math.abs(player.group.position.y + 9) < 0.05
+go:636.9,-29;636.9,-22;636.9,-16.6
+expect:Math.abs(player.group.position.y + 4.44) < 0.05
+shot:city-out-up.png
+go:636.9,-10;636.9,-4;636.9,0
+expect:Math.abs(player.group.position.y) < 0.05
+shot:city-out-plaza.png
+go:636.9,-4;636.9,-10;636.9,-16.6
+shot:city-out-down.png
+go:636.9,-22;636.9,-29;636.9,-31.8
+expect:Math.abs(player.group.position.y + 9) < 0.05

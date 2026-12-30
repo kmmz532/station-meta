@@ -76,8 +76,11 @@ function stationUndergroundStop(context, parent, place, y) {
   // 床・奥の壁・両端の壁・天井・線路側の垂れ壁
   glowing([width, -bed, depth], [cx, bed / 2, middle], 'floorTile', 0xb9b4a8, 0.16);
   glowing([width, 0.012, 0.4], [cx, 0.006, front + 0.55], 'tactileBars', 0xe3b21c, 0.3, thin);
-  glowing([width, top - 1.15, 0.2], [cx, (top + 1.15) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
-  glowing([width - 0.02, 1.15, 0.22], [cx, 0.575, back + 0.1], 'tile', tile, 0.3);
+  const open = place === STATION_PASSING.city, door = x - 3.1, gap = STATION_CITY_EXIT.width / 2; // 市役所前だけ、奥の壁に出口が開いている
+  for (const [a, b] of open ? [[x0, door - gap], [door + gap, x1]] : [[x0, x1]]) {
+    glowing([b - a, top - 1.15, 0.2], [(a + b) / 2, (top + 1.15) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
+    glowing([b - a - 0.02, 1.15, 0.22], [(a + b) / 2, 0.575, back + 0.1], 'tile', tile, 0.3);
+  }
   for (const end of [x0 + 0.1, x1 - 0.1]) glowing([0.2, top, depth], [end, top / 2, middle], 'tile', 0xe9e4d6, 0.2);
   glowing([width, 0.2, back - mouthZ1], [cx, top + 0.1, (back + mouthZ1) / 2 + 0.2], 'ceiling', 0xb8b4aa, 0.15);
   glowing([width, mouthTop + 0.2 - top, 0.2], [cx, (mouthTop + 0.2 + top) / 2, mouthZ1 + 0.1], 'concrete', 0x8d8b84, 0.05);
@@ -103,8 +106,8 @@ function stationUndergroundStop(context, parent, place, y) {
   }
   for (const dx of [-20, -11, 3.4, 8.6]) o.addModel('models/bench', { width: 1.6, position: [x + dx, y, back - 0.6], rotationY: Math.PI, seat: true, parent });
 
+  if (open) return stationCityDoorway(parent, glowing, [door, y, back], top);
   // 出口。営業を終えて、シャッターが下りている
-  const door = x - 3.1;
   glowing([1.9, 2.3, 0.05], [door, 1.15, back - 0.025], 'steel', 0x7f888a, 0.14, thin);
   for (let k = 1; k < 15; k += 1) glowing([1.8, 0.025, 0.02], [door, k * 0.15, back - 0.06], 'steel', 0x596164, 0.1, thin);
   for (const side of [-1, 1]) glowing([0.1, 2.4, 0.15], [door + side * 0.98, 1.2, back - 0.065], 'steel', 0x3f4648, 0.1, thin);
@@ -119,6 +122,37 @@ function stationUndergroundStop(context, parent, place, y) {
   glowing([2.06, 0.4, 0.14], [door, 2.6, back - 0.07], 'steel', 0x3f4648, 0.1, thin);
   label('出口  Exit', 1.9, 0.32, '#f2c230', '#17211d', [door, 2.6, back - 0.144]);
   label('本日の営業は終了', 1.0, 0.2, '#f7f6f0', '#a3231a', [door, 1.5, back - 0.074]);
+}
+
+// 市役所前の、開いている出口。開口の上の壁・枠・行き先の表示
+function stationCityDoorway(parent, glowing, [x, y, back], top) {
+  const { THREE } = Metaroom, w = STATION_CITY_EXIT.width, h = 2.4, thin = { collider: false }, steel = 0x6f6a78;
+  glowing([w, top - h, 0.2], [x, (top + h) / 2, back + 0.1], 'tile', 0xe9e4d6, 0.3);
+  // 両側と上を巻く枠。通路を狭めないよう、内側へは12 mmだけ出す
+  for (const side of [-1, 1]) {
+    glowing([0.012, h, 0.26], [x + side * (w / 2 - 0.006), h / 2, back + 0.1], 'steel', steel, 0.16, thin);
+    glowing([0.12, h + 0.12, 0.045], [x + side * (w / 2 + 0.06), (h + 0.12) / 2, back - 0.02], 'steel', steel, 0.2, thin);
+  }
+  glowing([w, 0.012, 0.26], [x, h - 0.006, back + 0.1], 'steel', steel, 0.16, thin);
+  glowing([w, 0.12, 0.045], [x, h + 0.06, back - 0.02], 'steel', steel, 0.2, thin);
+  glowing([w, 0.008, 0.24], [x, 0.004, back + 0.1], 'steel', 0x8b9294, 0.12, thin); // くつずり
+  // 表示。ホームへ張り出した箱の、正面に書く
+  const wide = 3.1, tall = 0.56, at = 2.9;
+  glowing([wide + 0.08, tall + 0.08, 0.16], [x, at, back - 0.08], 'steel', 0x3f4648, 0.12, thin);
+  const map = stationCanvasTexture((g, W, H) => {
+    g.fillStyle = '#f2c230'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#17211d'; g.fillRect(W * 0.015, H * 0.09, H * 0.82, H * 0.82);
+    stationCityText(g, '↑', W * 0.015 + H * 0.41, H * 0.52, H * 0.68, '#f2c230', 'center');
+    stationCityText(g, '出口 1', W * 0.185, H * 0.36, H * 0.46, '#17211d', 'left', W * 0.255);
+    stationCityText(g, 'Exit', W * 0.2, H * 0.79, H * 0.26, '#17211d');
+    g.fillRect(W * 0.455, H * 0.14, W * 0.004, H * 0.72);
+    stationCityText(g, '市役所', W * 0.485, H * 0.31, H * 0.34, '#17211d');
+    stationCityText(g, '時計塔の広場', W * 0.485, H * 0.71, H * 0.34, '#17211d');
+  }, 1024, wide, tall);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.5 }));
+  face.position.set(x, y + at, back - 0.164);
+  face.rotation.y = Math.PI;
+  parent.add(face);
 }
 
 // ホームの柵。扉の所を空ける
