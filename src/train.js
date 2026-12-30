@@ -321,8 +321,7 @@ function stationTrainClasses() {
       this.wait = Math.max(0, (this.wait ?? 0) - dt);
       const goal = Number((this.doorsOpen && !this.wait) || this.closing);
       if (goal !== (this.goal ?? goal)) {
-        this.playSound('audio/door', { range: 25 });
-        this.playSound('audio/hiss', { range: 30 });
+        this.playSound(goal ? 'sounds/train-door-open' : 'sounds/train-door-close', { range: 30 });
         if (goal) this.playSound(STATION_TRAIN.chimes.open, { range: 25 });
       }
       this.goal = goal;
@@ -336,9 +335,7 @@ function stationTrainClasses() {
         car.open = want > car.open ? Math.min(want, car.open + step) : Math.max(want, car.open - step);
         this.slideDoors(car);
       });
-      // 音。走る間は、3.2 m 進むごとにレールの継ぎ目が鳴る（遅くなるほど間が空く）
       const x = stationTrainX(this.object.state);
-      if (this.object.moving && Math.floor(x / 3.2) !== Math.floor(this.last.x / 3.2)) this.playSound('audio/clack', { range: 45 });
       stationTrainSound(this, this.object.state);
       if (phase !== this.last.phase) {
         if (phase === 'testing' || phase === 'leaving') this.playSound(STATION_TRAIN.chimes.close, { range: 25 }); // 扉はこの後に閉まる

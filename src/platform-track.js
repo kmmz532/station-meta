@@ -184,7 +184,7 @@ function stationPlatformGateClasses() {
       if (this.amount === null) this.amount = goal;
       else if (this.amount !== goal) {
         if (this.amount === 1 - goal) {
-          this.playSound('audio/door', { range: 9 });
+          this.playSound('sounds/platform-gate', { range: 9 });
           // 柵の合図。電車のドアチャイム（train.js の chimes）とは、高さも節も変える
           this.playSound(goal ? 'audio/notes@0.1:G6 C7 E7' : 'audio/notes@0.13:C7 - - C7 - - C7', { range: 16 });
         }

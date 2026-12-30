@@ -45,7 +45,7 @@ function stationCutGangway(model, frame, end) {
     toView.copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld);
     const door = (vertex) => {
       at.fromBufferAttribute(position, vertex).applyMatrix4(toView);
-      return at.x * end > 8.5 && at.x * end < 9.3 && Math.abs(at.z) < 0.56 && at.y > -0.3 && at.y < 2.35;
+      return at.x * end > 8.5 && at.x * end < 9.8 && Math.abs(at.z) < 0.56 && at.y > -0.3 && at.y < 2.35;
     };
     const low = (face) => face.every((vertex) => at.fromBufferAttribute(position, vertex).applyMatrix4(toView).y < 0.06); // 床は残す
     const kept = [];
