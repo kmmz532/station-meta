@@ -364,4 +364,5 @@ function stationBuildTrain(context) {
   const train = new StationTrain();
   const view = new StationTrainView(train, context.objects);
   context.entities.place('platform.train', train, { position: [from, 0, z], room: 'station', view, prompts: false });
+  stationBuildTrainTilt(context, view);
 }
