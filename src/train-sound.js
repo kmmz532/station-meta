@@ -1,4 +1,4 @@
-// 電車が走る音。モーター（VVVFインバーター）と、車輪の響き。
+// 電車が走る音。モーター（VVVFインバーター）と、車輪の響きと、レールの継ぎ目。車輪と継ぎ目は録音（assets/sounds）。
 // インバーターは、速くなるほど1周期のパルスの数を減らす。切り替わるたびに音の高さが下がり、また上がっていく。
 
 const STATION_INVERTER = Object.freeze({
@@ -22,6 +22,26 @@ function stationMotorTone(speed) {
   return pulses === null ? { pulses: start[0], rate: start[1] / 50 } : { pulses, rate: frequency / 50 };
 }
 
+// レールの継ぎ目。車輪が1つ越えるたびに1回鳴らすため、速さによらず、台車ごとに「ガタン・ゴトン」と続く
+const STATION_JOINTS = Object.freeze({
+  rail: 25,       // 継ぎ目の間隔（m）
+  bogies: [6.3, -6.3], // 台車の中心（車両の中央から）
+  wheels: 2.1     // 台車の、前後の車輪の間隔
+});
+
+function stationTrainJoints(view, x) {
+  const last = view.jointX ?? x, { rail, bogies, wheels } = STATION_JOINTS;
+  view.jointX = x;
+  if (x === last || Math.abs(x - last) > 3) return; // 位置が飛んだとき（保存からの再開など）は鳴らさない
+  const ahead = Math.sign(x - last);
+  for (const car of [0, -STATION_TRAIN_CAR.pitch])
+    for (const bogie of bogies)
+      for (const side of [1, -1]) {
+        const wheel = car + bogie + side * wheels / 2;
+        if (Math.floor((x + wheel) / rail) !== Math.floor((last + wheel) / rail)) view.playSound(side === ahead ? 'sounds/joint-1' : 'sounds/joint-2', { range: 45 });
+      }
+}
+
 function stationTrainSound(view, state) {
   const { speed, push } = view.object.moving ? stationTrainPace(state) : { speed: 0, push: 0 };
   const running = speed > 0.03;
@@ -30,5 +50,6 @@ function stationTrainSound(view, state) {
   const load = running ? (push > 0.2 ? 0.34 : 0.05) : 0;
   for (const pulses of STATION_MOTORS)
     view.loopSound(`audio/motor:${pulses}`, { volume: pulses === tone.pulses ? load : 0, rate: tone.rate, range: 55 });
-  view.loopSound('audio/rumble', { volume: running ? Math.min(0.9, 0.12 + speed * 0.13) : 0, rate: 0.6 + Math.min(1, speed / 8) * 0.8, range: 60 });
+  view.loopSound('sounds/running', { volume: running ? Math.min(0.9, 0.12 + speed * 0.13) : 0, rate: 0.6 + Math.min(1, speed / 8) * 0.8, range: 60 });
+  stationTrainJoints(view, stationTrainX(state));
 }

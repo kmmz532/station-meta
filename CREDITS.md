@@ -10,4 +10,13 @@
 
 モデルは大きさを変えて使用しています。`train.glb` は、画像をWebP形式に変換し、扉を開閉できるように切り離したうえで、座席・つり革・LCDなどを追加しています。
 
-ほかの造形・絵はこのリポジトリで作成したもの、質感・音はMetaroomに含まれるものです。
+以下の音は、CC0（https://creativecommons.org/publicdomain/zero/1.0/）の録音を切り出し、加工したものです。`assets/sounds-embed.js` は、同じ音をまとめたファイルです。
+
+| ファイル | 名称 | 作者 | 出典 |
+|---|---|---|---|
+| assets/sounds/running.wav、joint-1.mp3、joint-2.mp3 | On a Train | unfa | https://freesound.org/s/162766/ |
+| assets/sounds/train-door-open.mp3、platform-gate.mp3（止まる音） | High Speed Train - 3 int high speed train entering station doors cu.mp3 | Anya_Media | https://freesound.org/s/556395/ |
+| assets/sounds/train-door-close.mp3（空気の音） | Kristoffer_Andersson_Transport_Subway_Door_Open_n_Close_XY_NR.wav | Kristoffer_Andersson | https://freesound.org/s/590144/ |
+| assets/sounds/train-door-close.mp3（閉まる音）、platform-gate.mp3（滑る音） | inside train between two Stations.wav | worldfire | https://freesound.org/s/150875/ |
+
+ほかの造形・絵はこのリポジトリで作成したもの、質感・ほかの音はMetaroomに含まれるものです。
