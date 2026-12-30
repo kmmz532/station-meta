@@ -146,7 +146,7 @@ function stationTrialClasses() {
       for (const x of [-0.723, 0.723]) add(this, new THREE.BoxGeometry(0.014, 0.944, 0.024), trim, x, 1.4, 0.066);
       for (const x of [-0.68, 0.68]) for (const y of [0.98, 1.82]) add(this, new THREE.SphereGeometry(0.011, 14, 8), trim, x, y, 0.071);
 
-      this.screen = drawn(this, [1.3, 0.3], [0, 1.66, 0.0715], 1300, () => {}, 0.55);
+      this.screen = drawn(this, [1.3, 0.3], [0, 1.66, 0.073], 1300, () => {}, 0.55);
       const on = 0xffd56a;
       this.lamps = [1, 2, 3, 4, 5, 6].map((no) => {
         const x = (no - 3.5) * 0.215;
@@ -157,8 +157,8 @@ function stationTrialClasses() {
         const glass = matte(0x3a3426, 0.25);
         glass.emissive.setHex(on);
         add(key, new THREE.CylinderGeometry(0.052, 0.056, 0.03, 40).rotateX(Math.PI / 2), glass, 0, 0, 0.02);
-        drawn(this, [0.1, 0.07], [x, 1.442, 0.0715], 200, label(String(no), '#22282a', '#f4f1e8', 0.95));
-        const tag = drawn(this, [0.13, 0.05], [x, 1.225, 0.0715], 260, () => {}, 0.35);
+        drawn(this, [0.1, 0.07], [x, 1.442, 0.073], 200, label(String(no), '#22282a', '#f4f1e8', 0.95));
+        const tag = drawn(this, [0.13, 0.05], [x, 1.225, 0.073], 260, () => {}, 0.35);
         this.button(key, 'mark', no, { label: `${no}番の点検灯`, sound: 'audio/switch' });
         return { glass, tag };
       });
@@ -168,7 +168,7 @@ function stationTrialClasses() {
         this.add(key);
         add(key, new THREE.CylinderGeometry(0.068, 0.072, 0.014, 40).rotateX(Math.PI / 2), trim, 0, 0, 0.006);
         add(key, new THREE.CylinderGeometry(0.052, 0.055, 0.036, 40).rotateX(Math.PI / 2), matte(color, 0.35), 0, 0, 0.024);
-        drawn(this, [0.2, 0.09], [x + 0.2, 1.055, 0.0715], 400, label(text, '#e9e4d6', '#1d1d1f'));
+        drawn(this, [0.2, 0.09], [x + 0.2, 1.055, 0.073], 400, label(text, '#e9e4d6', '#1d1d1f'));
         this.button(key, name, null, { label: text, sound: 'audio/switch' });
       }
       stationSolid(this, [1.5, 1.9, 0.32], [0, 0.95, -0.1]);
@@ -235,7 +235,7 @@ function stationTrialClasses() {
         root.rotation.y = north ? 0 : Math.PI;
         this.add(root);
         add(root, new THREE.BoxGeometry(1.5, 0.82, 0.07), metal, 0, 0, 0.035);
-        drawn(root, [0.66, 0.7], [-0.36, 0, 0.0715], 500, label(String(no), '#f2efe4', '#14181a', 0.98), 0.75);
+        drawn(root, [0.66, 0.7], [-0.36, 0, 0.073], 500, label(String(no), '#f2efe4', '#14181a', 0.98), 0.75);
         add(root, new THREE.CylinderGeometry(0.31, 0.33, 0.05, 44).rotateX(Math.PI / 2), matte(0xb9bdb8, 0.3, 0.7), 0.37, 0, 0.09);
         const glass = matte(0x2b2a26, 0.25);
         glass.emissive.setHex(0xffc94d);
