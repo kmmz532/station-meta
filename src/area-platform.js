@@ -8,8 +8,8 @@ function stationBuildPlatform(context) {
     height: platformHeight,
     position: platformCenter,
     floor: false,
-    wall: 'concrete',
-    ceiling: 'ceiling',
+    wall: { surface: 'plaster', color: 0xd3cfc3 },
+    ceiling: { surface: 'ceiling', color: 0xd8d5cb },
     openings: {
       south: [{ at: 6, width: 3, height: doorHeight }], // コンコースとの出入口（シャッターは後の段階）
       north: [{ at: 14, width: 3, height: doorHeight }], // 非常口。線路の向こうの地下通路へ
@@ -32,10 +32,8 @@ function stationBuildPlatform(context) {
   o.addBox({ size: [5.5, 0.02, 0.6], position: [12.25, 0.01, -34.95], surface: 'tactileBars', collider: false });
   stationBuildPlatformTrack(context); // 線路・トンネルの口・柵・可動柵
 
-  // 天井の照明
-  stationLamp(context, [-20, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
-  stationLamp(context, [-7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
-  stationLamp(context, [7, platformHeight, -30.6], { size: [2.2, 0.06, 0.4], intensity: 22, distance: 24 });
+  // 天井の光源。見える照明器具は platform-decor.js に並べる
+  for (const x of [-20, -7, 7]) o.addLight({ position: [x, platformHeight - 2.3, -32.4], color: 0xfff1d6, intensity: 20, distance: 24 });
   return platform;
 }
 

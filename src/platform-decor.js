@@ -58,8 +58,15 @@ function stationBuildPlatformDecor(context) {
     flat([0.4, 0.3, columnZ - 0.25 - north], [x, top - 0.15, (north + columnZ - 0.25) / 2], 'concrete', 0x8f8b80);
   }
 
-  // 蛍光灯の列（発光だけ。光源は既にある2つを使う）と、壁際の配管
-  for (const x of [-24, -18.4, -12.7, -7, 0, 7, 12.7]) for (const z of [-28.8, -33.4]) stationLamp(context, [x, top, z], { size: [1.5, 0.08, 0.22], light: false });
+  // 照明の列（発光だけ。光源は area-platform.js）。梁の間ごとに、線路に平行な長い灯具を下げる
+  const bays = [west, ...columns, east].map((x, k, all) => [x, all[k + 1]]).slice(0, -1);
+  for (const [x0, x1] of bays) for (const z of [-28.7, -33.6]) {
+    const long = x1 - x0 - 1.1, x = (x0 + x1) / 2;
+    if (long < 1) continue;
+    flat([long + 0.08, 0.09, 0.3], [x, top - 0.045, z], 'steel', 0xb9bcb8);
+    stationLamp(context, [x, top - 0.09, z], { size: [long, 0.03, 0.2], light: false });
+  }
+  // 壁際の配管
   const pipes = (y, wall, gap, r, color) => { // gap は壁から管の中心まで
     const out = wall === north ? 1 : -1, z = wall + out * gap;
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(r, r, east - west, 20), new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.45 }));
