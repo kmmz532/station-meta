@@ -114,7 +114,7 @@ function stationTrainSeats() {
       const x = end * (length / 2 + 0.03);
       add(new THREE.Mesh(arm, chrome), x);
       add(new THREE.Mesh(side, surfaceMesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), 'steel', { color: 0x6b655c }).material), x - 0.007);
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.6, 20), chrome), x, 1.3, 0.5); // つかまる棒
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.82, 20), chrome), x, 1.41, 0.5); // つかまる棒
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.02, 24), chrome), x, 0.01, 0.5);
     }
     return { root, cushion };
