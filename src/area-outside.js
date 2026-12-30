@@ -1,13 +1,31 @@
 // 夜明けの駅前。地下通路の階段を上がった所にある。地面の高さは STATION_SURFACE.top。
 // 階段の出口は西を向く。広場の先（西）に南北の通りがあり、通りの向こうと、広場の北・南・東を建物が囲む。
-// 時刻は、出口に着いた人の画面で 5:30 から 6:20 まで約70秒かけて進む（stationNow を daylight プラグインが読む）。
+// 時刻は、脱出するまで夜中の 1:10 とする。地下通路に入ると 5:30 になり、出口に着いた人の画面で 6:20 まで約70秒かけて進む
+// （stationNow を daylight プラグインが読む）。
 
-const STATION_DAWN = { minutes: 330 }; // 0時からの分
+const STATION_NIGHT = 70; // 始まりの時刻（1:10）。0時からの分
+const STATION_DAWN = { minutes: STATION_NIGHT }; // 今の時刻。0時からの分
+const STATION_MORNING = 380; // 脱出した後の時刻（6:20）
 // 屋外の場所ごとの、朝の光の [位置, 向ける先]
 const STATION_SUNS = Object.freeze({
   station: [[60, 26, -34], [-40, STATION_SURFACE.top, -52]],
-  city: [[690, 46, -50], [637, 0, 20]] // 市役所の正面（北向き）に当てる
+  city: [[690, 46, -50], [637, 0, 20]], // 市役所の正面（北向き）に当てる
+  misaki: [[420, 34, 10], [330, 0, -60]] // 灯台と返信灯の、ホームから見える側に当てる
 });
+// 岬公園の月の位置（海の上の、灯台の左）。夜の光は、ここから差す
+const STATION_MOON = Object.freeze([278, 39, -121]);
+// 夜の度合い。夜中は1、朝は0
+const stationNightLevel = () => 1 - Metaroom.THREE.MathUtils.smoothstep(STATION_DAWN.minutes, 300, STATION_MORNING);
+// 岬公園の夜の暗さにする度合い。トンネルの中で少しずつ変え、口から外が見える前に終える
+function stationMisakiDark(x) {
+  const { smoothstep } = Metaroom.THREE.MathUtils;
+  return smoothstep(x, 205, 245) * (1 - smoothstep(x, 410, 470));
+}
+// 岬公園の月と朝日が届く度合い。口を出てから強め、手前の地下駅（米田温泉）には当てない
+function stationMisakiOpen(x) {
+  const { smoothstep } = Metaroom.THREE.MathUtils;
+  return smoothstep(x, STATION_MISAKI.mouth + 3, 286) * (1 - smoothstep(x, 380, STATION_CITY.mouth));
+}
 function stationNow() {
   return new Date(2026, 11, 28, 0, Math.floor(STATION_DAWN.minutes));
 }
@@ -63,28 +81,58 @@ function stationBuildOutside(context) {
   // 朝の光。東（駅の側）の低い所から差す。地下では強さを0にする
   const sun = new THREE.DirectionalLight(0xffc58a, 0);
   context.render.scene.add(sun, sun.target);
+  const dawnColor = new THREE.Color(0xffc58a), misakiColor = new THREE.Color(0xffdcb4), moonColor = new THREE.Color(0x9fbcff);
+  const shade = stationNightAmbient(context);
   const light = () => {
     const { x = 0, y = 0, z = 0 } = context.player?.group.position ?? {};
     const city = x > STATION_CITY.border;
     const outside = city ? y > -1.5 : y > 3.2;
-    const [from, target] = city ? STATION_SUNS.city : STATION_SUNS.station;
-    sun.position.set(...from);
+    const open = stationMisakiOpen(x), night = stationNightLevel();
+    const [from, target] = city ? STATION_SUNS.city : open ? STATION_SUNS.misaki : STATION_SUNS.station;
+    sun.position.set(...(open && night > 0.5 ? STATION_MOON : from));
     sun.target.position.set(...target);
+    sun.color.copy(!open ? dawnColor : night > 0.5 ? moonColor : misakiColor);
+    shade(stationMisakiDark(x) * night);
     const seen = !city && (y > 0.1 || (x < 5 && z < -50.5)); // 階段の下の通路から先
     for (const object of outdoors) object.visible = seen;
-    const day = THREE.MathUtils.smoothstep(STATION_DAWN.minutes, 330, 380);
-    sun.intensity = outside ? 0.15 + day * 1.9 : 0;
+    const day = THREE.MathUtils.smoothstep(STATION_DAWN.minutes, 330, STATION_MORNING);
+    if (open) sun.intensity = open * (night > 0.5 ? (night - 0.5) * 0.9 : (0.5 - night) * 1.8);
+    else sun.intensity = outside ? 0.15 + day * 1.9 : 0;
     lamps.emissiveIntensity = 2 * (1 - THREE.MathUtils.smoothstep(STATION_DAWN.minutes, 352, 366));
     for (const material of lit) material.emissiveIntensity = 0.75 - day * 0.5;
   };
+  let started = false;
   context.hooks.on('simulation:tick', (dt = 0) => {
-    const { x = 0, y = 0 } = context.player?.group.position ?? {};
+    const { x = 0, y = 0, z = 0 } = context.player?.group.position ?? {};
+    if (context.player) {
+      const cleared = stationCleared({ object: context.entities.get }), { minutes } = STATION_DAWN;
+      // 脱出した後の続きから始めた人と、脱出した後に電車で出かけた人は、朝とする。岬公園にいる間に変わる場合は、少しずつ進める
+      if (cleared && minutes < STATION_MORNING && (!started || x > 60))
+        STATION_DAWN.minutes = started && stationMisakiDark(x) ? Math.min(STATION_MORNING, minutes + dt * 20) : STATION_MORNING;
+      else if (x < 5 && z < -50.5) STATION_DAWN.minutes = Math.max(330, minutes); // 階段の下の通路。空はまだ見えない
+      started = true;
+    }
     if (x > STATION_CITY.border) { // 市役所前では朝の続き。8:00 までは1秒で1分、その後は実際の速さで進む
       if (y > -1.5) STATION_DAWN.minutes = Math.max(400, STATION_DAWN.minutes) + dt * (STATION_DAWN.minutes < 480 ? 1 : 1 / 60);
-    } else if (y > top - 0.5 && STATION_DAWN.minutes < 380) STATION_DAWN.minutes = Math.min(380, STATION_DAWN.minutes + dt * 50 / 70);
+    } else if (y > top - 0.5 && STATION_DAWN.minutes < STATION_MORNING) STATION_DAWN.minutes = Math.min(STATION_MORNING, STATION_DAWN.minutes + dt * 50 / 70);
     light();
   });
   light();
+}
+
+// 全体を照らす光（本体の app.lights）を、夜の屋外にいる間だけ暗い青にする。amount は 0（元のまま）〜1（夜）
+function stationNightAmbient(context) {
+  const { THREE } = Metaroom, { hemisphere, directional } = context.render.lights;
+  const looks = [[hemisphere, 'color', 0x86a6f0], [hemisphere, 'groundColor', 0x2c3a58], [directional, 'color', 0x9fbcff]]
+    .map(([light, key, night]) => ({ color: light[key], day: light[key].clone(), night: new THREE.Color(night) }));
+  const levels = [[hemisphere, 0.2], [directional, 0.1]].map(([light, night]) => ({ light, day: light.intensity, night: light.intensity * night }));
+  let last = 0;
+  return (amount) => {
+    if (amount === last) return;
+    last = amount;
+    for (const { color, day, night } of looks) color.lerpColors(day, night, amount);
+    for (const { light, day, night } of levels) light.intensity = day + (night - day) * amount;
+  };
 }
 
 // 階段の出口の上屋。腰壁・ガラス・柱・屋根と、出口の名前

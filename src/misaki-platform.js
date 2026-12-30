@@ -179,6 +179,7 @@ function stationMisakiStreet(context, group) {
   // 街灯。ホームの南の外側に立つ。球は発光する材質で表す
   const pole = new THREE.MeshStandardMaterial({ color: 0x2f3a36, metalness: 0.5, roughness: 0.45 });
   const bulb = new THREE.MeshStandardMaterial({ color: 0xf4efe0, emissive: 0xffdca0, emissiveIntensity: 1.6 });
+  const lights = [];
   for (const x of [314.4, 345.6]) {
     const lamp = new THREE.Group();
     const add = (geometry, material, y) => { const m = new THREE.Mesh(geometry, material); m.position.y = y; lamp.add(m); };
@@ -187,8 +188,17 @@ function stationMisakiStreet(context, group) {
     add(new THREE.CylinderGeometry(0.17, 0.11, 0.36, 20), bulb, 4.06);
     add(new THREE.CylinderGeometry(0.03, 0.24, 0.16, 20), pole, 4.32);
     lamp.position.set(x, -0.5, -27.2);
+    const light = new THREE.PointLight(0xffd9a0, 0, 20, 1.3); // 夜だけともす
+    light.position.set(0, 3.9, -0.4);
+    lamp.add(light);
+    lights.push(light);
     group.add(lamp);
   }
+  context.hooks.on('frame', () => {
+    const night = stationNightLevel();
+    bulb.emissiveIntensity = 0.1 + night * 2.6;
+    for (const light of lights) light.intensity = night * 16;
+  }, { active: () => group.visible });
 
   // 木。草地に点在させる
   for (const [x, z, s] of [[274, -26, 1.2], [286, -29, 1.0], [294, -22, 1.25], [277, -47, 1.0], [303, -24, 1.3], [309, -14, 1.1], [319, -21, 1.0], [327, -11, 1.35], [339, -19, 1.1], [351, -13, 1.3], [358, -27, 1.0], [371, -17, 1.4]])

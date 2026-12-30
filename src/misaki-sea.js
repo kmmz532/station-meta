@@ -24,6 +24,55 @@ function stationMisakiLit(time) {
   return 0;
 }
 
+// 夜空。daylight プラグインの空を暗くする膜・明るい星・海の上の月。月のにじみは、灯台の光より弱くする。朝は消える
+function stationMisakiNightSky(context, group) {
+  const { THREE } = Metaroom;
+  // カメラを中心に、いちばん奥へ描く
+  const far = 'vec4 p = projectionMatrix * vec4((modelViewMatrix * vec4(position, 0.0)).xyz, 1.0); p.z = p.w * 0.9999; gl_Position = p;';
+  const amount = { value: 0 };
+  const layer = (Type, geometry, order, vertexShader, fragmentShader, extra) => {
+    const object = new Type(geometry, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { amount }, vertexShader, fragmentShader, ...extra }));
+    object.renderOrder = order;
+    object.frustumCulled = false;
+    group.add(object);
+    return object;
+  };
+  const veil = layer(THREE.Mesh, new THREE.SphereGeometry(100, 32, 20), -99, `varying vec3 way; void main() { way = position; ${far} }`,
+    'varying vec3 way; uniform float amount; void main() { float h = normalize(way).y; gl_FragColor = vec4(mix(vec3(0.012, 0.022, 0.05), vec3(0.002, 0.004, 0.012), smoothstep(0.0, 0.5, h)), amount * 0.82); }', { side: THREE.BackSide });
+  const count = 420, at = new Float32Array(count * 3), size = new Float32Array(count);
+  for (let k = 0; k < count; k += 1) { // 決まった並びで、空の全体へ散らす
+    const y = 0.05 + 0.93 * ((k * 0.7548777) % 1), turn = Math.PI * 2 * ((k * 0.5698403) % 1), ring = Math.sqrt(1 - y * y);
+    at.set([ring * Math.cos(turn) * 100, y * 100, ring * Math.sin(turn) * 100], k * 3);
+    size[k] = 1 + 2.4 * ((k * 0.3819) % 1) ** 5;
+  }
+  const points = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at, 3)).setAttribute('size', new THREE.BufferAttribute(size, 1));
+  const stars = layer(THREE.Points, points, -98, `attribute float size; varying float bright; void main() { bright = size; ${far} gl_PointSize = size * 1.5; }`,
+    'varying float bright; uniform float amount; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(0.8, 0.88, 1.0, amount * (1.0 - r * r) * min(1.0, 0.3 + bright * 0.25)); }');
+
+  const map = stationCanvasTexture((g, W, H) => {
+    const glow = g.createRadialGradient(W / 2, H / 2, W * 0.1, W / 2, H / 2, W / 2);
+    glow.addColorStop(0, 'rgba(170,195,255,0.4)');
+    glow.addColorStop(0.35, 'rgba(120,150,225,0.12)');
+    glow.addColorStop(1, 'rgba(90,120,200,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    g.beginPath(); g.arc(W / 2, H / 2, W * 0.11, 0, Math.PI * 2); g.clip();
+    g.fillStyle = '#f3f1e4'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(150,156,170,0.4)';
+    for (const [x, y, r] of [[-0.04, -0.035, 0.04], [0.025, -0.05, 0.026], [0.045, 0.01, 0.03], [-0.02, 0.035, 0.022], [-0.065, 0.02, 0.018]]) { g.beginPath(); g.arc(W * (0.5 + x), H * (0.5 + y), W * r, 0, Math.PI * 2); g.fill(); }
+  }, 512, 1, 1);
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+  moon.position.set(...STATION_MOON);
+  moon.renderOrder = -97;
+  moon.scale.setScalar(26);
+  group.add(moon);
+  context.hooks.on('frame', () => {
+    const night = stationNightLevel();
+    amount.value = night * stationMisakiDark(context.player?.group.position.x ?? 0);
+    moon.material.opacity = night;
+    veil.visible = stars.visible = moon.visible = night > 0.01;
+  }, { active: () => group.visible });
+}
+
 // 灯台の見た目の部品（原点は根元の中央）。手前（南）の扉と、頂の灯室が、ホームから見える
 function stationMisakiLighthouseClasses() {
   const { THREE, ObjectView, EntityObject } = Metaroom;
@@ -107,7 +156,7 @@ function stationMisakiLighthouseClasses() {
       const on = accepted ? STATION_MISAKI_SEA.steady : stationMisakiLit(world?.time ?? 0);
       this.glassMat.emissiveIntensity = 0.05 + on * 3.2;
       this.halo.opacity = on * 0.95;
-      this.wideHalo.opacity = on * 0.35;
+      this.wideHalo.opacity = on * (0.35 + stationNightLevel() * 0.35);
       this.reflection.opacity = on * 0.55;
     }
   }
@@ -148,15 +197,19 @@ function stationMisakiSea(context, group) {
   // 海。さざ波の向きの絵を流し、灯台の光と空の明るさを散らす。部屋にいる間だけ動かす
   const ripple = stationMisakiRipple();
   ripple.repeat.set(26, 26);
+  ripple.rotation = 0.6; // 波の並びを、ホームからの見通しとそろえない
   const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(260, 220), new THREE.MeshStandardMaterial({ color: 0x1d4653, roughness: 0.28, metalness: 0.35, normalMap: ripple, normalScale: new THREE.Vector2(0.55, 0.55) }));
   waterMesh.rotation.x = -Math.PI / 2;
   waterMesh.position.set(360, level, -41.2 - 110);
   group.add(waterMesh);
   context.hooks.on('frame', (dt = 0) => {
     if (!group.visible) return;
+    waterMesh.material.roughness = 0.28 + stationNightLevel() * 0.14; // 月の光の筋を、広くやわらかくする
     ripple.offset.x = (ripple.offset.x + dt * 0.012) % 1;
     ripple.offset.y = (ripple.offset.y + dt * 0.02) % 1;
   }, { active: () => group.visible });
+
+  stationMisakiNightSky(context, group);
 
   // 岬の岩場。大きな塊と、手前の小さな岩。根元は水面の下まで埋める
   const rock = (center, scale, seed, color = 0x5d5950) => {
