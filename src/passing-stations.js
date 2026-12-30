@@ -29,7 +29,7 @@ function stationBuildPassingStations(context) {
   // 幕。トンネルの先の、まだ見せない所を隠す。覗く位置 [透け始め, 透け終わり] で消える
   const { bed, mouthZ0, mouthZ1, mouthTop, trackZ } = PLATFORM_TRACK;
   const curtain = (x, yaw, opacity) => {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(mouthZ1 - mouthZ0 + 0.4, mouthTop - bed), new THREE.MeshBasicMaterial({ color: 0x050506, transparent: true }));
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(mouthZ1 - mouthZ0 + 0.4, mouthTop - bed), new THREE.MeshBasicMaterial({ color: 0x050506, transparent: true, fog: false }));
     mesh.position.set(x, (mouthTop + bed) / 2 + stationTrackY(x), trackZ);
     mesh.rotation.y = yaw;
     mesh.renderOrder = 2;
@@ -192,5 +192,6 @@ function stationGradePost(context, x) {
   arm.rotation.z = -0.3;
   post.add(pole, arm);
   post.position.set(x, -1.1 + stationTrackY(x), trackZ + 2.35);
+  post.rotation.y = -Math.PI / 2; // 岬公園駅から来る電車へ向ける
   context.render.scene.add(post);
 }
