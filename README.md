@@ -17,8 +17,9 @@ https://kmmz.jp/station-meta/
 |---|---|
 | `index.html` | 読み込みと起動。直接開いても動作します |
 | `src/` | 部屋と仕掛け。区域ごとに分かれています |
-| `assets/` | 3Dモデル |
+| `assets/` | 3Dモデル・音・放送の声 |
 | `docs/design.md` | 物語・部屋・謎の設計（答えを含みます） |
 | `tools/play/` | 開始から脱出までの動作を確認する手順 |
+| `tools/voice/` | 車内放送の文と、声を作る道具 |
 
 [Metaroom](https://github.com/kmmz532/metaroom)のscript版で動作します。素材の出典は[CREDITS.md](CREDITS.md)に記載しています。

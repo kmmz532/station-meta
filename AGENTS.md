@@ -34,8 +34,11 @@
 - 駅の名前・番号・順番は `STATION_LINE_STOPS` だけに書く。駅名標は `src/name-board.js` の `stationDrawNameBoard` で描き、隣駅と矢印は向きから求める。
 - 遠い区域は別の部屋（`room`）に分ける。電車で移る区間は、暗いトンネルの中で部屋を切り替える（`src/misaki.js`）。
 - 参加者が人の姿で見えるよう、標準アバター（`metaroom-default-avatars.min.js`）を読み込み、`createPlayer` の `avatar.defaultModels` へ `pixel` と `voxel` を渡す。読み込むだけでは反映されない。
-- 光源（`addLight`）は全体で20個までとする。照明器具は光って見える材質で作り、光源は部屋に1〜2個とする。影は付けない。`Metaroom.lightweightPlugin()` が近い8個だけを計算するため、1か所から見える光源は8個までとする。
+- 光源（`addLight`・`PointLight`）は全体で28個までとする。照明器具は光って見える材質で作り、光源は部屋に1〜2個とする。影は付けない。`Metaroom.lightweightPlugin()` が近い8個だけを計算するため、1か所から見える光源は8個までとする。
 - 部品を光線で調べる場合は、`metaroom/mesh-ray.js` の `createMeshRay` を使用する。まとめ描きの対象になった部品にも当たる。
+- 電車・昇降機など、乗った人を運ぶ物がある場合、人の部屋を位置から決める処理は `context.entities.ride()` が空のときだけ働かせる。本体が、乗っている物の部屋へ人を移す。
+- 深い場所（床の高さが0より低い所）で床の判定が途切れると、体は高さ0へ戻る。動く床は、部屋の切り替えの間も途切れさせない。
+- 車内放送の声は `tools/voice/voice.json` を直し、`node tools/voice/make-voice.mjs` で作り直す。話者を変えた場合は、利用規約を確認して `CREDITS.md` を直す。
 - 音の波形など、時間のかかる計算を動作の開始時にまとめて行わない。画面が止まる。
 - `src/` は区域ごとにファイルを分ける。1ファイルは400行までを目安とする。共通の部品は1か所に書く。
 - 自作の前に、同じ機能がMetaroomにないか文書を検索する。
