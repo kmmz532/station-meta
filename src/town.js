@@ -21,20 +21,23 @@ function stationFacades(shops) {
         g.fillStyle = trim; g.fillRect(x + w / 2 - 3, y, 6, h); g.fillRect(x - 10, y + h + 4, w + 20, 9);
       }
       const base = H - 3.0 * fy;
+      const name = (color) => { g.fillStyle = color; g.font = `700 ${Math.round(0.42 * fy)}px "Yu Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(shop, W / 2, base + 0.27 * fy); };
       if (glow) { // 看板と、店の1つだけの明かり
-        g.fillStyle = '#5a5140'; g.fillRect(W * 0.05, base - 0.05 * fy, W * 0.9, 0.62 * fy);
+        g.fillStyle = sign; g.globalAlpha = 0.45; g.fillRect(W * 0.05, base - 0.05 * fy, W * 0.9, 0.62 * fy); g.globalAlpha = 1;
+        name('#f2dcae');
         if (bakery) stationBakeryWindow(g, W, base, fy, 0.75);
         return;
       }
       g.fillStyle = trim; g.fillRect(0, base - 0.2 * fy, W, 0.12 * fy); g.fillRect(0, 0, W, 0.25 * fy);
       g.fillStyle = sign; g.fillRect(W * 0.05, base - 0.05 * fy, W * 0.9, 0.62 * fy);
-      g.fillStyle = '#fbf6e8'; g.font = `700 ${Math.round(0.42 * fy)}px "Yu Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(shop, W / 2, base + 0.27 * fy);
+      name('#fbf6e8');
       if (bakery) { stationBakeryWindow(g, W, base, fy, 1); g.fillStyle = trim; g.fillRect(W * 0.07, base + 2.5 * fy, W * 0.52, 0.1 * fy); }
       else { g.fillStyle = '#7d8387'; g.fillRect(W * 0.08, base + 0.8 * fy, W * 0.5, 2.2 * fy); g.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < 14; y++) g.fillRect(W * 0.08, base + (0.85 + y * 0.155) * fy, W * 0.5, 0.03 * fy); }
       g.fillStyle = trim; g.fillRect(W * 0.66, base + 0.75 * fy, W * 0.18, 2.25 * fy); g.fillStyle = '#26343c'; g.fillRect(W * 0.68, base + 0.85 * fy, W * 0.14, 2.15 * fy);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, H - 0.18 * fy, W, 0.18 * fy);
     }, 768, width, height);
     const material = new THREE.MeshStandardMaterial({ map: paint(false), emissiveMap: paint(true), emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.8 });
+    stationRoomWindows(material, { kind, floors, width, height, bakery });
     return { ...look, width, height, material, depth: 9, awning: kind % 2 === 0 };
   });
 }
@@ -42,7 +45,7 @@ function stationFacades(shops) {
 // 建物1棟。正面の下の中央を at に置き、yaw の向き（0 が南、π/2 が東）へ向ける
 function stationBuilding(context, { parent, details }, facade, [x, top, z], yaw) {
   const { THREE } = Metaroom, o = context.objects;
-  const { width, height, wall, material, depth, trim, sign, floors, awning } = facade;
+  const { width, height, wall, material, depth, trim, sign, floors, awning, bakery } = facade;
   const [nx, nz] = [Math.sin(yaw), Math.cos(yaw)].map(Math.round);
   o.addBox({ size: nx ? [depth, height, width] : [width, height, depth], position: [x - nx * depth / 2, top - 0.1 + height / 2, z - nz * depth / 2], surface: 'plaster', color: wall, parent });
   o.addBox({ size: nx ? [depth + 0.4, 0.3, width + 0.02] : [width + 0.02, 0.3, depth + 0.4], position: [x - nx * depth / 2, top + height + 0.04, z - nz * depth / 2], surface: 'concrete', color: 0x8a877f, collider: false, parent });
@@ -76,6 +79,7 @@ function stationBuilding(context, { parent, details }, facade, [x, top, z], yaw)
     put([0.47, 0.03, 1.15], [px, 2.16, 0.6], color, 0.38);
     put([0.47, 0.16, 0.02], [px, 1.88, 1.13], color);
   } else put([5.7, 0.26, 0.26], [-1.87, 2.28, 0.13], 0x6d7275); // シャッターの箱
+  if (bakery) for (let k = 0; k <= 3; k++) put([0.07, 1.74, 0.07], [(0.08 + k / 6 - 0.5) * width, 1.35, 0.035], trim); // 窓の桟
   put([2.2, 0.12, 0.5], [2.75, 0.16, 0.25], 0x9a968c);
   put([0.05, 0.5, 0.05], [3.05, 1.15, 0.05], 0xc9c4b4);
   for (const px of [-3.4, 1.6]) { put([0.85, 0.65, 0.34], [px, height + 0.62, -1.4], 0xc9c8c0); put([0.95, 0.1, 0.44], [px, height + 0.24, -1.4], 0x6f6d67); }
@@ -127,7 +131,6 @@ function stationBakeryWindow(g, W, base, fy, light) {
       for (const s of [-0.4, 0, 0.4]) { g.beginPath(); g.moveTo(cx + rx * (s - 0.1), y - ry * 0.7); g.lineTo(cx + rx * (s + 0.12), y - ry * 1.25); g.stroke(); }
     }
   }
-  g.fillStyle = shade(92, 60, 36); for (const k of [0, 1 / 3, 2 / 3, 1]) g.fillRect(x0 + w * k - 3, y0, 6, h);
 }
 
 // 街灯。places は [x, z]
