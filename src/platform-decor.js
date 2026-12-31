@@ -229,33 +229,3 @@ function stationHangingSign(context, [x, y, z]) {
     context.render.scene.add(board);
   }
 }
-
-// 自動販売機。前面は北（ホーム側）を向く
-function stationVending(context, [x, y, z], color = 0xa9352a) {
-  const o = context.objects;
-  o.addBox({ size: [1.05, 1.85, 0.74], position: [x, y + 0.925, z], surface: 'steel', color });
-  stationWallBoardFace(context, [x, y + 1.02, z - 0.374], [0.93, 1.56], (g, W, H) => {
-    g.fillStyle = '#e8ecee'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#f9fbfc'; g.fillRect(W * 0.05, H * 0.03, W * 0.9, H * 0.55);
-    const colors = ['#c8402f', '#2f6db5', '#3d8f58', '#d99a2b', '#5a3a26', '#7a4d9b'];
-    for (let row = 0; row < 3; row++) for (let k = 0; k < 7; k++) {
-      const px = W * (0.09 + k * 0.121), py = H * (0.05 + row * 0.18);
-      g.fillStyle = colors[(row * 4 + k * 5) % 6]; g.beginPath(); g.roundRect(px, py, W * 0.075, H * 0.11, 8); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(px + W * 0.012, py + H * 0.035, W * 0.05, H * 0.03);
-      g.fillStyle = '#c3c9cc'; g.fillRect(W * 0.05, py + H * 0.113, W * 0.9, H * 0.006);
-      g.fillStyle = STATION_LINE.mark; g.fillRect(px + W * 0.012, py + H * 0.13, W * 0.05, H * 0.013);
-    }
-    g.fillStyle = '#2b3134'; g.fillRect(W * 0.62, H * 0.62, W * 0.3, H * 0.15);
-    g.fillStyle = '#ffb347'; g.font = `700 ${Math.round(H * 0.04)}px sans-serif`; g.textAlign = 'center'; g.fillText('準備中', W * 0.77, H * 0.71);
-    g.fillStyle = '#1b1f21'; g.beginPath(); g.roundRect(W * 0.1, H * 0.84, W * 0.8, H * 0.12, 10); g.fill();
-  });
-}
-
-function stationWallBoardFace(context, [x, y, z], [w, h], draw) {
-  const { THREE } = Metaroom;
-  const map = stationCanvasTexture(draw, 768, w, h);
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35 }));
-  board.position.set(x, y, z);
-  board.rotation.y = Math.PI;
-  context.render.scene.add(board);
-}
