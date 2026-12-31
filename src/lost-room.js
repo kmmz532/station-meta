@@ -20,7 +20,7 @@ const STATION_LOST_SLOTS = Object.freeze([
 const STATION_LOST_CUBBY = Object.freeze({ x: -10, wall: -16.4, front: -16, width: 3.3, shelf: 0.95, head: 1.65, top: 2 });
 const STATION_LOST_CUBBY_ANCHOR = Object.freeze([-10.0, 1.0, -14.6]); // 操作の距離は実体の位置から測るため、客が立つ側に置く
 const STATION_LOST_PULL = 0.36; // 引き出しが手前に出る長さ
-const STATION_LOST_KEY = Object.freeze([-10, 0.35, -16.24]); // 引き出しの中の、放送室の鍵
+const STATION_LOST_KEY = Object.freeze([-10, 0.52, -16.24]); // 引き出しの中の台座に載せた、放送室の鍵。開けた前板の上から見える高さにする
 
 function stationLostClasses() {
   const { THREE, EntityObject, ObjectView, Holdable } = Metaroom;
@@ -188,6 +188,7 @@ function stationLostClasses() {
       wood(this.drawer, [inner, 0.38, 0.04], [0, 0.45, front], 0x8b5e34);
       wood(this.drawer, [inner - 0.04, 0.02, depth - 0.06], [0, 0.31, middle], 0xb08a5a);
       [-1, 1].forEach((side) => wood(this.drawer, [0.02, 0.26, depth - 0.06], [side * (inner / 2 - 0.03), 0.43, middle], 0xb08a5a));
+      stationPart(this.drawer, [0.36, 0.17, 0.26], [0, 0.405, STATION_LOST_KEY[2]], 'velvet', 0x5a1f2a); // 鍵の台座
       stationRod(this.drawer, [0.011, 0.011, 0.3], [0, 0.45, front + 0.055], 'brass', 0xc9a54a, [0, 0, Math.PI / 2], 16);
       for (const side of [-1, 1]) {
         stationRod(this.drawer, [0.009, 0.009, 0.036], [side * 0.13, 0.45, front + 0.038], 'brass', 0xc9a54a, [Math.PI / 2, 0, 0], 14);
@@ -231,14 +232,14 @@ function stationBuildLostRoom(context, room) {
   const { LostItem, LostItemView, LostCubby, LostCubbyView } = stationLostClasses();
   const { StationKey, StationKeyView } = stationStaffClasses();
 
-  // 品（棚の上に5つ）
+  // 品（棚の上に5つ）。正しく納め終えたら、鍵を取る邪魔にならないよう、案内を出さない
+  const cubby = new LostCubby();
   STATION_LOST_ITEMS.forEach((it) => {
     const item = new LostItem();
-    context.entities.place(it.id, item, { position: it.at, yaw: Math.PI / 2, view: new LostItemView(item, it.kind), label: it.label });
+    context.entities.place(it.id, item, { position: it.at, yaw: Math.PI / 2, view: new LostItemView(item, it.kind), label: it.label, prompts: () => !cubby.state.solved });
   });
 
   // 区画棚と引き出し（中に放送室の鍵）
-  const cubby = new LostCubby();
   context.entities.place('lost.cubby', cubby, { position: STATION_LOST_CUBBY_ANCHOR, view: new LostCubbyView(cubby), label: '区画棚' });
   const key = new StationKey();
   context.entities.place('key.broadcast', key, {
