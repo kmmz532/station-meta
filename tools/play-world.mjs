@@ -70,7 +70,9 @@ function install() {
     if (player.sitState.active) throw new Error('座っています。先に key ではなく eval:player.sitting.standUp() で立ってください');
     face(x, z);
     goal = { x, z };
-    let best = Infinity, still = performance.now(), last = player.group.position.clone();
+    // 描画が止まっている間は、歩けないのが正しい。描いた回数も数え、道がふさがっている場合と区別する
+    let best = Infinity, still = performance.now(), frames = 0, last = player.group.position.clone();
+    const uncount = hooks.on('frame', () => { frames += 1; });
     try {
       for (;;) {
         app.invalidate();
@@ -81,14 +83,15 @@ function install() {
         last = now.clone();
         const left = Math.hypot(x - now.x, z - now.z);
         if (left < 0.12) return place();
-        if (left < best - 0.02 || app.isPreparing()) { best = Math.min(best, left); still = performance.now(); }
-        if (performance.now() - still > 2500) {
+        if (left < best - 0.02 || app.isPreparing()) { best = Math.min(best, left); still = performance.now(); frames = 0; }
+        const waited = performance.now() - still;
+        if ((waited > 2500 && frames > 40) || waited > 30000) {
           const near = player.colliders().filter((c) => c.mode !== 'soft' && now.x > c.minX - 0.5 && now.x < c.maxX + 0.5 && now.z > c.minZ - 0.5 && now.z < c.maxZ + 0.5 && (c.topY ?? c.height ?? Infinity) > now.y + 0.01)
             .map((c) => `x ${c.minX.toFixed(2)}〜${c.maxX.toFixed(2)}、z ${c.minZ.toFixed(2)}〜${c.maxZ.toFixed(2)}、上面 ${(c.topY ?? c.height)?.toFixed?.(2) ?? 'なし'}`);
           throw new Error(`[${place()}] で止まり、(${x}, ${z}) まで ${left.toFixed(2)} m 残りました。近くの当たり判定: ${near.slice(0, 5).join(' / ') || 'なし'}`);
         }
       }
-    } finally { goal = null; }
+    } finally { goal = null; uncount(); }
   };
   play.use = async (text) => {
     const { interaction } = player;
@@ -262,7 +265,7 @@ try {
       if (exceptionDetails) throw new Error((exceptionDetails.exception?.description ?? exceptionDetails.text).replace(/^Error: /, '').split('\n    at ')[0]);
       return result.value;
     };
-    const everyone = async (label, code, limit = 60000) => {
+    const everyone = async (label, code, limit = 150000) => {
       for (let i = 0; i < people; i++) {
         const end = Date.now() + limit;
         while (!(await run(code, i).catch(() => false))) {
