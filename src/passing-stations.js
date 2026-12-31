@@ -96,11 +96,11 @@ function stationUndergroundStop(context, parent, place, y) {
   for (const dx of [-23, -6, 6]) add(stationNameFace(stop, 'south', 3, 0.85), [x + dx, 1.95, back - 0.012], Math.PI);
   for (const dx of [-14.5, 0]) {
     glowing([3.2, 2.22, 0.06], [x + dx, 1.85, back - 0.03], 'steel', 0x8b9294, 0.1, thin);
-    const map = stationCanvasTexture((g, W, H) => {
+    const map = stationShared(`名所${stop}`, () => stationCanvasTexture((g, W, H) => {
       g.scale(W / 330, H / 226);
       g.fillStyle = '#d6ecf5'; g.fillRect(0, 0, 330, 226);
       stationSpotPicture(g, STATION_LINE_STOPS[stop].draw);
-    }, 1024, 3.08, 2.1);
+    }, 1024, 3.08, 2.1));
     add(new THREE.Mesh(new THREE.PlaneGeometry(3.08, 2.1), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.5 })), [x + dx, 1.85, back - 0.064], Math.PI);
   }
   for (const dx of [-20, -11, 3.4, 8.6]) o.addModel('models/bench', { width: 1.6, position: [x + dx, y, back - 0.6], rotationY: Math.PI, seat: true, parent });
@@ -111,11 +111,11 @@ function stationUndergroundStop(context, parent, place, y) {
   for (let k = 1; k < 15; k += 1) glowing([1.8, 0.025, 0.02], [door, k * 0.15, back - 0.06], 'steel', 0x596164, 0.1, thin);
   for (const side of [-1, 1]) glowing([0.1, 2.4, 0.15], [door + side * 0.98, 1.2, back - 0.065], 'steel', 0x3f4648, 0.1, thin);
   const label = (value, w, h, back_, ink, at) => {
-    const map = stationCanvasTexture((g, W, H) => {
+    const map = stationShared(`札${value}`, () => stationCanvasTexture((g, W, H) => {
       g.fillStyle = back_; g.fillRect(0, 0, W, H);
       g.fillStyle = ink; g.font = `700 ${Math.round(H * 0.6)}px ${STATION_LCD.font}`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(value, W / 2, H * 0.54, W * 0.9);
-    }, 512, w, h);
+    }, 512, w, h));
     add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.5 })), at, Math.PI);
   };
   glowing([2.06, 0.4, 0.14], [door, 2.6, back - 0.07], 'steel', 0x3f4648, 0.1, thin);

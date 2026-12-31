@@ -70,7 +70,7 @@ function stationHallPictures() {
     });
     cell(STATION_HALL_CELLS.bell, (w, h) => { g.fillStyle = glow ? '#141008' : '#4d3420'; g.fillRect(0, 0, w, h); text('広場の鐘　ご自由にお鳴らしください', w / 2, h * 0.53, 56, dim('#f6e6c0'), w * 0.94); });
   };
-  const map = stationCanvasTexture(paint(false), 2048, 1, 1), emissiveMap = stationCanvasTexture(paint(true), 1024, 1, 1);
+  const map = stationCanvasTexture(paint(false), 2048, 1, 1), emissiveMap = stationCanvasTexture(paint(true), 512, 1, 1);
   return new THREE.MeshStandardMaterial({ map, emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.4 });
 }
 

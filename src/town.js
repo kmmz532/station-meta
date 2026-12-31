@@ -35,7 +35,7 @@ function stationFacades(shops) {
       else { g.fillStyle = '#7d8387'; g.fillRect(W * 0.08, base + 0.8 * fy, W * 0.5, 2.2 * fy); g.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < 14; y++) g.fillRect(W * 0.08, base + (0.85 + y * 0.155) * fy, W * 0.5, 0.03 * fy); }
       g.fillStyle = trim; g.fillRect(W * 0.66, base + 0.75 * fy, W * 0.18, 2.25 * fy); g.fillStyle = '#26343c'; g.fillRect(W * 0.68, base + 0.85 * fy, W * 0.14, 2.15 * fy);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, H - 0.18 * fy, W, 0.18 * fy);
-    }, 768, width, height);
+    }, glow ? 384 : 768, width, height); // 光る所は、形の大きい窓と看板だけのため、半分の細かさで足りる
     const material = new THREE.MeshStandardMaterial({ map: paint(false), emissiveMap: paint(true), emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.8 });
     stationRoomWindows(material, { kind, floors, width, height, bakery });
     return { ...look, width, height, material, depth: 9, awning: kind % 2 === 0 };
@@ -100,8 +100,8 @@ function stationTowers({ parent, details }, places, top) {
       g.fillRect(W * (0.03 + x * 0.079), H * (0.03 + y * 0.0365), W * 0.062, H * 0.022);
     }
     if (!glow) { g.fillStyle = '#7b849b'; for (let x = 0; x <= 4; x++) g.fillRect(W * (0.012 + x * 0.237), 0, W * 0.012, H); }
-  }, 512, 1, 2);
-  const far = new THREE.MeshStandardMaterial({ map: tall(false), emissiveMap: tall(true), emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.9 });
+  }, glow ? 256 : 512, 1, 2);
+  const far = stationShared('遠くの建物', () => new THREE.MeshStandardMaterial({ map: tall(false), emissiveMap: tall(true), emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.9 }));
   places.forEach(([x, z, height, width], i) => {
     const tower = new THREE.Mesh(new THREE.BoxGeometry(width, height, width), far);
     tower.position.set(x, top + height / 2 - 1, z);

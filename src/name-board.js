@@ -27,9 +27,12 @@ function stationDrawNameBoard(stop, facing) {
   };
 }
 
+// 絵。駅と向きが同じなら、大きさが違っても1枚を使う
+const stationNameMap = (stop, facing) => stationShared(`駅名標${stop}${facing}`, () => stationCanvasTexture(stationDrawNameBoard(stop, facing), 1536, 1, STATION_BOARD.ratio));
+
 // 駅名標の面。原点は板の中央で、+Z が読む側
 function stationNameFace(stop, facing, width, glow = 0.45) {
   const { THREE } = Metaroom, height = width * STATION_BOARD.ratio;
-  const map = stationCanvasTexture(stationDrawNameBoard(stop, facing), 1536, width, height);
+  const map = stationNameMap(stop, facing);
   return new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.4 }));
 }

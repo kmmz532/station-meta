@@ -56,7 +56,8 @@ function stationCushionGeometry({ at: [cy, cz], half: [hy, hz], tilt }) {
 }
 
 // 布の絵。細かい織り目と菱形の柄に、座る所の色抜けと、しみを重ねる
-function stationSeatCloth() {
+const stationSeatCloth = () => stationShared('座席の布', stationDrawSeatCloth);
+function stationDrawSeatCloth() {
   const { THREE } = Metaroom, W = 2048, H = 512;
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

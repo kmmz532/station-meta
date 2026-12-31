@@ -37,7 +37,7 @@ function stationBuildEnding(context) {
     g.textAlign = 'right'; g.fillText('米田駅 駅長', w * 0.8, h * 0.91);
     g.strokeStyle = '#b8322a'; g.lineWidth = 5; g.strokeRect(w * 0.825, h * 0.868, w * 0.09, w * 0.09);
     g.fillStyle = '#b8322a'; g.textAlign = 'center'; g.font = `700 ${Math.round(w * 0.04)}px "Yu Mincho", serif`; g.fillText('米', w * 0.87, h * 0.913);
-  }, 1100, W, H);
+  }, 800, W, H);
   const letter = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.002), [0, 1, 2, 3, 4, 5].map((k) => new THREE.MeshStandardMaterial(k === 4 ? { map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.85 } : { color: 0xf8f3e3, roughness: 0.85 })));
   letter.position.set(0, 0.32, 0.013);
   lean.add(letter);

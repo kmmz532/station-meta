@@ -56,6 +56,13 @@ function stationCanvasTexture(draw, pixels, w, h) {
   return texture;
 }
 
+// 何か所でも同じ絵を出すときに、1枚を共有する。key は絵の内容が決まる値。描き直す絵には使わない
+const STATION_SHARED = new Map();
+function stationShared(key, make) {
+  if (!STATION_SHARED.has(key)) STATION_SHARED.set(key, make());
+  return STATION_SHARED.get(key);
+}
+
 function stationCanvasPanel(context, { size, position, pixels = 1024, draw, emissive = 0.04 }) {
   const { THREE } = Metaroom;
   const [w, h] = size;

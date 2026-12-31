@@ -104,11 +104,10 @@ function stationBuildPlatformDecor(context) {
 }
 
 // 壁の板。金属の枠と、絵の面。yaw が 0 なら南、π なら北を向く
-function stationWallBoard(context, { at: [x, y, z], yaw, size: [w, h], pixels, draw, frame = 0x8b9294, glow = 0.25 }) {
+function stationWallBoard(context, { at: [x, y, z], yaw, size: [w, h], pixels, draw, map = stationCanvasTexture(draw, pixels, w, h), frame = 0x8b9294, glow = 0.25 }) {
   const { THREE } = Metaroom;
   const out = yaw === 0 ? 1 : -1;
   context.objects.addBox({ size: [w + 0.1, h + 0.1, 0.08], position: [x, y, z + out * 0.045], surface: 'steel', color: frame, collider: false });
-  const map = stationCanvasTexture(draw, pixels, w, h);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.4 }));
   board.position.set(x, y, z + out * 0.089);
   board.rotation.y = yaw;
@@ -117,7 +116,7 @@ function stationWallBoard(context, { at: [x, y, z], yaw, size: [w, h], pixels, d
 
 // 駅名標（絵は name-board.js）
 function stationNameBoard(context, at, yaw, scale = 1) {
-  stationWallBoard(context, { at, yaw, size: [4.2 * scale, 1.35 * scale], pixels: 1536, glow: 0.45, draw: stationDrawNameBoard(-1, yaw === 0 ? 'north' : 'south') });
+  stationWallBoard(context, { at, yaw, size: [4.2 * scale, 1.35 * scale], glow: 0.45, map: stationNameMap(-1, yaw === 0 ? 'north' : 'south') });
 }
 
 // 広告と掲示。線路の向こうに4枚、ホームの南の壁に3枚
@@ -191,9 +190,10 @@ function stationPosters(context) {
       }
     }
   };
-  const wide = (name, x) => stationWallBoard(context, { at: [x, 2.45, north], yaw: 0, size: [3.0, 1.5], pixels: 1024, draw: art[name] });
+  const poster = (name, pixels, w, h) => stationShared(`広告${name}`, () => stationCanvasTexture(art[name], pixels, w, h));
+  const wide = (name, x) => stationWallBoard(context, { at: [x, 2.45, north], yaw: 0, size: [3.0, 1.5], map: poster(name, 1024, 3.0, 1.5) });
   wide('coffee', -24.4); wide('spring', -12.2); wide('bridge', -5.2); wide('coffee', 4.6 - 0.05); wide('tower', 12.4);
-  const tall = (name, x) => stationWallBoard(context, { at: [x, 1.75, south - 0.03], yaw: Math.PI, size: [0.95, 1.35], pixels: 900, draw: art[name] });
+  const tall = (name, x) => stationWallBoard(context, { at: [x, 1.75, south - 0.03], yaw: Math.PI, size: [0.95, 1.35], map: poster(name, 900, 0.95, 1.35) });
   tall('manners', -3.4); tall('table', -15.4); tall('manners', -14); tall('table', 3.3); tall('manners', 9.6);
 }
 
