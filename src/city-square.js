@@ -8,22 +8,21 @@ const STATION_SQUARE = Object.freeze({
 });
 const STATION_CITY_ROAD = Object.freeze({ x: [572, 702], y: -0.1, south: -14 }); // 突き当たりの建物の正面・路面の高さ・南側の建物の正面
 
-function* stationBuildCitySquare(context, city) {
+function stationBuildCitySquare(context, city) {
   const { THREE } = Metaroom;
   const plaza = new THREE.Group(); // 地上の物。地下では見えないため、階段を上がるときだけ描く
   plaza.name = 'plaza';
   city.add(plaza);
-  for (const build of [stationCityGround, stationCityTown, stationCityTrees, stationFlowerBeds]) { build(context, plaza); yield; }
+  stationCityGround(context, plaza);
+  stationCityTown(context, plaza);
+  stationCityTrees(context, plaza);
+  stationFlowerBeds(context, plaza);
   stationStreetLamps(plaza, [[632.4, -2.5], [642.6, 5], [632, 25.4], [642, 25.4], [609, 2], [609, 30], [665, 2], [665, 30], [600, -15.8], [625, -15.8], [647, -15.8], [672, -15.8], [592, -28], [622, -28], [652, -28], [684, -28]], 0);
-  yield;
-  const moves = [];
-  for (const build of [stationBuildFountain, stationPigeons, stationCityFlags]) { moves.push(build(context, plaza)); yield; }
+  const moves = [stationBuildFountain(context, plaza), stationPigeons(context, plaza), stationCityFlags(context, plaza)];
   stationCityFurniture(context, plaza);
   stationCityBounds(context, plaza);
-  yield;
   stationCityStatic(plaza);
-  yield;
-  yield* stationBuildCityHall(context, plaza);
+  stationBuildCityHall(context, plaza);
   const show = () => {
     const { x = 0, y = 0, z = 0 } = context.player?.group.position ?? {};
     plaza.visible = x > STATION_CITY.border && (y > -8 || STATION_CITY_EXITS.some((exit) => Math.abs(x - exit.x) < 4 && z > exit.wall - 4));
