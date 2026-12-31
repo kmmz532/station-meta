@@ -480,7 +480,7 @@ function stationHallClasses(pictures) {
   return { StationHallClock, StationHallClockView, StationPlazaBell, StationPlazaBellView };
 }
 
-function stationBuildCityHall(context, plaza) {
+function* stationBuildCityHall(context, plaza) {
   const { THREE, surfaceMesh } = Metaroom, o = context.objects, { wing, deep, bay, out, bays, piers, porch, tower, trim } = STATION_HALL;
   const { x: X, z: Z } = STATION_SQUARE.hall, pictures = stationHallPictures();
   const hall = new THREE.Group();
@@ -489,6 +489,7 @@ function stationBuildCityHall(context, plaza) {
   hall.rotation.y = Math.PI;
   plaza.add(hall);
 
+  yield;
   const p = new StationHallParts(), back = (list) => list.map((x) => -x);
   stationHallFace(p, { run: [bay, wing], ends: [0, 1], bays, piers, seed: 1 });
   stationHallFace(p, { run: [-wing, -bay], ends: [1, 0], bays: back(bays), piers: back(piers), seed: 3 });
@@ -496,10 +497,13 @@ function stationBuildCityHall(context, plaza) {
   const side = (s) => ({ run: s > 0 ? [0.4, deep - 0.4] : [0.4 - deep, -0.4], trimRun: s > 0 ? [0, deep] : [-deep, 0], bays: [3.4, 7, 10.6].map((u) => u * s), piers: [1.2, 5.2, 8.8, 12.8].map((u) => u * s), seed: 4 });
   for (const s of [1, -1]) p.turned(s * Math.PI / 2, [s * wing, 0, 0], () => stationHallFace(p, side(s)));
   p.turned(Math.PI, [0, 0, -deep], () => stationHallFace(p, { run: [-wing, wing], ends: [1, 1], bays: [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((k) => k * 4.6), piers: [-4.5, -2.5, -0.5, 0.5, 2.5, 4.5].map((k) => k * 4.6), seed: 0 }));
+  yield;
   const posts = stationHallRoof(p);
   stationHallPorch(p);
   stationHallTower(p);
+  yield;
   p.build(hall, pictures);
+  yield;
   const post = new THREE.LatheGeometry([[0.1, 0], [0.1, 0.05], [0.05, 0.1], [0.1, 0.24], [0.06, 0.46], [0.045, 0.54], [0.1, 0.62], [0.1, 0.68]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
   const balusters = new THREE.InstancedMesh(surfaceMesh(post, stationMaterial(...trim.split('/'))).geometry, stationMaterial(...trim.split('/')), posts.length);
   posts.forEach((at, k) => balusters.setMatrixAt(k, new THREE.Matrix4().setPosition(at)));

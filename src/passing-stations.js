@@ -16,19 +16,22 @@ const stationPlatformSpan = ({ x }) => [x - STATION_PASSING.west, x + STATION_PA
 const stationDoorSpots = (x) => [-STATION_TRAIN_CAR.pitch, 0].flatMap((car) => STATION_TRAIN.doors.map((at) => x + car + at));
 const stationPassingGaps = () => STATION_PASSING.stops.map(stationPlatformSpan);
 
-function stationBuildPassingStations(context) {
+function* stationBuildPassingStations(context) {
   const { THREE } = Metaroom;
   const { scene } = context.render, { eastX } = PLATFORM_TRACK;
-  for (const place of STATION_PASSING.stops) stationUndergroundStop(context, scene, place, 0);
+  for (const place of STATION_PASSING.stops) { stationUndergroundStop(context, scene, place, 0); yield; }
 
   const city = new THREE.Group();
   city.name = 'city';
   context.register('room', STATION_CITY.room, { group: city });
   scene.add(city);
   stationBuildCityPlatform(context, city, stationTrackY(STATION_CITY.x));
+  yield;
   stationBuildCityTunnel(context);
-  for (const exit of STATION_CITY_EXITS) stationBuildCityExit(context, city, exit);
-  stationBuildCitySquare(context, city);
+  yield;
+  for (const exit of STATION_CITY_EXITS) { stationBuildCityExit(context, city, exit); yield; }
+  yield* stationBuildCitySquare(context, city);
+  yield;
 
   // 幕。トンネルの先の、まだ見せない所を隠す。覗く位置 [透け始め, 透け終わり] で消える
   const { bed, mouthZ0, mouthZ1, mouthTop, trackZ } = PLATFORM_TRACK;
