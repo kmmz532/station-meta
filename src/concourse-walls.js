@@ -42,7 +42,14 @@ function stationBuildConcourseWalls(context) {
     ring(x, z, 0.36, 0.22, 0.11, 'concrete', 0x55554f);
     ring(x, z, 0.3, 1.0, 0.72, 'steel', 0xb9bdb8);
     ring(x, z, 0.315, 0.06, 1.24, 'steel', green);
-    ring(x, z, 0.38, 0.16, 3.92, 'concrete', 0x8f8b80);
+    ring(x, z, 0.38, 0.14, 3.63, 'concrete', 0x8f8b80);
+  }
+
+  // 天井の梁（柱の列ごと）と、梁の間に並ぶ長い灯具。灯具は発光だけで、光源は area-concourse.js
+  for (const z of [-22.4, -14.4]) flat([13.96, 0.3, 0.44], [0, 3.85, z], 'concrete', 0xa9a598);
+  for (const x of [-4.5, 0, 4.5]) for (const z of [-24.4, -20.4, -16.4, -12.4]) {
+    flat([3.68, 0.09, 0.3], [x, 3.955, z], 'steel', 0xb9bcb8);
+    stationLamp(context, [x, 3.91, z], { size: [3.6, 0.03, 0.2], light: false });
   }
 
   // 天井からつるした両面の時計。終電の発車時刻で止めてある

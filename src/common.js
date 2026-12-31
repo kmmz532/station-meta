@@ -17,6 +17,9 @@ const STATION_SIZE = Object.freeze({
 const STATION_LINE = Object.freeze({ color: '#2f6b54', mark: '#d9592b' });
 const STATION_SURFACE = Object.freeze({ x: -10, z: -52.6, stairs: 44, rise: 0.12, run: 0.28, top: 5.28, west: -22.32 });
 
+// 部屋の天井。灯具の光を返す明るい色
+const STATION_CEILING = Object.freeze({ surface: 'ceiling', color: 0xd8d5cb });
+
 // 照明器具。天井に付く発光する板と、その下の光源（光源は全体で16個まで）
 function stationLamp(context, [x, y, z], options = {}) {
   const { THREE } = Metaroom;

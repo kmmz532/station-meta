@@ -10,7 +10,7 @@ function stationBuildConcourse(context, platform) {
     beside: { room: platform, side: 'south', at: 6 },
     floor: 'floorTile',
     wall: 'tile',
-    ceiling: 'ceiling',
+    ceiling: STATION_CEILING,
     openings: {
       south: [{ at: 0, width: 2.4, height: doorHeight }], // 改札（札の扉は後の段階）
       east: [
@@ -23,9 +23,8 @@ function stationBuildConcourse(context, platform) {
       ]
     }
   });
-  // 天井の照明（3列）。光源は中央の列だけに置く。柱と点検表は stationBuildConcourseDecor で付ける
-  for (const dx of [-4.5, 4.5]) for (const z of [-23.7, -18.4, -13.1]) stationCeilingLight(context, [dx, concourseHeight, z], { light: false });
-  for (const z of [-23.7, -16, -12.7]) stationCeilingLight(context, [0, concourseHeight, z], { intensity: 13, distance: 20, drop: 1 });
+  // 天井の光源。見える照明器具と梁は concourse-walls.js に並べる
+  for (const z of [-23.9, -16, -12.7]) o.addLight({ position: [0, concourseHeight - 1.9, z], color: 0xfff1d6, intensity: 13, distance: 20 });
   return concourse;
 }
 
@@ -41,7 +40,7 @@ function stationBuildSideRooms(context, concourse) {
       beside: { room: concourse, side: sideName, at },
       floor: 'floorTile',
       wall: 'plaster',
-      ceiling: 'ceiling'
+      ceiling: STATION_CEILING
     });
     const [x, , z] = room.position, wall = sideName === 'east' ? -1 : 1; // 部屋から見た、コンコースの側
     if (lit) stationCeilingLight(context, [x - wall * 0.6, sideHeight, z], { size: [1.2, 0.05, 0.32], intensity: 8, distance: 12, drop: 0.85 });

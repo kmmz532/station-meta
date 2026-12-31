@@ -9,7 +9,7 @@ function stationBuildPlatform(context) {
     position: platformCenter,
     floor: false,
     wall: { surface: 'plaster', color: 0xd3cfc3 },
-    ceiling: { surface: 'ceiling', color: 0xd8d5cb },
+    ceiling: STATION_CEILING,
     openings: {
       south: [{ at: 6, width: 3, height: doorHeight }], // コンコースとの出入口（シャッターは後の段階）
       north: [{ at: 14, width: 3, height: doorHeight }], // 非常口。線路の向こうの地下通路へ
