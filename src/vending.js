@@ -46,7 +46,7 @@ function stationVending(context, [x, y, z], color = 0xa9352a) {
   stationBoxes(root, lamps, { emissive: 0xff8a50, emissiveIntensity: 0.35 });
 
   // 棚の奥の光る板と、上の灯
-  const glow = new THREE.MeshStandardMaterial({ color: 0xf6f8f6, emissive: 0xf4fbff, emissiveIntensity: 0.5, roughness: 0.6 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0xf6f8f6, emissive: 0xf4fbff, emissiveIntensity: 0.32, roughness: 0.6 });
   const light = (w, h, d, at) => { const made = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glow); made.position.set(...at); root.add(made); };
   light(inner * 2, top - floor, 0.006, [0, (floor + top) / 2, 0.154]);
   light(inner * 2 - 0.06, 0.018, 0.03, [0, top - 0.03, 0.31]);
@@ -55,12 +55,12 @@ function stationVending(context, [x, y, z], color = 0xa9352a) {
   const lathe = (points) => new THREE.LatheGeometry(points.map(([r, h]) => new THREE.Vector2(r, h)), 20);
   const rows = (geometry, items, material) => {
     const mesh = new THREE.InstancedMesh(geometry, material, items.length), at = new THREE.Object3D(), tone = new THREE.Color();
-    items.forEach((item, k) => { at.position.set(...item.at); at.rotation.y = item.turn; at.updateMatrix(); mesh.setMatrixAt(k, at.matrix); mesh.setColorAt(k, tone.set(item.tone)); });
+    items.forEach((item, k) => { at.position.set(...item.at); at.rotation.y = item.turn; at.updateMatrix(); mesh.setMatrixAt(k, at.matrix); mesh.setColorAt(k, tone.set(item.tone).multiplyScalar(0.9)); });
     mesh.userData.floating = true;
     root.add(mesh);
   };
   const label = stationVendingLabel();
-  const drink = new THREE.MeshStandardMaterial({ map: label, emissiveMap: label, emissive: 0xffffff, emissiveIntensity: 0.12, roughness: 0.32, metalness: 0.1 });
+  const drink = new THREE.MeshStandardMaterial({ map: label, roughness: 0.32, metalness: 0.1 });
   rows(lathe([[0, 0], [0.027, 0], [0.033, 0.008], [0.033, 0.11], [0.027, 0.121], [0.027, 0.123], [0, 0.121]]), cans, drink);
   rows(lathe([[0, 0], [0.031, 0], [0.033, 0.01], [0.033, 0.135], [0.026, 0.165], [0.013, 0.19], [0.013, 0.196], [0.016, 0.197], [0.016, 0.215], [0, 0.215]]), bottles, drink);
 
@@ -95,7 +95,7 @@ function stationVendingLabel() {
   STATION_DRINK_LABEL ??= stationCanvasTexture((g, W, H) => {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, H * 0.24, W, H * 0.05); g.fillRect(0, H * 0.7, W, H * 0.05);
-    g.fillStyle = 'rgba(0,0,0,0.4)';
+    g.fillStyle = 'rgba(0,0,0,0.22)';
     for (const at of [0.25, 0.75]) { g.beginPath(); g.ellipse(W * at, H * 0.49, W * 0.09, H * 0.13, 0, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.5)'; for (let k = 0; k < 9; k += 1) g.fillRect(W * (0.44 + k * 0.012), H * 0.4, W * 0.005, H * 0.16);
   }, 256, 1, 1);
