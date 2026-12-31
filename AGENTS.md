@@ -50,6 +50,7 @@
 - 一度に進めるのは1部屋（謎1つ）とする。部屋の形ができた、謎が動いた、見た目を直したなど、区切りごとに都度コミットする。確認の途中でもコミットし、未確認の点をメッセージに書く。
 - 作る途中の確認は、`tools/play-world.mjs` の `save:tools/play/state/名前.json` で前の部屋までの状態を保存し、`load:` でその続きから始める。最初からの通しは、部屋が完成したときに1回行う。
 - 機械・金具・塗装の材質は `stationMaterial`・`stationFinish`・`stationBoxes` で作り、質感を付ける。理由のない単色は使わない。内装を変えた後は、`node tools/look-audit.mjs index.html` で、隙間と質感のない面を調べる。
+- 何か所でも同じ絵を出すときは `stationShared` で1枚を共有する。絵の細かさは 1 m あたり1000画素を目安とし、近くで読む物だけ細かくする。絵やモデルを加えた後は、`node tools/texture-audit.mjs index.html` で、合計・細かすぎる絵・同じ絵の重複を調べる。モデルの画像は `node ../metaroom/scripts/shrink-model-textures.mjs <model.glb>` で縮める。
 - 部屋に置いた物は、4方向の画像（`around:`）で実際に見えることを確かめる。壁の中に埋まった物は `inspect()` で見つからないことがある。
 - 1つにまとまったモデルの扉や蓋は、`Metaroom.detachParts` で切り離して動かせる（例: `src/train.js`）。
 - 歩いて上れる段差は、1段0.12 mまで、踏み面は0.25 m以上とする。
