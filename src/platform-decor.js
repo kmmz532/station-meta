@@ -69,7 +69,7 @@ function stationBuildPlatformDecor(context) {
   // 壁際の配管
   const pipes = (y, wall, gap, r, color) => { // gap は壁から管の中心まで
     const out = wall === north ? 1 : -1, z = wall + out * gap;
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(r, r, east - west, 20), new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.45 }));
+    const pipe = stationFinishMesh(new THREE.CylinderGeometry(r, r, east - west, 20), stationFinish(color, 0.45, 0.35));
     pipe.rotation.z = Math.PI / 2;
     pipe.position.set((west + east) / 2, y, z);
     context.render.scene.add(pipe);

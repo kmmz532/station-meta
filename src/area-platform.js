@@ -137,7 +137,7 @@ function stationBuildTunnel(context) {
     o.addBox({ size: [length - 0.02, top - 0.2, 0.2], position: [stairX - length / 2, (top - 0.2) / 2, stairZ + side * 1.5], surface: 'tile', color: 0xcfcabb });
     const slope = Math.atan2(rise, run);
     const { THREE } = Metaroom;
-    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, Math.hypot(length, top) - 0.4, 16), new THREE.MeshStandardMaterial({ color: 0xc6cacd, metalness: 0.7, roughness: 0.3 }));
+    const rail = stationFinishMesh(new THREE.CylinderGeometry(0.025, 0.025, Math.hypot(length, top) - 0.4, 16), stationFinish(0xc6cacd, 0.3, 0.7));
     rail.rotation.z = Math.PI / 2 - slope;
     rail.position.set(stairX - length / 2, top / 2 + 0.9, stairZ + side * 1.32);
     context.render.scene.add(rail);

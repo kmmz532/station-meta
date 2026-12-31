@@ -90,7 +90,7 @@ function stationTrainSign() {
     write(roman, x + wide / 2, 46, 220, '#c9d3e3', 'center');
   });
 
-  const frame = new THREE.MeshStandardMaterial({ color: 0x3a3634, roughness: 0.55, metalness: 0.55 });
+  const frame = stationFinish(0x3a3634, 0.55, 0.4);
   const pane = new THREE.MeshStandardMaterial({ color: 0xbfd0d8, transparent: true, opacity: 0.1, roughness: 0.08, metalness: 0.2, depthWrite: false });
   // 車体に付けた箱。奥まった所に幕があり、手前にガラスがはまる
   const depth = 0.075, rim = 0.022;
@@ -100,7 +100,7 @@ function stationTrainSign() {
       const face = new THREE.Group();
       face.position.set(x, y, z);
       face.rotation.y = yaw;
-      const add = (geometry, material, px, py, pz) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(px, py, pz); face.add(mesh); };
+      const add = (geometry, material, px, py, pz) => { const mesh = stationFinishMesh(geometry, material); mesh.position.set(px, py, pz); face.add(mesh); };
       add(new THREE.PlaneGeometry(kind, h), kindRoll.material, (kind - w) / 2, 0, depth - 0.03);
       add(new THREE.PlaneGeometry(w - kind, h), nameRoll.material, kind / 2, 0, depth - 0.03);
       add(new THREE.PlaneGeometry(w, h), pane, 0, 0, depth - 0.008);

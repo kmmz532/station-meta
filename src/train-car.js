@@ -85,13 +85,13 @@ function stationCutBox(geometry, box, matrix) {
 // 車両の間の、幌・渡り板・内張りと、連結器
 function stationTrainGangway(view) {
   const { THREE } = Metaroom, x = -STATION_TRAIN_CAR.pitch / 2;
-  const matte = (color, roughness = 0.7, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const matte = (color, roughness = 0.7, metalness = 0) => stationFinish(color, roughness, metalness);
   const box = (size, position, material) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+    const mesh = stationFinishMesh(new THREE.BoxGeometry(...size), material);
     mesh.position.set(...position);
     view.add(mesh);
   };
-  const rubber = matte(0x2a2b2d, 0.9), lining = matte(0x8d918c, 0.6), steel = matte(0x7a7d7a, 0.4, 0.6);
+  const rubber = Metaroom.surfaceMaterial('cloth', { color: 0x2a2b2d, roughness: 0.9 }), lining = matte(0x8d918c, 0.6), steel = matte(0x7a7d7a, 0.4, 0.6);
   // 幌。車両の間の 0.5 m に、ひだを並べる
   for (let k = 0; k < 6; k += 1) {
     const at = x - 0.23 + k * 0.092, out = k % 2 ? 0.07 : 0;
@@ -114,10 +114,10 @@ function stationTrainGangway(view) {
 // 車内。長い座席・仕切りの棒・つり革・LCD・灯。root は車両の中央で、客室の光源 inside と、つり革を揺らす sway を返す
 function stationTrainInside(view, root) {
   const { THREE, surfaceMesh } = Metaroom, { floor, doors } = STATION_TRAIN;
-  const paint = (color, roughness = 0.5) => new THREE.MeshStandardMaterial({ color, roughness });
-  const steel = () => new THREE.MeshStandardMaterial({ color: 0xc6cacd, metalness: 0.65, roughness: 0.3 });
+  const paint = stationFinish;
+  const steel = () => stationFinish(0xc6cacd, 0.3, 0.65);
   const part = (parent, geometry, material, x, y, z) => {
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = stationFinishMesh(geometry, material);
     mesh.position.set(x, y, z);
     parent.add(mesh);
     return mesh;

@@ -30,7 +30,7 @@ function stationExitPaint(tex, value) {
 function stationExitClasses() {
   const { EntityObject, Door, ObjectView, THREE } = Metaroom;
   const box = (parent, w, h, d, material, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    const m = stationFinishMesh(new THREE.BoxGeometry(w, h, d), material);
     m.position.set(x, y, z);
     parent.add(m);
     return m;
@@ -79,12 +79,12 @@ function stationExitClasses() {
       // 受け枠（壁に付ける）。解けると緑に光る
       this.glowMat = new THREE.MeshStandardMaterial({ color: 0x8b9188, metalness: 0.5, roughness: 0.4, emissive: 0x3ddc84, emissiveIntensity: 0 });
       const middle = (zs[0] + zs[3]) / 2;
-      box(this, 0.03, 0.44, 1.58, new THREE.MeshStandardMaterial({ color: 0x2b2f2c, metalness: 0.4, roughness: 0.6 }), wallX + 0.015, cardY, middle);
+      box(this, 0.03, 0.44, 1.58, stationFinish(0x2b2f2c, 0.6, 0.4), wallX + 0.015, cardY, middle);
       for (const side of [-1, 1]) {
         box(this, 0.09, 0.03, 1.6, this.glowMat, wallX + 0.045, cardY + side * 0.215, middle);
         box(this, 0.09, 0.4, 0.03, this.glowMat, wallX + 0.045, cardY, middle + side * 0.785);
       }
-      const wood = new THREE.MeshStandardMaterial({ color: 0x6b4526, roughness: 0.7 });
+      const wood = Metaroom.surfaceMaterial('wood', { color: 0x6b4526 });
       this.cards = [];
       zs.forEach((z, k) => {
         const group = new THREE.Group();
@@ -111,7 +111,7 @@ function stationExitClasses() {
         this.cards.push({ group, tex, value, angle: 0, target: 0, flipping: false });
       });
       // 駅長の言葉の板（東の壁、-X を向く）
-      box(this, 0.04, board.h + 0.1, board.w + 0.1, new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.7 }), board.x - 0.02, board.y, board.z);
+      box(this, 0.04, board.h + 0.1, board.w + 0.1, Metaroom.surfaceMaterial('wood', { color: 0x8a623c }), board.x - 0.02, board.y, board.z);
       const words = stationCanvasTexture((g, W, H) => {
         g.fillStyle = '#efe6cf'; g.fillRect(0, 0, W, H);
         g.fillStyle = '#2a1d12';

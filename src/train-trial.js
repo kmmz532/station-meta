@@ -112,9 +112,9 @@ function stationTrialClasses() {
     }
   }
 
-  const matte = (color, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const matte = (color, roughness = 0.6, metalness = 0) => stationFinish(color, roughness, metalness);
   const add = (parent, geometry, material, x, y, z) => {
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = stationFinishMesh(geometry, material);
     mesh.position.set(x, y, z);
     parent.add(mesh);
     return mesh;

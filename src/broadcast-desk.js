@@ -60,10 +60,10 @@ function stationBroadcastDeskClasses() {
     }
   }
 
-  const steel = (color = 0xb5b9bd, roughness = 0.3) => new THREE.MeshStandardMaterial({ color, metalness: 0.65, roughness });
-  const paint = (color, roughness = 0.5) => new THREE.MeshStandardMaterial({ color, roughness });
+  const steel = (color = 0xb5b9bd, roughness = 0.3) => stationFinish(color, roughness, 0.65);
+  const paint = stationFinish;
   const part = (parent, geometry, material, x, y, z) => {
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = stationFinishMesh(geometry, material);
     mesh.position.set(x, y, z);
     parent.add(mesh);
     return mesh;

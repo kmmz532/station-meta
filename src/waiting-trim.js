@@ -24,6 +24,9 @@ const STATION_MATERIALS = new Map();
 function stationMaterial(kind, color, options = {}) {
   const { THREE, surfaceMaterial } = Metaroom;
   const key = `${kind}/${color}/${JSON.stringify(options)}`;
+  // 塗装と金属は、細かなむらと傷の質感を付ける。自分で光る物は、形をまとめて置くため無地とする
+  const worn = !options.emissive && { paint: ['steel', { roughness: 0.45, metalness: 0.15, envMap: stationReflection(), envMapIntensity: 0.4 }], chrome: ['metal', { roughness: 0.75, metalness: 0.75, envMap: stationReflection() }] }[kind];
+  if (worn && !STATION_MATERIALS.has(key)) STATION_MATERIALS.set(key, surfaceMaterial(worn[0], { color, ...worn[1], ...options }));
   if (!STATION_MATERIALS.has(key)) {
     const plain = { paint: { roughness: 0.45, metalness: 0.15, envMap: stationReflection(), envMapIntensity: 0.4 }, chrome: { roughness: 0.28, metalness: 0.75, envMap: stationReflection() }, dark: { roughness: 0.9 }, lamp: { roughness: 0.5, emissive: 0x55524a } }[kind];
     STATION_MATERIALS.set(key, plain ? new THREE.MeshStandardMaterial({ color, ...plain, ...options }) : surfaceMaterial(kind, { color, ...(kind === 'brass' || kind === 'metal' ? { metalness: 0.6, roughness: 0.4, envMap: stationReflection() } : {}), ...options }));
@@ -35,10 +38,31 @@ function stationMesh(parent, geometry, at, kind, color, turn) {
   const { THREE, surfaceMesh } = Metaroom;
   const material = stationMaterial(kind, color);
   const mesh = material.userData.surface ? surfaceMesh(geometry, material) : new THREE.Mesh(geometry, material);
+  if (kind === 'paint' || kind === 'chrome') mesh.castShadow = mesh.receiveShadow = false; // 小さな部品の影は描かない
   mesh.position.set(...at);
   if (turn) mesh.rotation.set(...turn);
   parent.add(mesh);
   return mesh;
+}
+// 機械や金具の材質。metalness が 0.5 以上なら磨いた金属、それより低ければ塗装した鋼。ゴムや布のように粗い物は無地
+function stationFinish(color, roughness = 0.5, metalness = 0) {
+  const { THREE, surfaceMaterial } = Metaroom;
+  if (roughness >= 0.85) return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  return metalness >= 0.5 ? surfaceMaterial('metal', { color, metalness, roughness: Math.min(1, roughness * 2) }) : surfaceMaterial('steel', { color, metalness, roughness });
+}
+// stationFinish の材質なら、模様を実寸に合わせてメッシュを作る。それ以外の材質はそのまま使う
+function stationFinishMesh(geometry, material) {
+  const { THREE, surfaceMesh } = Metaroom;
+  if (!material.userData.surface || !geometry.attributes.uv || geometry.userData.finished) return new THREE.Mesh(geometry, material);
+  geometry.userData.finished = true; // 同じ形を使い回す場合に、模様を2度合わせない
+  const mesh = surfaceMesh(geometry, material);
+  mesh.castShadow = mesh.receiveShadow = false;
+  return mesh;
+}
+// InstancedMesh に渡す、模様を実寸に合わせた形と材質
+function stationFinished(geometry, material) {
+  const mesh = stationFinishMesh(geometry, material);
+  return [mesh.geometry, mesh.material];
 }
 const stationPart = (parent, size, at, kind, color, turn) => stationMesh(parent, new Metaroom.THREE.BoxGeometry(...size), at, kind, color, turn);
 const stationRod = (parent, [r1, r0, h], at, kind, color, turn, sides = 20) => stationMesh(parent, new Metaroom.THREE.CylinderGeometry(r1, r0, h, sides), at, kind, color, turn);
@@ -285,10 +309,29 @@ function stationCurtain(parent, [w, h], at, color, yaw = 0, folds = 14) {
   return stationMesh(parent, geometry, at, 'velvet', color, [0, yaw, 0]);
 }
 
-// 色と大きさの違う箱を、1回の描画で済むようにまとめて置く。項目は { size, at, color, turn }
-function stationBoxes(parent, items, options = {}) {
+// 大きさの違う箱に、同じ縮尺の模様を付ける材質。箱の大きさは、置いた行列から求める
+function stationBoxMaterial(surface, options) {
+  const { THREE, surfaceMaterial } = Metaroom;
+  if (!surface || options.emissive) return new THREE.MeshStandardMaterial({ roughness: 0.82, ...options });
+  const material = surfaceMaterial(surface, { color: 0xffffff, roughness: 0.82, ...options }), [u, v] = material.userData.surface.tile;
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      vec3 boxSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)), boxFace = abs(normal);
+      vec2 boxUv = (uv - 0.5) * (boxFace.x > 0.5 ? boxSize.zy : boxFace.y > 0.5 ? boxSize.xz : boxSize.xy) / vec2(${u.toFixed(3)}, ${v.toFixed(3)});
+      vMapUv = boxUv;
+      vNormalMapUv = boxUv;
+      #ifdef USE_ROUGHNESSMAP
+        vRoughnessMapUv = boxUv;
+      #endif`);
+  };
+  material.customProgramCacheKey = () => `station-boxes:${u},${v}`;
+  return material;
+}
+
+// 色と大きさの違う箱を、1回の描画で済むようにまとめて置く。項目は { size, at, color, turn }。surface は箱に付ける質感
+function stationBoxes(parent, items, { surface = 'plaster', ...options } = {}) {
   const { THREE } = Metaroom;
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.82, ...options }), items.length);
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), stationBoxMaterial(surface, options), items.length);
   const dummy = new THREE.Object3D(), color = new THREE.Color();
   items.forEach((item, i) => {
     dummy.position.set(...item.at);

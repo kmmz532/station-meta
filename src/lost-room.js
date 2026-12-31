@@ -161,7 +161,7 @@ function stationLostClasses() {
 
       this.lamps = STATION_LOST_SLOTS.map((slot) => {
         // 区画の奥の板が、押す部品
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.74, head - shelf - 0.02, 0.02), new THREE.MeshStandardMaterial({ color: 0x3a2616, roughness: 0.9 }));
+        const back = Metaroom.surfaceMesh(new THREE.BoxGeometry(0.74, head - shelf - 0.02, 0.02), 'wood', { color: 0x3a2616 });
         back.position.set(slot.x, (head + shelf) / 2, wall + 0.045);
         this.add(back);
         this.button(back, 'put', slot.day, { label: slot.label });

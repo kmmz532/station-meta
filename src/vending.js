@@ -42,7 +42,7 @@ function stationVending(context, [x, y, z], color = 0xa9352a) {
       (row === 2 ? bottles : cans).push({ at: [px, shelf + 0.006, 0.25], tone, turn: 0.4 * (k % 3) - 0.4 });
     }
   });
-  stationBoxes(root, parts, { roughness: 0.45, metalness: 0.15 });
+  stationBoxes(root, parts, { surface: 'steel', roughness: 0.45, metalness: 0.15 });
   stationBoxes(root, lamps, { emissive: 0xff8a50, emissiveIntensity: 0.35 });
 
   // 棚の奥の光る板と、上の灯

@@ -91,7 +91,7 @@ function stationMisakiFence(context, group) {
   rail(z0, z1, fenceW, 'z');
   rail(z0, z1, fenceE, 'z');
 
-  const postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.94, 0.04), new THREE.MeshStandardMaterial({ color: steel, roughness: 0.35, metalness: 0.7 }), posts.length);
+  const postMesh = new THREE.InstancedMesh(...stationFinished(new THREE.BoxGeometry(0.04, 0.94, 0.04), stationFinish(steel, 0.35, 0.7)), posts.length);
   posts.forEach(([x, y, z], k) => postMesh.setMatrixAt(k, new THREE.Matrix4().setPosition(x, y, z)));
   postMesh.instanceMatrix.needsUpdate = true;
   group.add(postMesh);
@@ -107,18 +107,21 @@ function stationMisakiShelter(context, group) {
   for (const x of px) for (const z of pz) box([0.16, 2.95, 0.16], [x, 1.475, z], 'wood', wood);
   for (const z of pz) box([px[1] - px[0] + 0.2, 0.2, 0.2], [(px[0] + px[1]) / 2, 3.0, z], 'wood', wood, { collider: false });
   // 垂木（1.2 m おき）。柱の上に渡す
-  const rafter = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.12, 5.2), new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.8 }), 26);
+  const rafter = new THREE.InstancedMesh(...stationFinished(new THREE.BoxGeometry(0.1, 0.12, 5.2), Metaroom.surfaceMaterial('wood', { color: 0x8a623c })), 26);
   for (let k = 0; k < 26; k += 1) rafter.setMatrixAt(k, new THREE.Matrix4().setPosition(315 + k * 1.2, 3.2, -32.2));
   rafter.instanceMatrix.needsUpdate = true;
   group.add(rafter);
   // 屋根。北と南の2面を、棟（中央）へ向けて傾ける
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x3c4d47, roughness: 0.55, metalness: 0.2 });
+  const roofMat = stationFinish(0x3c4d47, 0.55, 0.2), seams = [];
   for (const [z, rot] of [[-33.65, -0.25], [-30.75, 0.25]]) {
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(31, 0.14, 2.9), roofMat);
+    const roof = stationFinishMesh(new THREE.BoxGeometry(31, 0.14, 2.9), roofMat);
     roof.position.set(330, 3.52, z);
     roof.rotation.x = rot;
     group.add(roof);
+    // 板金の継ぎ目。上と下の面に、傾きに沿って並べる
+    for (let k = 0; k <= 50; k += 1) for (const face of [-1, 1]) seams.push({ size: [0.035, 0.03, 2.9], at: [314.6 + k * 0.616, 3.52 + face * 0.083 * Math.cos(rot), z + face * 0.083 * Math.sin(rot)], color: 0x35443f, turn: [rot, 0, 0] });
   }
+  stationBoxes(group, seams, { surface: 'steel', roughness: 0.55, metalness: 0.2 });
   box([31, 0.2, 0.22], [330, 3.94, -32.2], 'steel', 0x3c4d47, { collider: false });
   // ベンチ。海の側を向いて座る
   context.objects.addModel('models/bench', { width: 1.6, position: [322.6, 0, -31.0], rotationY: Math.PI, seat: true, parent: group });

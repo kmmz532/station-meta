@@ -72,5 +72,5 @@ function stationBuildOverheadLine(context) {
   // 遠くの区間は描かずに済むよう、場所ごとに分ける
   const groups = new Map();
   for (const item of items) { const key = Math.floor(item.at[0] / 60); groups.set(key, [...(groups.get(key) ?? []), item]); }
-  for (const list of groups.values()) stationBoxes(scene, list, { roughness: 0.5, metalness: 0.2 });
+  for (const list of groups.values()) stationBoxes(scene, list, { surface: 'steel', roughness: 0.5, metalness: 0.2 });
 }

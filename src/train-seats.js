@@ -88,7 +88,7 @@ function stationTrainSeats() {
   const { THREE, surfaceMesh } = Metaroom;
   const { length } = STATION_SEAT;
   const base = stationCushionGeometry(STATION_SEAT.base), back = stationCushionGeometry(STATION_SEAT.back), cloth = stationSeatCloth();
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xa9aba6, metalness: 0.7, roughness: 0.38 });
+  const chrome = stationFinish(0xa9aba6, 0.38, 0.7);
   const dark = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.9 });
   const slot = new THREE.BoxGeometry(0.012, 0.13, 0.004);
   // 肘掛け。壁から出て、前の棒へつながる
@@ -112,10 +112,10 @@ function stationTrainSeats() {
     root.add(slots);
     for (const end of [-1, 1]) {
       const x = end * (length / 2 + 0.03);
-      add(new THREE.Mesh(arm, chrome), x);
+      add(stationFinishMesh(arm, chrome), x);
       add(new THREE.Mesh(side, surfaceMesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), 'steel', { color: 0x6b655c }).material), x - 0.007);
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.82, 20), chrome), x, 1.41, 0.5); // つかまる棒
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.02, 24), chrome), x, 0.01, 0.5);
+      add(stationFinishMesh(new THREE.CylinderGeometry(0.018, 0.018, 2.82, 20), chrome), x, 1.41, 0.5); // つかまる棒
+      add(stationFinishMesh(new THREE.CylinderGeometry(0.032, 0.036, 0.02, 24), chrome), x, 0.01, 0.5);
     }
     return { root, cushion };
   };

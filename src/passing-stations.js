@@ -170,7 +170,7 @@ function stationStopFence(context, parent, place, y) {
     const n = Math.round((to - from) / 0.25);
     for (let k = 0; k <= n; k += 1) posts.push([from + (to - from) * k / n, y + 0.47, z]);
   }
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.94, 0.04), new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.35, metalness: 0.7 }), posts.length);
+  const mesh = new THREE.InstancedMesh(...stationFinished(new THREE.BoxGeometry(0.04, 0.94, 0.04), stationFinish(0xb9bcc0, 0.35, 0.7)), posts.length);
   posts.forEach((at, k) => mesh.setMatrixAt(k, new THREE.Matrix4().setPosition(...at)));
   parent.add(mesh);
 }

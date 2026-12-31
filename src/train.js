@@ -178,10 +178,10 @@ function stationTrainClasses() {
     }
   }
 
-  const paint = (color, roughness = 0.5) => new THREE.MeshStandardMaterial({ color, roughness });
-  const steel = () => new THREE.MeshStandardMaterial({ color: 0xc6cacd, metalness: 0.65, roughness: 0.3 });
+  const paint = stationFinish;
+  const steel = () => stationFinish(0xc6cacd, 0.3, 0.65);
   const part = (parent, geometry, material, x, y, zz) => {
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = stationFinishMesh(geometry, material);
     mesh.position.set(x, y, zz);
     parent.add(mesh);
     return mesh;
