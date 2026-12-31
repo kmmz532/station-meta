@@ -146,18 +146,28 @@ function install() {
     return spot;
   };
   play.has = (id, name) => { try { return Boolean(find(id, name)); } catch { return false; } };
+  // 次の count 回の描画が終わるまで待つ
+  const drawn = async (count) => {
+    let left = count;
+    const off = hooks.on('player:render', () => { left--; });
+    for (let i = 0; i < 300 && left > 0; i++) { app.invalidate(); await sleep(16); }
+    await sleep(0);
+    off();
+  };
   // 部品を画面の中央に捉える。返すのは画面上の位置
   play.aim = async (id, name) => {
     player.view.setMode(1);
     const spot = find(id, name);
-    for (let i = 0; i < 3; i++) {
+    // 描画の遅いときに、向き終わる前の画面で位置を決めないよう、2回描かれるのを待ってから、中央に来たかを調べる
+    let seen;
+    for (let i = 0; i < 10; i++) {
       const eye = app.camera.getWorldPosition(player.group.position.clone());
       player.view.setYaw(Math.atan2(spot.x - eye.x, spot.z - eye.z));
       player.view.setPitch(-Math.atan2(spot.y - eye.y, Math.hypot(spot.x - eye.x, spot.z - eye.z)));
-      app.invalidate();
-      await sleep(120);
+      await drawn(2);
+      seen = spot.clone().project(app.camera);
+      if (i > 0 && Math.abs(seen.x) < 0.01 && Math.abs(seen.y) < 0.01) break;
     }
-    const seen = spot.clone().project(app.camera);
     if (Math.abs(seen.x) > 0.98 || Math.abs(seen.y) > 0.98 || seen.z > 1) throw new Error(`「${name}」が画面に入りません`);
     play.before = saved();
     notices = [];
