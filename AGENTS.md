@@ -51,6 +51,7 @@
 - 作る途中の確認は、`tools/play-world.mjs` の `save:tools/play/state/名前.json` で前の部屋までの状態を保存し、`load:` でその続きから始める。最初からの通しは、部屋が完成したときに1回行う。
 - 機械・金具・塗装の材質は `stationMaterial`・`stationFinish`・`stationBoxes` で作り、質感を付ける。理由のない単色は使わない。内装を変えた後は、`node tools/look-audit.mjs index.html` で、隙間と質感のない面を調べる。
 - 何か所でも同じ絵を出すときは `stationShared` で1枚を共有する。絵の細かさは 1 m あたり1000画素を目安とし、近くで読む物だけ細かくする。絵やモデルを加えた後は、`node tools/texture-audit.mjs index.html` で、合計・細かすぎる絵・同じ絵の重複を調べる。モデルの画像は `node ../metaroom/scripts/shrink-model-textures.mjs <model.glb>` で縮める。
+- 物を多く加えた後は、`node tools/play-world.mjs index.html --phone 4 perf:4` でスマートフォンでの重さを調べる。描画回数は、どの向きでも700回以下を目安とする。
 - 部屋に置いた物は、4方向の画像（`around:`）で実際に見えることを確かめる。壁の中に埋まった物は `inspect()` で見つからないことがある。
 - 1つにまとまったモデルの扉や蓋は、`Metaroom.detachParts` で切り離して動かせる（例: `src/train.js`）。
 - 歩いて上れる段差は、1段0.12 mまで、踏み面は0.25 m以上とする。
