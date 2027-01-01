@@ -1,5 +1,7 @@
 // 電車の車体の部品。窓ガラスの透過、車両の間の貫通路、車内の設備。
 
+// 車内の長い座席。高さは電車の位置から座面まで（m）。座席の形を変えたら合わせる
+const STATION_TRAIN_SEAT = Object.freeze({ height: 0.75728, count: 6 });
 const STATION_TRAIN_CAR = Object.freeze({
   pitch: 19.36 // 1両目の中央から、2両目の中央まで
 });
@@ -132,7 +134,7 @@ function stationTrainInside(view, root) {
       root.position.set(x, 0, side * 1.5);
       root.rotation.y = side > 0 ? Math.PI : 0;
       room.add(root);
-      view.seat(cushion, { yaw: side > 0 ? Math.PI : 0 });
+      view.seat(cushion, { yaw: side > 0 ? Math.PI : 0, height: STATION_TRAIN_SEAT.height, count: STATION_TRAIN_SEAT.count }); // 同じ形を72席分は計測しない
     }
   }
   const sway = stationTrainStraps(room, steel());

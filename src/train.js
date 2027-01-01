@@ -201,7 +201,7 @@ function stationTrainClasses() {
         this.add(root);
         const model = objects.addModel('models/train', { height, rotationY: Math.PI / 2, position: [0, base, 0], collider: false, parent: root });
         const car = { x, root, model, leaves: [], shut: [], open: this.open };
-        model.ready.then(() => { this.cutDoors(car); stationClearTrainWindows(model, root); stationCutGangway(model, root, k ? 1 : -1); }).catch((error) => console.error(error));
+        model.ready.then(() => new Promise((next) => { setTimeout(next); })).then(() => { this.cutDoors(car); stationClearTrainWindows(model, root); stationCutGangway(model, root, k ? 1 : -1); }).catch((error) => console.error(error));
         return car;
       });
       this.buildInside();
